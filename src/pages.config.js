@@ -11,6 +11,7 @@ import GerenciaFarmacias from './pages/GerenciaFarmacias';
 import GerenciaMedicamentos from './pages/GerenciaMedicamentos';
 import GerenciaStock from './pages/GerenciaStock';
 import GerenciaFarmaciaDetalle from './pages/GerenciaFarmaciaDetalle';
+import Perfil from './pages/Perfil';
 import Layout from './Layout.jsx';
 
 
@@ -28,6 +29,7 @@ export const PAGES = {
     "GerenciaMedicamentos": GerenciaMedicamentos,
     "GerenciaStock": GerenciaStock,
     "GerenciaFarmaciaDetalle": GerenciaFarmaciaDetalle,
+    "Perfil": Perfil,
 }
 
 export const pagesConfig = {

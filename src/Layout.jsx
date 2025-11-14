@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { MapPin, Search, FileText, Heart, ClipboardList } from "lucide-react";
+import { MapPin, Search, FileText, Heart, ClipboardList, User } from "lucide-react";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 
@@ -19,10 +19,10 @@ const navigationItems = [
     color: "text-blue-500"
   },
   {
-    title: "Historial",
-    url: createPageUrl("Historial"),
-    icon: FileText,
-    color: "text-gray-500"
+    title: "Perfil",
+    url: createPageUrl("Perfil"),
+    icon: User,
+    color: "text-purple-500"
   }
 ];
 
