@@ -12,6 +12,10 @@ import GerenciaMedicamentos from './pages/GerenciaMedicamentos';
 import GerenciaStock from './pages/GerenciaStock';
 import GerenciaFarmaciaDetalle from './pages/GerenciaFarmaciaDetalle';
 import Perfil from './pages/Perfil';
+import MiFarmacia from './pages/MiFarmacia';
+import MiFarmaciaStock from './pages/MiFarmaciaStock';
+import MiFarmaciaQR from './pages/MiFarmaciaQR';
+import FarmaciaPublica from './pages/FarmaciaPublica';
 import Layout from './Layout.jsx';
 
 
@@ -30,6 +34,10 @@ export const PAGES = {
     "GerenciaStock": GerenciaStock,
     "GerenciaFarmaciaDetalle": GerenciaFarmaciaDetalle,
     "Perfil": Perfil,
+    "MiFarmacia": MiFarmacia,
+    "MiFarmaciaStock": MiFarmaciaStock,
+    "MiFarmaciaQR": MiFarmaciaQR,
+    "FarmaciaPublica": FarmaciaPublica,
 }
 
 export const pagesConfig = {
