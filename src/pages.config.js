@@ -1,0 +1,37 @@
+import Onboarding from './pages/Onboarding';
+import Farmacias from './pages/Farmacias';
+import Medicamentos from './pages/Medicamentos';
+import Historial from './pages/Historial';
+import AdminFarmacias from './pages/AdminFarmacias';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminMedicamentos from './pages/AdminMedicamentos';
+import AdminStock from './pages/AdminStock';
+import GerenciaDashboard from './pages/GerenciaDashboard';
+import GerenciaFarmacias from './pages/GerenciaFarmacias';
+import GerenciaMedicamentos from './pages/GerenciaMedicamentos';
+import GerenciaStock from './pages/GerenciaStock';
+import GerenciaFarmaciaDetalle from './pages/GerenciaFarmaciaDetalle';
+import Layout from './Layout.jsx';
+
+
+export const PAGES = {
+    "Onboarding": Onboarding,
+    "Farmacias": Farmacias,
+    "Medicamentos": Medicamentos,
+    "Historial": Historial,
+    "AdminFarmacias": AdminFarmacias,
+    "AdminDashboard": AdminDashboard,
+    "AdminMedicamentos": AdminMedicamentos,
+    "AdminStock": AdminStock,
+    "GerenciaDashboard": GerenciaDashboard,
+    "GerenciaFarmacias": GerenciaFarmacias,
+    "GerenciaMedicamentos": GerenciaMedicamentos,
+    "GerenciaStock": GerenciaStock,
+    "GerenciaFarmaciaDetalle": GerenciaFarmaciaDetalle,
+}
+
+export const pagesConfig = {
+    mainPage: "Onboarding",
+    Pages: PAGES,
+    Layout: Layout,
+};
