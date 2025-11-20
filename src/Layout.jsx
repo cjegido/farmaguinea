@@ -21,15 +21,15 @@ export default function Layout({ children, currentPageName }) {
       color: "text-emerald-500"
     },
     {
-      title: "Buscar",
+      title: "Medicamentos",
       url: createPageUrl("Medicamentos"),
       icon: Search,
       color: "text-blue-500"
     },
     {
-      title: "Perfil",
-      url: createPageUrl("Perfil"),
-      icon: User,
+      title: "Historial Clínico",
+      url: createPageUrl("Historial"),
+      icon: FileText,
       color: "text-purple-500"
     }
   ]);
@@ -79,22 +79,22 @@ export default function Layout({ children, currentPageName }) {
               color: "text-emerald-500"
             },
             {
-              title: "Buscar",
+              title: "Medicamentos",
               url: createPageUrl("Medicamentos"),
               icon: Search,
               color: "text-blue-500"
+            },
+            {
+              title: "Historial Clínico",
+              url: createPageUrl("Historial"),
+              icon: FileText,
+              color: "text-purple-500"
             },
             {
               title: "Mi Farmacia",
               url: createPageUrl("MiFarmacia"),
               icon: Store,
               color: "text-orange-500"
-            },
-            {
-              title: "Perfil",
-              url: createPageUrl("Perfil"),
-              icon: User,
-              color: "text-purple-500"
             }
           ]);
         }
