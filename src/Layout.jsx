@@ -1,30 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { MapPin, Search, FileText, Heart, ClipboardList, User } from "lucide-react";
+import { MapPin, Search, FileText, Heart, ClipboardList, User, Store } from "lucide-react";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
-
-const navigationItems = [
-  {
-    title: "Farmacias",
-    url: createPageUrl("Farmacias"),
-    icon: MapPin,
-    color: "text-emerald-500"
-  },
-  {
-    title: "Buscar",
-    url: createPageUrl("Medicamentos"),
-    icon: Search,
-    color: "text-blue-500"
-  },
-  {
-    title: "Perfil",
-    url: createPageUrl("Perfil"),
-    icon: User,
-    color: "text-purple-500"
-  }
-];
+import { base44 } from "@/api/base44Client";
 
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
@@ -32,6 +12,27 @@ export default function Layout({ children, currentPageName }) {
   const isGerenciaPanel = location.pathname.includes('Gerencia') || currentPageName?.includes('Gerencia');
   
   const [recipeCount, setRecipeCount] = useState(0);
+  const [user, setUser] = useState(null);
+  const [navigationItems, setNavigationItems] = useState([
+    {
+      title: "Farmacias",
+      url: createPageUrl("Farmacias"),
+      icon: MapPin,
+      color: "text-emerald-500"
+    },
+    {
+      title: "Buscar",
+      url: createPageUrl("Medicamentos"),
+      icon: Search,
+      color: "text-blue-500"
+    },
+    {
+      title: "Perfil",
+      url: createPageUrl("Perfil"),
+      icon: User,
+      color: "text-purple-500"
+    }
+  ]);
 
   useEffect(() => {
     const savedRecipe = localStorage.getItem('farmaguinea_recipe');
@@ -60,6 +61,49 @@ export default function Layout({ children, currentPageName }) {
 
     window.addEventListener('recipe-updated', handleRecipeUpdate);
     return () => window.removeEventListener('recipe-updated', handleRecipeUpdate);
+  }, []);
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const currentUser = await base44.auth.me();
+        setUser(currentUser);
+        
+        // Si el usuario tiene pharmacy_id, añadir navegación a Mi Farmacia
+        if (currentUser?.pharmacy_id) {
+          setNavigationItems([
+            {
+              title: "Farmacias",
+              url: createPageUrl("Farmacias"),
+              icon: MapPin,
+              color: "text-emerald-500"
+            },
+            {
+              title: "Buscar",
+              url: createPageUrl("Medicamentos"),
+              icon: Search,
+              color: "text-blue-500"
+            },
+            {
+              title: "Mi Farmacia",
+              url: createPageUrl("MiFarmacia"),
+              icon: Store,
+              color: "text-orange-500"
+            },
+            {
+              title: "Perfil",
+              url: createPageUrl("Perfil"),
+              icon: User,
+              color: "text-purple-500"
+            }
+          ]);
+        }
+      } catch (error) {
+        console.error('Error loading user:', error);
+      }
+    };
+    
+    loadUser();
   }, []);
 
   return (

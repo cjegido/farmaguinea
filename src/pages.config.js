@@ -16,7 +16,7 @@ import MiFarmacia from './pages/MiFarmacia';
 import MiFarmaciaStock from './pages/MiFarmaciaStock';
 import MiFarmaciaQR from './pages/MiFarmaciaQR';
 import FarmaciaPublica from './pages/FarmaciaPublica';
-import Layout from './Layout.jsx';
+import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
@@ -43,5 +43,5 @@ export const PAGES = {
 export const pagesConfig = {
     mainPage: "Onboarding",
     Pages: PAGES,
-    Layout: Layout,
+    Layout: __Layout,
 };

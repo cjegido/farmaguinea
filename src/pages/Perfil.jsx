@@ -7,8 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Mail, Phone, Bell, ShoppingCart, History, Save, LogOut, Trash2 } from "lucide-react";
+import { User, Mail, Phone, Bell, ShoppingCart, History, Save, LogOut, Trash2, Store, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
 
 export default function PerfilPage() {
   const [user, setUser] = useState(null);
@@ -156,6 +158,33 @@ export default function PerfilPage() {
             {user?.role === 'admin' ? 'Administrador' : 'Usuario'}
           </Badge>
         </div>
+
+        {/* Acceso rápido a Mi Farmacia si es gestor */}
+        {user?.pharmacy_id && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+            <Card className="bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
+                      <Store className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900">Gestor de Farmacia</p>
+                      <p className="text-xs text-gray-600">Administra tu farmacia</p>
+                    </div>
+                  </div>
+                  <Button asChild size="sm" className="bg-orange-500 hover:bg-orange-600">
+                    <Link to={createPageUrl("MiFarmacia")}>
+                      Ir a Mi Farmacia
+                      <ArrowRight className="w-4 h-4 ml-1" />
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         {/* Tabs */}
         <Tabs defaultValue="personal" className="w-full">
