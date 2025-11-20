@@ -1,10 +1,13 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Medicine } from "@/entities/Medicine";
 import { StockItem } from "@/entities/StockItem";
 import { Pharmacy } from "@/entities/Pharmacy";
 import {
   Search,
+  Pill,
+  Shield,
   MapPin,
+  Package,
   AlertTriangle,
   Navigation,
   Plus,
@@ -14,6 +17,7 @@ import {
   X,
   CheckCircle,
   ArrowRight,
+  ChevronUp,
   Info
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -198,8 +202,20 @@ export default function MedicamentosPage() {
     }
     setLoading(true);
     try {
-      const medicines = await Medicine.filter({ name: { '$regex': `(?i)${term}` } }, null, 5);
-      setPredictiveResults(medicines);
+      const medicines = await Medicine.filter({ name: { '$regex': `(?i)${term}` } }, null, 10);
+      
+      // Eliminar duplicados basándose en el nombre
+      const uniqueMedicines = [];
+      const seenNames = new Set();
+
+      for (const med of medicines) {
+        if (!seenNames.has(med.name.toLowerCase())) {
+          uniqueMedicines.push(med);
+          seenNames.add(med.name.toLowerCase());
+        }
+      }
+      
+      setPredictiveResults(uniqueMedicines.slice(0, 5));
     } catch (error) {
       console.error("Error fetching predictive results:", error);
     } finally {
