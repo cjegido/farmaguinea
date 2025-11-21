@@ -61,6 +61,7 @@ export default function MaterialMarketingPage() {
           @media print {
             .no-print { display: none !important; }
             body { margin: 0; padding: 0; }
+            @page { margin: 0; size: A4; }
           }
         `}</style>
       </div>
