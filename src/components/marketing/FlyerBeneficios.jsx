@@ -108,7 +108,7 @@ export default function FlyerBeneficios() {
           <p className="mb-4">Oferta especial de lanzamiento para las primeras 50 farmacias</p>
           <div className="space-y-2 text-sm font-semibold">
             <p>📧 contacto@farmaguinea.com</p>
-            <p>📱 +240 XXX XXX XXX</p>
+            <p>🌐 www.farmaguinea.com</p>
           </div>
         </div>
       </div>

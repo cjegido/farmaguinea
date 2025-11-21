@@ -48,8 +48,8 @@ export default function MaterialMarketingPage() {
             </Button>
             <div className="flex gap-2">
               <Button onClick={handlePrint} className="bg-emerald-600 hover:bg-emerald-700">
-                <Printer className="w-4 h-4 mr-2" />
-                Imprimir / Descargar PDF
+                <Download className="w-4 h-4 mr-2" />
+                Descargar como PDF
               </Button>
             </div>
           </div>
@@ -76,7 +76,7 @@ export default function MaterialMarketingPage() {
             Material de Marketing
           </h1>
           <p className="text-gray-600">
-            Descarga e imprime material promocional para atraer farmacias a la plataforma
+            Descarga material promocional en PDF o captura como imagen (haz click derecho {">"} Guardar imagen como...)
           </p>
         </div>
 

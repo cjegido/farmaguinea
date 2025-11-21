@@ -67,16 +67,12 @@ export default function FlyerDigital() {
           <p className="text-lg mb-4 text-gray-700">
             Las primeras 50 farmacias tendrán beneficios exclusivos
           </p>
-          <div className="space-y-2">
-            <div className="flex items-center justify-center gap-2 text-lg font-bold text-emerald-600">
+          <div className="space-y-3">
+            <div className="flex items-center justify-center gap-2 text-xl font-bold text-emerald-600">
               <span>📧</span>
               <span>info@farmaguinea.com</span>
             </div>
-            <div className="flex items-center justify-center gap-2 text-lg font-bold text-blue-600">
-              <span>📱</span>
-              <span>+240 XXX XXX XXX</span>
-            </div>
-            <div className="flex items-center justify-center gap-2 text-lg font-bold text-purple-600">
+            <div className="flex items-center justify-center gap-2 text-xl font-bold text-purple-600">
               <span>🌐</span>
               <span>www.farmaguinea.com</span>
             </div>

@@ -110,7 +110,6 @@ export default function FlyerPrincipal() {
           <p className="mb-4 text-emerald-50">Contáctanos hoy y comienza a crecer</p>
           <div className="space-y-2 text-sm">
             <p className="font-semibold">📧 info@farmaguinea.com</p>
-            <p className="font-semibold">📱 +240 XXX XXX XXX</p>
             <p className="font-semibold">🌐 www.farmaguinea.com</p>
           </div>
         </div>
