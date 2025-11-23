@@ -18,6 +18,7 @@ import MiFarmaciaQR from './pages/MiFarmaciaQR';
 import FarmaciaPublica from './pages/FarmaciaPublica';
 import MaterialMarketing from './pages/MaterialMarketing';
 import LandingPage from './pages/LandingPage';
+import AdminPharmacyLeads from './pages/AdminPharmacyLeads';
 import __Layout from './Layout.jsx';
 
 
@@ -42,6 +43,7 @@ export const PAGES = {
     "FarmaciaPublica": FarmaciaPublica,
     "MaterialMarketing": MaterialMarketing,
     "LandingPage": LandingPage,
+    "AdminPharmacyLeads": AdminPharmacyLeads,
 }
 
 export const pagesConfig = {
