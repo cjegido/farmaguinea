@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,34 @@ import { motion } from "framer-motion";
 export default function LandingPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [timeLeft, setTimeLeft] = useState({});
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
+
+  // Cuenta atrás hasta el 6 de enero de 2026
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const launchDate = new Date('2026-01-06T00:00:00');
+      const now = new Date();
+      const difference = launchDate - now;
+
+      if (difference > 0) {
+        return {
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
+          seconds: Math.floor((difference / 1000) % 60)
+        };
+      }
+      return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+    };
+
+    setTimeLeft(calculateTimeLeft());
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
 
   const onSubmit = async (data) => {
     setIsSubmitting(true);
@@ -119,9 +146,40 @@ export default function LandingPage() {
               Únete a la plataforma líder que conecta farmacias con miles de usuarios en Guinea Ecuatorial
             </p>
 
-            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-6 py-3 rounded-full border border-white/30">
+            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-6 py-3 rounded-full border border-white/30 mb-8">
               <Sparkles className="w-5 h-5" />
               <span className="font-semibold">Próximo Lanzamiento - Regístrate Ahora</span>
+            </div>
+
+            {/* Cuenta Atrás */}
+            <div className="bg-white/95 backdrop-blur-md rounded-2xl p-6 md:p-8 max-w-4xl mx-auto shadow-2xl">
+              <h3 className="text-gray-900 text-xl md:text-2xl font-bold mb-4">Lanzamiento en:</h3>
+              <div className="grid grid-cols-4 gap-3 md:gap-6">
+                <div className="text-center">
+                  <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl p-3 md:p-4 mb-2 shadow-lg">
+                    <div className="text-3xl md:text-5xl font-bold">{timeLeft.days || 0}</div>
+                  </div>
+                  <div className="text-gray-900 text-sm md:text-base font-semibold">Días</div>
+                </div>
+                <div className="text-center">
+                  <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl p-3 md:p-4 mb-2 shadow-lg">
+                    <div className="text-3xl md:text-5xl font-bold">{timeLeft.hours || 0}</div>
+                  </div>
+                  <div className="text-gray-900 text-sm md:text-base font-semibold">Horas</div>
+                </div>
+                <div className="text-center">
+                  <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl p-3 md:p-4 mb-2 shadow-lg">
+                    <div className="text-3xl md:text-5xl font-bold">{timeLeft.minutes || 0}</div>
+                  </div>
+                  <div className="text-gray-900 text-sm md:text-base font-semibold">Minutos</div>
+                </div>
+                <div className="text-center">
+                  <div className="bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-xl p-3 md:p-4 mb-2 shadow-lg">
+                    <div className="text-3xl md:text-5xl font-bold">{timeLeft.seconds || 0}</div>
+                  </div>
+                  <div className="text-gray-900 text-sm md:text-base font-semibold">Segundos</div>
+                </div>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -356,6 +414,25 @@ export default function LandingPage() {
               <span>www.farmaguinea.com</span>
             </a>
           </div>
+
+          {/* Iconos App Stores */}
+          <div className="mt-8 flex items-center justify-center gap-4">
+            <div className="opacity-70 hover:opacity-100 transition-opacity cursor-not-allowed">
+              <img 
+                src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" 
+                alt="Google Play Store" 
+                className="h-12"
+              />
+            </div>
+            <div className="opacity-70 hover:opacity-100 transition-opacity cursor-not-allowed">
+              <img 
+                src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" 
+                alt="App Store" 
+                className="h-12"
+              />
+            </div>
+          </div>
+          <p className="text-gray-400 text-xs mt-2">Próximamente disponible en App Store y Google Play</p>
           
           <div className="mt-8 pt-8 border-t border-gray-700 text-gray-400 text-sm">
             <p>© 2025 Farmaguinea. Todos los derechos reservados.</p>
