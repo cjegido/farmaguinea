@@ -10,8 +10,9 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Store, MapPin, Phone, Clock, Shield, QrCode, Package, Save, CheckCircle } from "lucide-react";
+import { Store, MapPin, Phone, Clock, Shield, QrCode, Package, Save, CheckCircle, Upload, Mail } from "lucide-react";
 import { motion } from "framer-motion";
+import VerificationProgress from "../components/pharmacy/VerificationProgress";
 
 export default function MiFarmaciaPage() {
   const [user, setUser] = useState(null);
@@ -21,14 +22,18 @@ export default function MiFarmaciaPage() {
   const [formData, setFormData] = useState({
     name: "",
     address: "",
+    city: "",
     phone: "",
+    email: "",
     description: "",
     opening_hours: "",
     latitude: "",
     longitude: "",
     is_open: false,
-    is_24h: false
+    is_24h: false,
+    health_permit_url: ""
   });
+  const [uploadingPermit, setUploadingPermit] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -45,13 +50,16 @@ export default function MiFarmaciaPage() {
         setFormData({
           name: pharmacyData.name || "",
           address: pharmacyData.address || "",
+          city: pharmacyData.city || "",
           phone: pharmacyData.phone || "",
+          email: pharmacyData.email || "",
           description: pharmacyData.description || "",
           opening_hours: pharmacyData.opening_hours || "",
           latitude: pharmacyData.latitude || "",
           longitude: pharmacyData.longitude || "",
           is_open: pharmacyData.is_open || false,
-          is_24h: pharmacyData.is_24h || false
+          is_24h: pharmacyData.is_24h || false,
+          health_permit_url: pharmacyData.health_permit_url || ""
         });
       }
     } catch (error) {
@@ -63,17 +71,74 @@ export default function MiFarmaciaPage() {
 
   const handleSave = async () => {
     try {
-      await Pharmacy.update(pharmacy.id, {
+      const updateData = {
         ...formData,
         latitude: parseFloat(formData.latitude) || 0,
         longitude: parseFloat(formData.longitude) || 0
-      });
+      };
+      
+      // Auto-verificar si todos los requisitos están completos
+      const isFullyComplete = !!(
+        updateData.name &&
+        updateData.city &&
+        updateData.phone_verified &&
+        updateData.email_verified &&
+        updateData.health_permit_url
+      );
+      
+      if (isFullyComplete) {
+        updateData.verified = true;
+      }
+      
+      await Pharmacy.update(pharmacy.id, updateData);
       await loadData();
       setIsEditing(false);
       alert("Perfil actualizado correctamente");
     } catch (error) {
       console.error("Error updating pharmacy:", error);
       alert("Error al actualizar el perfil");
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingPermit(true);
+    try {
+      const result = await base44.integrations.Core.UploadFile({ file });
+      setFormData({ ...formData, health_permit_url: result.file_url });
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      alert("Error al subir el archivo");
+    } finally {
+      setUploadingPermit(false);
+    }
+  };
+
+  const handleVerifyPhone = async () => {
+    if (!formData.phone) {
+      alert("Por favor ingresa un número de teléfono primero");
+      return;
+    }
+    // Simulación - en producción esto enviaría un SMS con código
+    const confirmed = confirm(`¿Confirmas que este número es correcto?\n${formData.phone}`);
+    if (confirmed) {
+      await Pharmacy.update(pharmacy.id, { phone_verified: true });
+      await loadData();
+    }
+  };
+
+  const handleVerifyEmail = async () => {
+    if (!formData.email) {
+      alert("Por favor ingresa un correo electrónico primero");
+      return;
+    }
+    // Simulación - en producción esto enviaría un email con link de verificación
+    const confirmed = confirm(`¿Confirmas que este correo es correcto?\n${formData.email}`);
+    if (confirmed) {
+      await Pharmacy.update(pharmacy.id, { email_verified: true });
+      await loadData();
     }
   };
 
@@ -142,6 +207,11 @@ export default function MiFarmaciaPage() {
           </div>
         </div>
 
+        {/* Verification Progress */}
+        <div className="mb-6">
+          <VerificationProgress pharmacy={pharmacy} />
+        </div>
+
         {/* Profile Form */}
         <Card>
           <CardHeader>
@@ -167,13 +237,69 @@ export default function MiFarmaciaPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">Teléfono</Label>
+                <Label htmlFor="city">Ciudad</Label>
                 <Input
-                  id="phone"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  id="city"
+                  value={formData.city}
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                   disabled={!isEditing}
+                  placeholder="Ej: Malabo, Bata..."
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone">Teléfono</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="phone"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    disabled={!isEditing}
+                  />
+                  {pharmacy?.phone_verified ? (
+                    <Badge className="bg-green-100 text-green-700 flex items-center gap-1 px-3">
+                      <CheckCircle className="w-3 h-3" />
+                      Verificado
+                    </Badge>
+                  ) : (
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={handleVerifyPhone}
+                      disabled={!formData.phone}
+                    >
+                      Verificar
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="email">Correo Electrónico</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    disabled={!isEditing}
+                  />
+                  {pharmacy?.email_verified ? (
+                    <Badge className="bg-green-100 text-green-700 flex items-center gap-1 px-3">
+                      <CheckCircle className="w-3 h-3" />
+                      Verificado
+                    </Badge>
+                  ) : (
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={handleVerifyEmail}
+                      disabled={!formData.email}
+                    >
+                      Verificar
+                    </Button>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2 md:col-span-2">
@@ -252,6 +378,55 @@ export default function MiFarmaciaPage() {
                   onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
                   disabled={!isEditing}
                 />
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="health_permit">Permiso del Ministerio de Sanidad</Label>
+                {pharmacy?.health_permit_url ? (
+                  <div className="flex items-center gap-2">
+                    <Badge className="bg-green-100 text-green-700 flex items-center gap-1">
+                      <CheckCircle className="w-3 h-3" />
+                      Documento subido
+                    </Badge>
+                    <a 
+                      href={pharmacy.health_permit_url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline text-sm"
+                    >
+                      Ver documento
+                    </a>
+                    {isEditing && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => document.getElementById('permit-upload').click()}
+                        disabled={uploadingPermit}
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        {uploadingPermit ? "Subiendo..." : "Cambiar"}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={() => document.getElementById('permit-upload').click()}
+                    disabled={!isEditing || uploadingPermit}
+                    className="w-full"
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    {uploadingPermit ? "Subiendo..." : "Subir Permiso Sanitario"}
+                  </Button>
+                )}
+                <input
+                  id="permit-upload"
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <p className="text-xs text-gray-500">Formatos aceptados: PDF, JPG, PNG</p>
               </div>
             </div>
 
