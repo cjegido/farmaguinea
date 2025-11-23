@@ -321,11 +321,39 @@ export default function LandingPage() {
                       </label>
                       <Input
                         {...register("full_name", { required: "Este campo es obligatorio" })}
-                        placeholder="Juan Pérez"
+                        placeholder="Gabriel EGIDO"
                         className={`${errors.full_name ? "border-red-500" : ""}`}
                       />
                       {errors.full_name && (
                         <p className="text-red-500 text-sm mt-1">{errors.full_name.message}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Nombre de la Farmacia *
+                      </label>
+                      <Input
+                        {...register("pharmacy_name", { required: "Este campo es obligatorio" })}
+                        placeholder="Farmacia Los Ángeles"
+                        className={`${errors.pharmacy_name ? "border-red-500" : ""}`}
+                      />
+                      {errors.pharmacy_name && (
+                        <p className="text-red-500 text-sm mt-1">{errors.pharmacy_name.message}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Número de Teléfono *
+                      </label>
+                      <Input
+                        {...register("phone", { required: "Este campo es obligatorio" })}
+                        placeholder="+240 222 123 456"
+                        className={`${errors.phone ? "border-red-500" : ""}`}
+                      />
+                      {errors.phone && (
+                        <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>
                       )}
                     </div>
 
@@ -348,30 +376,6 @@ export default function LandingPage() {
                       {errors.email && (
                         <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
                       )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Nombre de la Farmacia *
-                      </label>
-                      <Input
-                        {...register("pharmacy_name", { required: "Este campo es obligatorio" })}
-                        placeholder="Farmacia Central"
-                        className={`${errors.pharmacy_name ? "border-red-500" : ""}`}
-                      />
-                      {errors.pharmacy_name && (
-                        <p className="text-red-500 text-sm mt-1">{errors.pharmacy_name.message}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Número de Teléfono
-                      </label>
-                      <Input
-                        {...register("phone")}
-                        placeholder="+240 222 123 456"
-                      />
                     </div>
 
                     <Button
