@@ -47,7 +47,7 @@ export const PAGES = {
 }
 
 export const pagesConfig = {
-    mainPage: "Onboarding",
+    mainPage: "LandingPage",
     Pages: PAGES,
     Layout: __Layout,
 };
