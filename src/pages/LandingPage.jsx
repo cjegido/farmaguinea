@@ -54,6 +54,29 @@ export default function LandingPage() {
     setIsSubmitting(true);
     try {
       await base44.entities.PharmacyLead.create(data);
+
+      // Enviar notificación al admin sobre nuevo lead
+      await base44.integrations.Core.SendEmail({
+        to: "shinafadambo@gmail.com",
+        subject: "🆕 Nuevo Lead en Farmaguinea",
+        body: `
+  ¡Hola!
+
+  Se ha registrado una nueva farmacia interesada en Farmaguinea:
+
+  📋 Datos del Lead:
+  - Nombre: ${data.full_name}
+  - Farmacia: ${data.pharmacy_name}
+  - Teléfono: ${data.phone}
+  - Email: ${data.email}
+
+  Accede al panel de administración para gestionar este lead.
+
+  Saludos,
+  Sistema Farmaguinea
+        `.trim()
+      });
+
       setSubmitted(true);
       reset();
       setTimeout(() => setSubmitted(false), 5000);
