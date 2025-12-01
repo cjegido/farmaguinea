@@ -22,6 +22,9 @@ export default function LandingPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [timeLeft, setTimeLeft] = useState({});
+  const [userEmail, setUserEmail] = useState("");
+  const [userSubmitted, setUserSubmitted] = useState(false);
+  const [userSubmitting, setUserSubmitting] = useState(false);
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
 
   // Cuenta atrás hasta el 6 de enero de 2026
@@ -166,13 +169,63 @@ export default function LandingPage() {
             </h2>
             
             <p className="text-xl md:text-2xl text-emerald-50 mb-8 max-w-3xl mx-auto">
-              Únete a la plataforma líder que conecta farmacias con miles de usuarios en Guinea Ecuatorial
+              Únete a la plataforma que conectará farmacias con la población de Guinea Ecuatorial
             </p>
 
-            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-6 py-3 rounded-full border border-white/30 mb-8">
+            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-6 py-3 rounded-full border border-white/30 mb-6">
               <Sparkles className="w-5 h-5" />
               <span className="font-semibold">Próximo Lanzamiento - Regístrate Ahora</span>
             </div>
+
+            {/* Notificación para usuarios */}
+            {userSubmitted ? (
+              <div className="bg-white/20 backdrop-blur-md rounded-xl px-6 py-4 mb-8 max-w-md mx-auto border border-white/30">
+                <div className="flex items-center gap-2 justify-center">
+                  <CheckCircle className="w-5 h-5" />
+                  <span className="font-medium">¡Te avisaremos cuando lancemos!</span>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 mb-8 max-w-md mx-auto border border-white/30">
+                <p className="text-sm text-emerald-50 mb-3">¿Eres usuario? Déjanos tu correo y te avisamos del lanzamiento</p>
+                <form 
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!userEmail) return;
+                    setUserSubmitting(true);
+                    try {
+                      await base44.integrations.Core.SendEmail({
+                        to: "shinafadambo@gmail.com",
+                        subject: "📱 Nuevo usuario interesado en Farmaguinea",
+                        body: `Un usuario quiere ser notificado del lanzamiento:\n\nEmail: ${userEmail}`
+                      });
+                      setUserSubmitted(true);
+                    } catch (error) {
+                      console.error(error);
+                    } finally {
+                      setUserSubmitting(false);
+                    }
+                  }}
+                  className="flex gap-2"
+                >
+                  <Input
+                    type="email"
+                    placeholder="tucorreo@ejemplo.com"
+                    value={userEmail}
+                    onChange={(e) => setUserEmail(e.target.value)}
+                    className="bg-white/90 text-gray-900 border-0 flex-1"
+                    required
+                  />
+                  <Button 
+                    type="submit" 
+                    disabled={userSubmitting}
+                    className="bg-white text-emerald-600 hover:bg-emerald-50 font-semibold"
+                  >
+                    {userSubmitting ? "..." : "Avisarme"}
+                  </Button>
+                </form>
+              </div>
+            )}
 
             {/* Cuenta Atrás */}
             <div className="bg-white/95 backdrop-blur-md rounded-2xl p-6 md:p-8 max-w-4xl mx-auto shadow-2xl">
