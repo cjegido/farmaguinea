@@ -15,7 +15,9 @@ import {
   Filter,
   CheckCircle,
   Clock,
-  Star
+  Star,
+  Rocket,
+  Loader2
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -34,6 +36,7 @@ export default function AdminPharmacyLeadsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("todos");
   const [user, setUser] = useState(null);
+  const [activatingLead, setActivatingLead] = useState(null);
 
   useEffect(() => {
     checkAdminAndLoadLeads();
@@ -97,6 +100,65 @@ export default function AdminPharmacyLeadsPage() {
       await loadLeads();
     } catch (error) {
       console.error("Error updating lead status:", error);
+    }
+  };
+
+  const activatePharmacy = async (lead) => {
+    setActivatingLead(lead.id);
+    try {
+      // 1. Crear la farmacia con los datos del lead
+      const newPharmacy = await base44.entities.Pharmacy.create({
+        name: lead.pharmacy_name,
+        address: "",
+        city: "",
+        phone: lead.phone || "",
+        email: lead.email,
+        verified: false
+      });
+
+      // 2. Marcar el lead como convertido
+      await base44.entities.PharmacyLead.update(lead.id, { status: 'convertido' });
+
+      // 3. Enviar correo de onboarding
+      const onboardingUrl = `${window.location.origin}/MiFarmacia`;
+      await base44.integrations.Core.SendEmail({
+        to: lead.email,
+        subject: "🎉 ¡Bienvenido a Farmaguinea! Tu farmacia ha sido activada",
+        body: `
+¡Hola ${lead.full_name}!
+
+¡Excelentes noticias! Tu farmacia "${lead.pharmacy_name}" ha sido activada en Farmaguinea.
+
+Para comenzar a conectar con miles de clientes, necesitas completar el perfil de tu farmacia:
+
+👉 Accede a tu panel de farmacia: ${onboardingUrl}
+
+Una vez dentro, verás una barra de progreso que te indicará los pasos a seguir:
+✅ Nombre de la farmacia (ya completado)
+⬚ Ciudad
+⬚ Verificar teléfono
+⬚ Verificar correo electrónico
+⬚ Subir permiso del Ministerio de Sanidad
+
+Al completar todos los requisitos, tu farmacia recibirá el sello de "Farmacia Verificada" ✓
+
+¿Tienes dudas? Responde a este correo o escríbenos a info@farmaguinea.com
+
+¡Bienvenido a la familia Farmaguinea!
+
+Atentamente,
+El equipo de Farmaguinea
+        `.trim()
+      });
+
+      await loadLeads();
+      alert(`✅ Farmacia "${lead.pharmacy_name}" activada correctamente.\n\nSe ha enviado un correo de onboarding a ${lead.email}`);
+
+    } catch (error) {
+      console.error("Error activating pharmacy:", error);
+      alert("Error al activar la farmacia. Por favor, inténtalo de nuevo.");
+    } finally {
+      setActivatingLead(null);
     }
   };
 
@@ -292,7 +354,7 @@ export default function AdminPharmacyLeadsPage() {
                         </div>
 
                         <div className="flex md:flex-col gap-2">
-                          {lead.status !== 'contactado' && (
+                          {lead.status === 'nuevo' && (
                             <Button
                               onClick={() => updateLeadStatus(lead.id, 'contactado')}
                               variant="outline"
@@ -300,28 +362,39 @@ export default function AdminPharmacyLeadsPage() {
                               className="flex-1 md:flex-none border-yellow-300 text-yellow-700 hover:bg-yellow-50"
                             >
                               <Clock className="w-4 h-4 mr-2" />
-                              Contactar
-                            </Button>
-                          )}
-                          {lead.status !== 'convertido' && (
-                            <Button
-                              onClick={() => updateLeadStatus(lead.id, 'convertido')}
-                              size="sm"
-                              className="flex-1 md:flex-none bg-green-600 hover:bg-green-700"
-                            >
-                              <CheckCircle className="w-4 h-4 mr-2" />
-                              Convertir
+                              Marcar Contactado
                             </Button>
                           )}
                           {lead.status === 'contactado' && (
-                            <Button
-                              onClick={() => updateLeadStatus(lead.id, 'nuevo')}
-                              variant="ghost"
-                              size="sm"
-                              className="flex-1 md:flex-none text-gray-600"
-                            >
-                              Marcar como Nuevo
-                            </Button>
+                            <>
+                              <Button
+                                onClick={() => activatePharmacy(lead)}
+                                disabled={activatingLead === lead.id}
+                                size="sm"
+                                className="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700"
+                              >
+                                {activatingLead === lead.id ? (
+                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                ) : (
+                                  <Rocket className="w-4 h-4 mr-2" />
+                                )}
+                                {activatingLead === lead.id ? "Activando..." : "Activar Farmacia"}
+                              </Button>
+                              <Button
+                                onClick={() => updateLeadStatus(lead.id, 'nuevo')}
+                                variant="ghost"
+                                size="sm"
+                                className="flex-1 md:flex-none text-gray-600"
+                              >
+                                Volver a Nuevo
+                              </Button>
+                            </>
+                          )}
+                          {lead.status === 'convertido' && (
+                            <Badge className="bg-green-100 text-green-700 border-green-300 border px-3 py-1.5 flex items-center gap-1 justify-center">
+                              <CheckCircle className="w-4 h-4" />
+                              Activado
+                            </Badge>
                           )}
                         </div>
                       </div>
