@@ -122,7 +122,7 @@ export default function LandingPage() {
   const features = [
     {
       icon: Users,
-      title: "100+ Farmacias",
+      title: "20+ Farmacias",
       description: "Únete a nuestra creciente red"
     },
     {
