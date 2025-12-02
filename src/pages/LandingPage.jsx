@@ -22,7 +22,7 @@ export default function LandingPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [timeLeft, setTimeLeft] = useState({});
-  const [userEmail, setUserEmail] = useState("");
+  const [userPhone, setUserPhone] = useState("");
   const [userSubmitted, setUserSubmitted] = useState(false);
   const [userSubmitting, setUserSubmitting] = useState(false);
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
@@ -187,17 +187,17 @@ export default function LandingPage() {
               </div>
             ) : (
               <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 mb-8 max-w-md mx-auto border border-white/30">
-                <p className="text-sm text-emerald-50 mb-3">¿Eres usuario? Déjanos tu correo y te avisamos del lanzamiento</p>
+                <p className="text-sm text-emerald-50 mb-3">¿Eres usuario? Déjanos tu teléfono y te avisamos del lanzamiento</p>
                 <form 
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    if (!userEmail) return;
+                    if (!userPhone) return;
                     setUserSubmitting(true);
                     try {
                       await base44.integrations.Core.SendEmail({
                         to: "shinafadambo@gmail.com",
                         subject: "📱 Nuevo usuario interesado en Farmaguinea",
-                        body: `Un usuario quiere ser notificado del lanzamiento:\n\nEmail: ${userEmail}`
+                        body: `Un usuario quiere ser notificado del lanzamiento:\n\nTeléfono: ${userPhone}`
                       });
                       setUserSubmitted(true);
                     } catch (error) {
@@ -209,10 +209,10 @@ export default function LandingPage() {
                   className="flex gap-2"
                 >
                   <Input
-                    type="email"
-                    placeholder="tucorreo@ejemplo.com"
-                    value={userEmail}
-                    onChange={(e) => setUserEmail(e.target.value)}
+                    type="tel"
+                    placeholder="+240 222 123 456"
+                    value={userPhone}
+                    onChange={(e) => setUserPhone(e.target.value)}
                     className="bg-white/90 text-gray-900 border-0 flex-1"
                     required
                   />
