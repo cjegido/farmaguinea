@@ -116,10 +116,21 @@ export default function AdminPharmacyLeadsPage() {
         verified: false
       });
 
-      // 2. Marcar el lead como convertido
+      // 2. Buscar y vincular el usuario si existe
+      try {
+        const users = await base44.entities.User.filter({ email: lead.email });
+        if (users && users.length > 0) {
+          const user = users[0];
+          await base44.entities.User.update(user.id, { pharmacy_id: newPharmacy.id });
+        }
+      } catch (userError) {
+        console.log("No se encontró usuario o no se pudo vincular:", userError);
+      }
+
+      // 3. Marcar el lead como convertido
       await base44.entities.PharmacyLead.update(lead.id, { status: 'convertido' });
 
-      // 3. Enviar correo de onboarding
+      // 4. Enviar correo de onboarding
       const onboardingUrl = `${window.location.origin}/MiFarmacia`;
       await base44.integrations.Core.SendEmail({
         to: lead.email,
