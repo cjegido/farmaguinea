@@ -17,7 +17,10 @@ import {
   Clock,
   Star,
   Rocket,
-  Loader2
+  Loader2,
+  Edit,
+  X,
+  Save
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -37,6 +40,8 @@ export default function AdminPharmacyLeadsPage() {
   const [statusFilter, setStatusFilter] = useState("todos");
   const [user, setUser] = useState(null);
   const [activatingLead, setActivatingLead] = useState(null);
+  const [editingLead, setEditingLead] = useState(null);
+  const [editFormData, setEditFormData] = useState({});
 
   useEffect(() => {
     checkAdminAndLoadLeads();
@@ -100,6 +105,33 @@ export default function AdminPharmacyLeadsPage() {
       await loadLeads();
     } catch (error) {
       console.error("Error updating lead status:", error);
+    }
+  };
+
+  const startEditingLead = (lead) => {
+    setEditingLead(lead.id);
+    setEditFormData({
+      full_name: lead.full_name || "",
+      pharmacy_name: lead.pharmacy_name || "",
+      email: lead.email || "",
+      phone: lead.phone || ""
+    });
+  };
+
+  const cancelEditingLead = () => {
+    setEditingLead(null);
+    setEditFormData({});
+  };
+
+  const saveLeadChanges = async () => {
+    try {
+      await base44.entities.PharmacyLead.update(editingLead, editFormData);
+      await loadLeads();
+      setEditingLead(null);
+      setEditFormData({});
+    } catch (error) {
+      console.error("Error updating lead:", error);
+      alert("Error al actualizar la información. Inténtalo de nuevo.");
     }
   };
 
@@ -315,100 +347,190 @@ El equipo de Farmaguinea
                 >
                   <Card className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-6">
-                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                        <div className="flex-1 space-y-3">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                                <Building2 className="w-5 h-5 text-emerald-600" />
-                                {lead.pharmacy_name}
-                              </h3>
-                              <p className="text-gray-600 flex items-center gap-2 mt-1">
-                                <User className="w-4 h-4" />
-                                {lead.full_name}
-                              </p>
-                            </div>
-                            <Badge className={`${statusConfig.color} border flex items-center gap-1`}>
-                              <StatusIcon className="w-3 h-3" />
-                              {statusConfig.label}
-                            </Badge>
+                      {editingLead === lead.id ? (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-gray-900">Editar Información</h3>
+                            <Button
+                              onClick={cancelEditingLead}
+                              variant="ghost"
+                              size="icon"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
                           </div>
 
-                          <div className="space-y-1 text-sm">
-                            <a 
-                              href={`mailto:${lead.email}`}
-                              className="flex items-center gap-2 text-gray-700 hover:text-emerald-600 transition-colors"
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="text-sm font-medium text-gray-700 mb-1 block">
+                                Nombre Completo
+                              </label>
+                              <Input
+                                value={editFormData.full_name}
+                                onChange={(e) => setEditFormData({...editFormData, full_name: e.target.value})}
+                                placeholder="Nombre del contacto"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-sm font-medium text-gray-700 mb-1 block">
+                                Nombre de la Farmacia
+                              </label>
+                              <Input
+                                value={editFormData.pharmacy_name}
+                                onChange={(e) => setEditFormData({...editFormData, pharmacy_name: e.target.value})}
+                                placeholder="Nombre de la farmacia"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-sm font-medium text-gray-700 mb-1 block">
+                                Correo Electrónico
+                              </label>
+                              <Input
+                                type="email"
+                                value={editFormData.email}
+                                onChange={(e) => setEditFormData({...editFormData, email: e.target.value})}
+                                placeholder="correo@ejemplo.com"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-sm font-medium text-gray-700 mb-1 block">
+                                Teléfono
+                              </label>
+                              <Input
+                                value={editFormData.phone}
+                                onChange={(e) => setEditFormData({...editFormData, phone: e.target.value})}
+                                placeholder="+240 222 123 456"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex gap-2 pt-2">
+                            <Button
+                              onClick={saveLeadChanges}
+                              className="flex-1 bg-emerald-600 hover:bg-emerald-700"
                             >
-                              <Mail className="w-4 h-4" />
-                              {lead.email}
-                            </a>
-                            {lead.phone && (
+                              <Save className="w-4 h-4 mr-2" />
+                              Guardar Cambios
+                            </Button>
+                            <Button
+                              onClick={cancelEditingLead}
+                              variant="outline"
+                              className="flex-1"
+                            >
+                              Cancelar
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                          <div className="flex-1 space-y-3">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                  <Building2 className="w-5 h-5 text-emerald-600" />
+                                  {lead.pharmacy_name}
+                                </h3>
+                                <p className="text-gray-600 flex items-center gap-2 mt-1">
+                                  <User className="w-4 h-4" />
+                                  {lead.full_name}
+                                </p>
+                              </div>
+                              <Badge className={`${statusConfig.color} border flex items-center gap-1`}>
+                                <StatusIcon className="w-3 h-3" />
+                                {statusConfig.label}
+                              </Badge>
+                            </div>
+
+                            <div className="space-y-1 text-sm">
                               <a 
-                                href={`tel:${lead.phone}`}
+                                href={`mailto:${lead.email}`}
                                 className="flex items-center gap-2 text-gray-700 hover:text-emerald-600 transition-colors"
                               >
-                                <Phone className="w-4 h-4" />
-                                {lead.phone}
+                                <Mail className="w-4 h-4" />
+                                {lead.email}
                               </a>
-                            )}
+                              {lead.phone && (
+                                <a 
+                                  href={`tel:${lead.phone}`}
+                                  className="flex items-center gap-2 text-gray-700 hover:text-emerald-600 transition-colors"
+                                >
+                                  <Phone className="w-4 h-4" />
+                                  {lead.phone}
+                                </a>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-gray-500">
+                              Registrado: {new Date(lead.created_date).toLocaleDateString('es-ES', {
+                                day: 'numeric',
+                                month: 'long',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </p>
                           </div>
 
-                          <p className="text-xs text-gray-500">
-                            Registrado: {new Date(lead.created_date).toLocaleDateString('es-ES', {
-                              day: 'numeric',
-                              month: 'long',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
-                          </p>
-                        </div>
-
-                        <div className="flex md:flex-col gap-2">
-                          {lead.status === 'nuevo' && (
-                            <Button
-                              onClick={() => updateLeadStatus(lead.id, 'contactado')}
-                              variant="outline"
-                              size="sm"
-                              className="flex-1 md:flex-none border-yellow-300 text-yellow-700 hover:bg-yellow-50"
-                            >
-                              <Clock className="w-4 h-4 mr-2" />
-                              Marcar Contactado
-                            </Button>
-                          )}
-                          {lead.status === 'contactado' && (
-                            <>
+                          <div className="flex md:flex-col gap-2">
+                            {lead.status !== 'convertido' && (
                               <Button
-                                onClick={() => activatePharmacy(lead)}
-                                disabled={activatingLead === lead.id}
+                                onClick={() => startEditingLead(lead)}
+                                variant="outline"
                                 size="sm"
-                                className="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700"
+                                className="flex-1 md:flex-none"
                               >
-                                {activatingLead === lead.id ? (
-                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                ) : (
-                                  <Rocket className="w-4 h-4 mr-2" />
-                                )}
-                                {activatingLead === lead.id ? "Activando..." : "Activar Farmacia"}
+                                <Edit className="w-4 h-4 mr-2" />
+                                Editar
                               </Button>
+                            )}
+                            {lead.status === 'nuevo' && (
                               <Button
-                                onClick={() => updateLeadStatus(lead.id, 'nuevo')}
-                                variant="ghost"
+                                onClick={() => updateLeadStatus(lead.id, 'contactado')}
+                                variant="outline"
                                 size="sm"
-                                className="flex-1 md:flex-none text-gray-600"
+                                className="flex-1 md:flex-none border-yellow-300 text-yellow-700 hover:bg-yellow-50"
                               >
-                                Volver a Nuevo
+                                <Clock className="w-4 h-4 mr-2" />
+                                Marcar Contactado
                               </Button>
-                            </>
-                          )}
-                          {lead.status === 'convertido' && (
-                            <Badge className="bg-green-100 text-green-700 border-green-300 border px-3 py-1.5 flex items-center gap-1 justify-center">
-                              <CheckCircle className="w-4 h-4" />
-                              Activado
-                            </Badge>
-                          )}
+                            )}
+                            {lead.status === 'contactado' && (
+                              <>
+                                <Button
+                                  onClick={() => activatePharmacy(lead)}
+                                  disabled={activatingLead === lead.id}
+                                  size="sm"
+                                  className="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700"
+                                >
+                                  {activatingLead === lead.id ? (
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                  ) : (
+                                    <Rocket className="w-4 h-4 mr-2" />
+                                  )}
+                                  {activatingLead === lead.id ? "Activando..." : "Activar Farmacia"}
+                                </Button>
+                                <Button
+                                  onClick={() => updateLeadStatus(lead.id, 'nuevo')}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="flex-1 md:flex-none text-gray-600"
+                                >
+                                  Volver a Nuevo
+                                </Button>
+                              </>
+                            )}
+                            {lead.status === 'convertido' && (
+                              <Badge className="bg-green-100 text-green-700 border-green-300 border px-3 py-1.5 flex items-center gap-1 justify-center">
+                                <CheckCircle className="w-4 h-4" />
+                                Activado
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </CardContent>
                   </Card>
                 </motion.div>
