@@ -163,34 +163,22 @@ export default function AdminPharmacyLeadsPage() {
       await base44.entities.PharmacyLead.update(lead.id, { status: 'convertido' });
 
       // 4. Enviar correo de onboarding
-      const onboardingUrl = `${window.location.origin}/MiFarmacia`;
+      const onboardingUrl = `https://www.farmaguinea.com/MiFarmacia`;
       await base44.integrations.Core.SendEmail({
         to: lead.email,
         subject: "🎉 ¡Bienvenido a Farmaguinea! Tu farmacia ha sido activada",
         body: `
-¡Hola ${lead.full_name}!
+      ¡Hola ${lead.full_name}!
 
-¡Excelentes noticias! Tu farmacia "${lead.pharmacy_name}" ha sido activada en Farmaguinea.
+      ¡Enhorabuena! Tu farmacia ya forma parte de Farmaguinea 🎉
 
-Para comenzar a conectar con miles de clientes, necesitas completar el perfil de tu farmacia:
+      Haz clic aquí para acceder a tu panel:
+      👉 ${onboardingUrl}
 
-👉 Accede a tu panel de farmacia: ${onboardingUrl}
+      Ahora podrás actualizar productos, horarios, imágenes y toda la información que verán los usuarios.
 
-Una vez dentro, verás una barra de progreso que te indicará los pasos a seguir:
-✅ Nombre de la farmacia (ya completado)
-⬚ Ciudad
-⬚ Verificar teléfono
-⬚ Verificar correo electrónico
-⬚ Subir permiso del Ministerio de Sanidad
-
-Al completar todos los requisitos, tu farmacia recibirá el sello de "Farmacia Verificada" ✓
-
-¿Tienes dudas? Responde a este correo o escríbenos a info@farmaguinea.com
-
-¡Bienvenido a la familia Farmaguinea!
-
-Atentamente,
-El equipo de Farmaguinea
+      ¡Bienvenido!
+      Equipo Farmaguinea
         `.trim()
       });
 
