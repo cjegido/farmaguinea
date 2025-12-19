@@ -138,52 +138,16 @@ export default function AdminPharmacyLeadsPage() {
   const activatePharmacy = async (lead) => {
     setActivatingLead(lead.id);
     try {
-      // 1. Crear la farmacia con los datos del lead
-      const newPharmacy = await base44.entities.Pharmacy.create({
-        name: lead.pharmacy_name,
-        address: "",
-        city: "",
-        phone: lead.phone || "",
-        email: lead.email,
-        verified: false
-      });
-
-      // 2. Buscar y vincular el usuario si existe
-      try {
-        const users = await base44.entities.User.filter({ email: lead.email });
-        if (users && users.length > 0) {
-          const user = users[0];
-          await base44.entities.User.update(user.id, { pharmacy_id: newPharmacy.id });
-        }
-      } catch (userError) {
-        console.log("No se encontró usuario o no se pudo vincular:", userError);
-      }
-
-      // 3. Marcar el lead como convertido
-      await base44.entities.PharmacyLead.update(lead.id, { status: 'convertido' });
-
-      // 4. Enviar correo de onboarding
-      const onboardingUrl = `https://www.farmaguinea.com/MiFarmacia`;
-      await base44.integrations.Core.SendEmail({
-        to: lead.email,
-        subject: "🎉 ¡Bienvenido a Farmaguinea! Tu farmacia ha sido activada",
-        body: `
-      ¡Hola ${lead.full_name}!
-
-      ¡Enhorabuena! Tu farmacia ya forma parte de Farmaguinea 🎉
-
-      Haz clic aquí para acceder a tu panel:
-      👉 ${onboardingUrl}
-
-      Ahora podrás actualizar productos, horarios, imágenes y toda la información que verán los usuarios.
-
-      ¡Bienvenido!
-      Equipo Farmaguinea
-        `.trim()
-      });
+      const { activatePharmacyAndInviteUser } = await import("@/functions/activatePharmacyAndInviteUser");
+      const response = await activatePharmacyAndInviteUser({ leadId: lead.id });
 
       await loadLeads();
-      alert(`✅ Farmacia "${lead.pharmacy_name}" activada correctamente.\n\nSe ha enviado un correo de onboarding a ${lead.email}`);
+
+      if (response.data.needsInvitation) {
+        alert(`✅ Farmacia "${lead.pharmacy_name}" activada correctamente.\n\n⚠️ IMPORTANTE: El usuario no tiene cuenta aún.\n\nSe te ha enviado un correo recordatorio. Debes invitar a ${lead.email} desde el panel de administración de Base44.\n\nUna vez que el usuario cree su cuenta, la farmacia quedará vinculada automáticamente.`);
+      } else {
+        alert(`✅ Farmacia "${lead.pharmacy_name}" activada y vinculada correctamente.\n\nSe ha enviado un correo de bienvenida a ${lead.email}`);
+      }
 
     } catch (error) {
       console.error("Error activating pharmacy:", error);
