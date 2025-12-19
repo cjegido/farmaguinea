@@ -43,16 +43,17 @@ Deno.serve(async (req) => {
             const existingUser = users.find(u => u.email === lead.email);
             
             if (existingUser) {
-                // Vincular la farmacia al usuario
-                await base44.asServiceRole.auth.updateUser(existingUser.id, { 
-                    data: { pharmacy_id: newPharmacy.id }
+                // Vincular la farmacia al usuario (actualizar datos adicionales)
+                const currentData = existingUser.data || {};
+                await base44.asServiceRole.entities.User.update(existingUser.id, { 
+                    data: { ...currentData, pharmacy_id: newPharmacy.id }
                 });
                 userFound = true;
             } else {
                 needsInvitation = true;
             }
         } catch (userError) {
-            console.log("Error buscando usuario:", userError);
+            console.log("Error buscando/vinculando usuario:", userError);
             needsInvitation = true;
         }
 
