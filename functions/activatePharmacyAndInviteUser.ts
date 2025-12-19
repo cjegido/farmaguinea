@@ -39,12 +39,13 @@ Deno.serve(async (req) => {
         let needsInvitation = false;
         
         try {
-            const users = await base44.asServiceRole.entities.User.filter({ email: lead.email });
-            if (users && users.length > 0) {
-                const existingUser = users[0];
+            const users = await base44.asServiceRole.entities.User.list();
+            const existingUser = users.find(u => u.email === lead.email);
+            
+            if (existingUser) {
                 // Vincular la farmacia al usuario
-                await base44.asServiceRole.entities.User.update(existingUser.id, { 
-                    pharmacy_id: newPharmacy.id 
+                await base44.asServiceRole.auth.updateUser(existingUser.id, { 
+                    data: { pharmacy_id: newPharmacy.id }
                 });
                 userFound = true;
             } else {
