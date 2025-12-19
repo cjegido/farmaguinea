@@ -199,7 +199,7 @@ El equipo de Farmaguinea
 
     } catch (error) {
       console.error("Error activating pharmacy:", error);
-      alert("Error al activar la farmacia. Por favor, inténtalo de nuevo.");
+      alert(`Error al activar la farmacia: ${error.message || error}. Por favor, inténtalo de nuevo.`);
     } finally {
       setActivatingLead(null);
     }
