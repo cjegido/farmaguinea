@@ -82,7 +82,7 @@ export default function AdminPharmacyLeadsPage() {
   };
 
   const filterLeads = () => {
-    let filtered = [...leads];
+    let filtered = leads.filter(lead => showDeleted ? lead.deleted === true : !lead.deleted);
 
     if (searchTerm) {
       filtered = filtered.filter(lead => 
