@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Pharmacy } from "@/entities/Pharmacy";
+import { autoLinkPharmacy } from "@/functions/autoLinkPharmacy";
 import { StockItem } from "@/entities/StockItem";
 import { Medicine } from "@/entities/Medicine";
 import { Button } from "@/components/ui/button";
