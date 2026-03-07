@@ -142,11 +142,12 @@ export default function AdminPharmacyLeadsPage() {
       const result = await activatePharmacyAndInviteUser({ leadId: lead.id });
 
       // Si el usuario no existe aún, enviar invitación para crear cuenta con contraseña
-      if (!result.data?.userAlreadyExists) {
+      if (!result.data?.userAlreadyExists && !result.data?.alreadyActivated) {
         try {
           await base44.users.inviteUser(lead.email, 'user');
         } catch (inviteErr) {
           console.log('Invite error (may already exist):', inviteErr.message);
+          // No lanzar el error - la activación fue exitosa aunque la invitación falle
         }
       }
 
