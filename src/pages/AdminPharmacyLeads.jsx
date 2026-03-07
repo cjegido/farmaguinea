@@ -145,18 +145,15 @@ export default function AdminPharmacyLeadsPage() {
     try {
       const { activatePharmacyAndInviteUser } = await import("@/functions/activatePharmacyAndInviteUser");
       const result = await activatePharmacyAndInviteUser({ leadId: lead.id });
-
       await loadLeads();
-      alert(`✅ Farmacia "${lead.pharmacy_name}" activada.\n\nSe ha enviado un email de bienvenida a ${lead.email}${!result.data?.userAlreadyExists ? '\n\nTambién se ha enviado una invitación para que pueda crear su contraseña.' : ''}`);
-
-    } catch (error) {
-      console.error("Error activating pharmacy:", error);
-      // Si el lead ya estaba activado, recargar la lista sin mostrar error
-      if (error.message?.includes('alreadyActivated') || error.message?.includes('convertido')) {
-        await loadLeads();
+      if (result.data?.alreadyActivated) {
+        alert(`ℹ️ La farmacia "${lead.pharmacy_name}" ya estaba activada anteriormente.`);
       } else {
-        alert(`Error al activar la farmacia: ${error.message || error}`);
+        alert(`✅ Farmacia "${lead.pharmacy_name}" activada.\n\nSe ha enviado un email de bienvenida a ${lead.email}${!result.data?.userAlreadyExists ? '\n\nTambién se ha enviado una invitación para que pueda crear su contraseña.' : ''}`);
       }
+    } catch (error) {
+      await loadLeads();
+      console.error("Error activating pharmacy:", error);
     } finally {
       setActivatingLead(null);
     }
