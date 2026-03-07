@@ -1,25 +1,25 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.20';
+import { Resend } from 'npm:resend@4.0.0';
+
+const resend = new Resend(Deno.env.get('RESEND_API'));
 
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        
-        // Verificar autenticación y que sea admin
+
         const user = await base44.auth.me();
         if (!user || user.role !== 'admin') {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const { leadId } = await req.json();
-
         if (!leadId) {
             return Response.json({ error: 'leadId is required' }, { status: 400 });
         }
 
-        // Obtener el lead usando service role para asegurar acceso
+        // Obtener el lead
         const leads = await base44.asServiceRole.entities.PharmacyLead.filter({ id: leadId });
         const lead = leads[0];
-
         if (!lead) {
             return Response.json({ error: 'Lead not found' }, { status: 404 });
         }
@@ -27,116 +27,126 @@ Deno.serve(async (req) => {
         // 1. Crear la farmacia
         const newPharmacy = await base44.asServiceRole.entities.Pharmacy.create({
             name: lead.pharmacy_name,
-            address: "",
-            city: "",
-            phone: lead.phone || "",
+            address: '',
+            city: '',
+            phone: lead.phone || '',
             email: lead.email,
             verified: false
         });
 
-        // 2. Buscar si existe un usuario con ese email
-        let userFound = false;
-        let needsInvitation = false;
-        
+        // 2. Verificar si el usuario ya existe y vincular directamente
+        let userAlreadyExists = false;
         try {
             const users = await base44.asServiceRole.entities.User.list();
             const existingUser = users.find(u => u.email === lead.email);
-            
             if (existingUser) {
-                // Vincular la farmacia al usuario (actualizar datos adicionales)
                 const currentData = existingUser.data || {};
-                await base44.asServiceRole.entities.User.update(existingUser.id, { 
+                await base44.asServiceRole.entities.User.update(existingUser.id, {
                     data: { ...currentData, pharmacy_id: newPharmacy.id }
                 });
-                userFound = true;
-            } else {
-                needsInvitation = true;
+                userAlreadyExists = true;
             }
-        } catch (userError) {
-            console.log("Error buscando/vinculando usuario:", userError);
-            needsInvitation = true;
+        } catch (err) {
+            console.log('Error buscando usuario existente:', err);
         }
 
-        // 3. Marcar el lead como convertido
-        await base44.asServiceRole.entities.PharmacyLead.update(lead.id, { 
-            status: 'convertido' 
+        // 3. Actualizar el lead: convertido + guardar pharmacy_id
+        await base44.asServiceRole.entities.PharmacyLead.update(lead.id, {
+            status: 'convertido',
+            pharmacy_id: newPharmacy.id
         });
 
-        // 4. Enviar correo de bienvenida al propietario de la farmacia
-        const onboardingUrl = `https://www.farmaguinea.com/MiFarmacia`;
-        const welcomeMessage = needsInvitation
-            ? `¡Hola ${lead.full_name}!
+        // 4. Enviar email de bienvenida via Resend
+        const panelUrl = 'https://www.farmaguinea.com/MiFarmacia';
+        const welcomeHtml = userAlreadyExists
+            ? `
+<!DOCTYPE html>
+<html>
+<body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f9fafb;">
+  <div style="background: linear-gradient(135deg, #059669, #2563eb); padding: 28px 24px; border-radius: 12px; text-align: center; margin-bottom: 24px;">
+    <div style="font-size: 48px; margin-bottom: 8px;">🎉</div>
+    <h1 style="color: white; margin: 0; font-size: 24px;">¡Bienvenido a Farmaguinea!</h1>
+    <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Tu farmacia ya está activa</p>
+  </div>
 
-¡Enhorabuena! Tu farmacia "${lead.pharmacy_name}" ya forma parte de Farmaguinea 🎉
+  <div style="background: white; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 20px;">
+    <h2 style="color: #1f2937; margin-top: 0;">Hola, ${lead.full_name} 👋</h2>
+    <p style="color: #4b5563; line-height: 1.7;">
+      <strong>${lead.pharmacy_name}</strong> ya forma parte de la red de farmacias de Farmaguinea. Los pacientes ya pueden encontrarte en la plataforma.
+    </p>
+    <div style="text-align: center; margin: 28px 0;">
+      <a href="${panelUrl}" style="background: linear-gradient(135deg, #059669, #2563eb); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 16px; display: inline-block;">
+        Acceder a Mi Panel →
+      </a>
+    </div>
+    <p style="color: #6b7280; font-size: 14px; line-height: 1.6;">
+      Desde tu panel puedes gestionar tu stock de medicamentos, actualizar tus horarios, subir tu permiso sanitario y mucho más.
+    </p>
+  </div>
 
-En los próximos minutos recibirás un correo electrónico aparte de Farmaguinea con un enlace para crear tu cuenta de acceso y establecer tu contraseña.
+  <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center;">
+    <p style="color: #9ca3af; font-size: 12px; margin: 0;">Farmaguinea · info@farmaguinea.com · www.farmaguinea.com</p>
+  </div>
+</body>
+</html>
+            `
+            : `
+<!DOCTYPE html>
+<html>
+<body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f9fafb;">
+  <div style="background: linear-gradient(135deg, #059669, #2563eb); padding: 28px 24px; border-radius: 12px; text-align: center; margin-bottom: 24px;">
+    <div style="font-size: 48px; margin-bottom: 8px;">🎉</div>
+    <h1 style="color: white; margin: 0; font-size: 24px;">¡Tu farmacia ha sido activada!</h1>
+    <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Bienvenido a Farmaguinea</p>
+  </div>
 
-Una vez que configures tu acceso, podrás entrar aquí:
-👉 ${onboardingUrl}
+  <div style="background: white; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 16px;">
+    <h2 style="color: #1f2937; margin-top: 0;">Hola, ${lead.full_name} 👋</h2>
+    <p style="color: #4b5563; line-height: 1.7;">
+      ¡Enhorabuena! <strong>${lead.pharmacy_name}</strong> ya forma parte de la red de farmacias de Farmaguinea.
+    </p>
+  </div>
 
-Ahí podrás actualizar productos, horarios, imágenes y toda la información que verán los usuarios.
+  <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 20px; margin-bottom: 16px;">
+    <h3 style="color: #1e40af; margin-top: 0; font-size: 16px;">📧 Próximo paso: Crea tu contraseña</h3>
+    <p style="color: #3730a3; font-size: 14px; line-height: 1.6; margin: 0;">
+      En los próximos minutos recibirás <strong>otro email de invitación</strong> con un enlace para crear tu contraseña y activar tu cuenta de acceso al panel de administración.
+    </p>
+  </div>
 
-¡Bienvenido!
-Equipo Farmaguinea`
-            : `¡Hola ${lead.full_name}!
+  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
+    <h3 style="color: #166534; margin-top: 0; font-size: 15px;">Una vez dentro podrás:</h3>
+    <ul style="color: #15803d; font-size: 14px; line-height: 1.8; margin: 0; padding-left: 20px;">
+      <li>Gestionar tu stock de medicamentos y precios</li>
+      <li>Actualizar tus horarios y estado (abierto/guardia)</li>
+      <li>Subir tu permiso sanitario para verificación</li>
+      <li>Compartir tu código QR con los pacientes</li>
+    </ul>
+  </div>
 
-¡Enhorabuena! Tu farmacia "${lead.pharmacy_name}" ya forma parte de Farmaguinea 🎉
+  <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center;">
+    <p style="color: #9ca3af; font-size: 12px; margin: 0;">Farmaguinea · info@farmaguinea.com · www.farmaguinea.com</p>
+    <p style="color: #d1d5db; font-size: 11px; margin: 4px 0 0;">Si no solicitaste este registro, ignora este correo.</p>
+  </div>
+</body>
+</html>
+            `;
 
-Haz clic aquí para acceder a tu panel:
-👉 ${onboardingUrl}
-
-Ahora podrás actualizar productos, horarios, imágenes y toda la información que verán los usuarios.
-
-¡Bienvenido!
-Equipo Farmaguinea`;
-
-        await base44.asServiceRole.integrations.Core.SendEmail({
+        await resend.emails.send({
+            from: 'Farmaguinea <no-reply@farmaguinea.com>',
             to: lead.email,
-            subject: "🎉 ¡Bienvenido a Farmaguinea! Tu farmacia ha sido activada",
-            body: welcomeMessage.trim()
+            subject: '🎉 ¡Tu farmacia ha sido activada en Farmaguinea!',
+            html: welcomeHtml.trim()
         });
 
-        // 5. Si el usuario no existe, notificar al administrador
-        if (needsInvitation) {
-            await base44.asServiceRole.integrations.Core.SendEmail({
-                to: "shinafadambo@gmail.com",
-                subject: "⚠️ Acción requerida: Invitar usuario a Farmaguinea",
-                body: `
-Hola,
-
-Se ha activado una nueva farmacia pero el usuario aún no tiene cuenta en la plataforma.
-
-📋 Datos:
-- Nombre: ${lead.full_name}
-- Farmacia: ${lead.pharmacy_name}
-- Email: ${lead.email}
-- Teléfono: ${lead.phone || "No proporcionado"}
-
-⚡ ACCIÓN REQUERIDA:
-Por favor, invita a este usuario desde el panel de administración de Base44 para que pueda acceder a su farmacia.
-
-Una vez que el usuario cree su cuenta, la farmacia quedará automáticamente vinculada.
-
-Saludos,
-Sistema Farmaguinea
-                `.trim()
-            });
-        }
-
-        return Response.json({ 
+        return Response.json({
             success: true,
-            userFound,
-            needsInvitation,
-            pharmacyId: newPharmacy.id,
-            message: userFound 
-                ? "Farmacia activada y vinculada correctamente"
-                : "Farmacia activada. Se requiere invitar al usuario manualmente desde el panel de Base44."
+            userAlreadyExists,
+            pharmacyId: newPharmacy.id
         });
 
     } catch (error) {
-        console.error("Error activating pharmacy:", error);
-        return Response.json({ 
-            error: error.message || "Error al activar la farmacia" 
-        }, { status: 500 });
+        console.error('Error activating pharmacy:', error);
+        return Response.json({ error: error.message || 'Error al activar la farmacia' }, { status: 500 });
     }
 });
