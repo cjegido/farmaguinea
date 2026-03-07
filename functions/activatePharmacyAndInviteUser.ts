@@ -18,8 +18,7 @@ Deno.serve(async (req) => {
         }
 
         // Obtener el lead
-        const leads = await base44.asServiceRole.entities.PharmacyLead.filter({ id: leadId });
-        const lead = leads[0];
+        const lead = await base44.asServiceRole.entities.PharmacyLead.get(leadId);
         if (!lead) {
             return Response.json({ error: 'Lead not found' }, { status: 404 });
         }
