@@ -41,10 +41,9 @@ Deno.serve(async (req) => {
         // 2. Verificar si el usuario ya existe y vincular directamente
         let userAlreadyExists = false;
         try {
-            const users = await base44.asServiceRole.entities.User.list();
-            const existingUser = users.find(u => u.email === lead.email);
-            if (existingUser) {
-                await base44.asServiceRole.entities.User.update(existingUser.id, {
+            const users = await base44.asServiceRole.entities.User.filter({ email: lead.email });
+            if (users && users.length > 0) {
+                await base44.asServiceRole.entities.User.update(users[0].id, {
                     pharmacy_id: newPharmacy.id
                 });
                 userAlreadyExists = true;
