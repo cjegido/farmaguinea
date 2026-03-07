@@ -253,20 +253,31 @@ export default function AdminPharmacyLeadsPage() {
                   className="pl-10"
                 />
               </div>
-              <div className="w-full md:w-48">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
-                    <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue placeholder="Estado" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos">Todos los estados</SelectItem>
-                    <SelectItem value="nuevo">Nuevos</SelectItem>
-                    <SelectItem value="contactado">Contactados</SelectItem>
-                    <SelectItem value="convertido">Convertidos</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {!showDeleted && (
+                <div className="w-full md:w-48">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger>
+                      <Filter className="w-4 h-4 mr-2" />
+                      <SelectValue placeholder="Estado" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos los estados</SelectItem>
+                      <SelectItem value="nuevo">Nuevos</SelectItem>
+                      <SelectItem value="contactado">Contactados</SelectItem>
+                      <SelectItem value="convertido">Convertidos</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <Button
+                onClick={() => setShowDeleted(!showDeleted)}
+                variant="outline"
+                size="sm"
+                className={`whitespace-nowrap ${showDeleted ? 'border-red-300 text-red-600 bg-red-50' : 'text-gray-600'}`}
+              >
+                {showDeleted ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+                {showDeleted ? "Ver activos" : "Ver eliminados"}
+              </Button>
             </div>
           </CardContent>
         </Card>
