@@ -20,7 +20,11 @@ import {
   Loader2,
   Edit,
   X,
-  Save
+  Save,
+  Trash2,
+  RotateCcw,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
