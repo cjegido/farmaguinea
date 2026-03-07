@@ -59,6 +59,15 @@ Deno.serve(async (req) => {
             pharmacy_id: newPharmacy.id
         });
 
+        // 4. Si el usuario no existe, invitarlo (envía email con botón para crear contraseña)
+        if (!userAlreadyExists) {
+            try {
+                await base44.asServiceRole.users.inviteUser(lead.email, 'user');
+            } catch (inviteErr) {
+                console.log('Invite skipped (user may already exist):', inviteErr.message);
+            }
+        }
+
         // 4. Enviar email de bienvenida via Resend
         const panelUrl = 'https://www.farmaguinea.com/MiFarmacia';
         const welcomeHtml = userAlreadyExists
