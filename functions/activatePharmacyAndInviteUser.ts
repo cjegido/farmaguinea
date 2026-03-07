@@ -24,6 +24,10 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Lead not found' }, { status: 404 });
         }
 
+        if (lead.status === 'convertido' && lead.pharmacy_id) {
+            return Response.json({ success: true, alreadyActivated: true, pharmacyId: lead.pharmacy_id });
+        }
+
         // 1. Crear la farmacia
         const newPharmacy = await base44.asServiceRole.entities.Pharmacy.create({
             name: lead.pharmacy_name,
