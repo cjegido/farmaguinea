@@ -480,6 +480,19 @@ export default function AdminPharmacyLeadsPage() {
                                 Activado
                               </Badge>
                             )}
+                            <Button
+                              onClick={() => {
+                                if (confirm(`¿Eliminar el lead de "${lead.pharmacy_name}"?`)) {
+                                  base44.entities.PharmacyLead.delete(lead.id).then(loadLeads);
+                                }
+                              }}
+                              variant="ghost"
+                              size="sm"
+                              className="flex-1 md:flex-none text-red-500 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <X className="w-4 h-4 mr-2" />
+                              Eliminar
+                            </Button>
                           </div>
                         </div>
                       )}
