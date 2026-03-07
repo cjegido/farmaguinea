@@ -139,19 +139,23 @@ export default function AdminPharmacyLeadsPage() {
     setActivatingLead(lead.id);
     try {
       const { activatePharmacyAndInviteUser } = await import("@/functions/activatePharmacyAndInviteUser");
-      const response = await activatePharmacyAndInviteUser({ leadId: lead.id });
+      const result = await activatePharmacyAndInviteUser({ leadId: lead.id });
+
+      // Si el usuario no existe aún, enviar invitación para crear cuenta con contraseña
+      if (!result.data?.userAlreadyExists) {
+        try {
+          await base44.users.inviteUser(lead.email, 'user');
+        } catch (inviteErr) {
+          console.log('Invite error (may already exist):', inviteErr.message);
+        }
+      }
 
       await loadLeads();
-
-      if (response.data.needsInvitation) {
-        alert(`✅ Farmacia "${lead.pharmacy_name}" activada correctamente.\n\n⚠️ IMPORTANTE: El usuario no tiene cuenta aún.\n\nSe te ha enviado un correo recordatorio. Debes invitar a ${lead.email} desde el panel de administración de Base44.\n\nUna vez que el usuario cree su cuenta, la farmacia quedará vinculada automáticamente.`);
-      } else {
-        alert(`✅ Farmacia "${lead.pharmacy_name}" activada y vinculada correctamente.\n\nSe ha enviado un correo de bienvenida a ${lead.email}`);
-      }
+      alert(`✅ Farmacia "${lead.pharmacy_name}" activada.\n\nSe ha enviado un email de bienvenida a ${lead.email}${!result.data?.userAlreadyExists ? '\n\nTambién se ha enviado una invitación para que pueda crear su contraseña.' : ''}`);
 
     } catch (error) {
       console.error("Error activating pharmacy:", error);
-      alert(`Error al activar la farmacia: ${error.message || error}. Por favor, inténtalo de nuevo.`);
+      alert(`Error al activar la farmacia: ${error.message || error}`);
     } finally {
       setActivatingLead(null);
     }

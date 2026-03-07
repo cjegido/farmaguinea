@@ -19,6 +19,7 @@ import {
   Phone
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { notifyNewLead } from "@/functions/notifyNewLead";
 
 export default function LandingPage() {
   const [submitted, setSubmitted] = useState(false);
