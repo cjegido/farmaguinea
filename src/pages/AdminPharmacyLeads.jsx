@@ -156,7 +156,12 @@ export default function AdminPharmacyLeadsPage() {
 
     } catch (error) {
       console.error("Error activating pharmacy:", error);
-      alert(`Error al activar la farmacia: ${error.message || error}`);
+      // Si el lead ya estaba activado, recargar la lista sin mostrar error
+      if (error.message?.includes('alreadyActivated') || error.message?.includes('convertido')) {
+        await loadLeads();
+      } else {
+        alert(`Error al activar la farmacia: ${error.message || error}`);
+      }
     } finally {
       setActivatingLead(null);
     }
