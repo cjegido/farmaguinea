@@ -65,8 +65,6 @@ import LandingPage from './pages/LandingPage';
 import MaterialMarketing from './pages/MaterialMarketing';
 import Medicamentos from './pages/Medicamentos';
 import MiFarmacia from './pages/MiFarmacia';
-import MiFarmaciaQR from './pages/MiFarmaciaQR';
-import MiFarmaciaStock from './pages/MiFarmaciaStock';
 import Onboarding from './pages/Onboarding';
 import Perfil from './pages/Perfil';
 import __Layout from './Layout.jsx';
@@ -91,8 +89,6 @@ export const PAGES = {
     "MaterialMarketing": MaterialMarketing,
     "Medicamentos": Medicamentos,
     "MiFarmacia": MiFarmacia,
-    "MiFarmaciaQR": MiFarmaciaQR,
-    "MiFarmaciaStock": MiFarmaciaStock,
     "Onboarding": Onboarding,
     "Perfil": Perfil,
 }
