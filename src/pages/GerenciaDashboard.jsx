@@ -20,8 +20,8 @@ import { motion } from "framer-motion";
 
 const gerenciaSections = [
   {
-    title: "Farmacias",
-    description: "Gestionar farmacias, ubicaciones y horarios",
+    title: "Farmacias y Leads",
+    description: "Gestionar farmacias activas, leads y activaciones",
     icon: Building2,
     url: "GerenciaFarmacias",
     color: "from-emerald-400 to-emerald-600",
