@@ -126,22 +126,18 @@ export default function GerenciaFarmaciasPage() {
 
   const activatePharmacy = async (lead) => {
     setActivatingLead(lead.id);
-    try {
-      const { activatePharmacyAndInviteUser } = await import("@/functions/activatePharmacyAndInviteUser");
-      const result = await activatePharmacyAndInviteUser({ leadId: lead.id });
-      await loadLeads();
-      await loadPharmacies();
-      if (result.data?.alreadyActivated) {
-        alert(`ℹ️ La farmacia "${lead.pharmacy_name}" ya estaba activada anteriormente.`);
-      } else {
-        alert(`✅ Farmacia "${lead.pharmacy_name}" activada.\n\nSe ha enviado un email de bienvenida a ${lead.email}${!result.data?.userAlreadyExists ? '\n\nTambién se ha enviado una invitación para crear su contraseña.' : ''}`);
-      }
-    } catch (error) {
-      await loadLeads();
-      await loadPharmacies();
-      console.error("Error activating pharmacy:", error);
-    } finally {
-      setActivatingLead(null);
+    const { activatePharmacyAndInviteUser } = await import("@/functions/activatePharmacyAndInviteUser");
+    const result = await activatePharmacyAndInviteUser({ leadId: lead.id }).catch(e => ({ data: { error: e.message } }));
+    await loadLeads();
+    await loadPharmacies();
+    setActivatingLead(null);
+    if (result.data?.error) {
+      console.error("Error activating pharmacy:", result.data.error);
+      alert(`⚠️ Hubo un error al activar la farmacia. Por favor inténtalo de nuevo.`);
+    } else if (result.data?.alreadyActivated) {
+      alert(`ℹ️ La farmacia "${lead.pharmacy_name}" ya estaba activada anteriormente.`);
+    } else {
+      alert(`✅ Farmacia "${lead.pharmacy_name}" activada.\n\nSe ha enviado un email de bienvenida a ${lead.email} con instrucciones para activar su cuenta.`);
     }
   };
 
