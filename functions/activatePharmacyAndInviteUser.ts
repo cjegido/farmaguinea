@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
         // 4. Invitar al usuario si no existe (para que pueda crear contraseña)
         if (!userAlreadyExists) {
             try {
-                await base44.asServiceRole.users.inviteUser(lead.email, 'user');
+                await base44.users.inviteUser(lead.email, 'user');
             } catch (inviteErr) {
                 console.log('Invite skipped (user may already exist):', inviteErr.message);
             }
