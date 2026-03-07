@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
             `;
 
         await resend.emails.send({
-            from: 'Farmaguinea <no-reply@farmaguinea.com>',
+            from: 'Farmaguinea <no-reply@bayamselam.net>',
             to: lead.email,
             subject: '🎉 ¡Tu farmacia ha sido activada en Farmaguinea!',
             html: welcomeHtml.trim()

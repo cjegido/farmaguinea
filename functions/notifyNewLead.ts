@@ -7,7 +7,7 @@ Deno.serve(async (req) => {
         const { leadData } = await req.json();
 
         await resend.emails.send({
-            from: 'Farmaguinea <no-reply@farmaguinea.com>',
+            from: 'Farmaguinea <no-reply@bayamselam.net>',
             to: 'shinafadambo@gmail.com',
             subject: '🆕 Nueva farmacia registrada en Farmaguinea',
             html: `
