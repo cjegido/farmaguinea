@@ -107,7 +107,16 @@ export default function MiFarmaciaPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const currentUser = await base44.auth.me();
+      let currentUser = await base44.auth.me();
+
+      // Si no tiene pharmacy_id, intentar vinculación automática
+      if (!currentUser.pharmacy_id) {
+        const linkResult = await autoLinkPharmacy({});
+        if (linkResult.data?.pharmacy_id) {
+          currentUser = await base44.auth.me(); // Recargar usuario con pharmacy_id actualizado
+        }
+      }
+
       setUser(currentUser);
       if (currentUser.pharmacy_id) {
         let pharmacyData = await Pharmacy.get(currentUser.pharmacy_id);
