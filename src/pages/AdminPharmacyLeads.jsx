@@ -50,7 +50,7 @@ export default function AdminPharmacyLeadsPage() {
 
   useEffect(() => {
     filterLeads();
-  }, [searchTerm, statusFilter, leads]);
+  }, [searchTerm, statusFilter, leads, showDeleted]);
 
   const checkAdminAndLoadLeads = async () => {
     try {
