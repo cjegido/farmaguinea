@@ -40,9 +40,8 @@ Deno.serve(async (req) => {
             const users = await base44.asServiceRole.entities.User.list();
             const existingUser = users.find(u => u.email === lead.email);
             if (existingUser) {
-                const currentData = existingUser.data || {};
                 await base44.asServiceRole.entities.User.update(existingUser.id, {
-                    data: { ...currentData, pharmacy_id: newPharmacy.id }
+                    pharmacy_id: newPharmacy.id
                 });
                 userAlreadyExists = true;
             }
