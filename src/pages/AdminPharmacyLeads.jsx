@@ -42,6 +42,7 @@ export default function AdminPharmacyLeadsPage() {
   const [activatingLead, setActivatingLead] = useState(null);
   const [editingLead, setEditingLead] = useState(null);
   const [editFormData, setEditFormData] = useState({});
+  const [showDeleted, setShowDeleted] = useState(false);
 
   useEffect(() => {
     checkAdminAndLoadLeads();
