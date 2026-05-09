@@ -94,7 +94,7 @@ export const PAGES = {
 }
 
 export const pagesConfig = {
-    mainPage: "Farmacias",
+    mainPage: "Onboarding",
     Pages: PAGES,
     Layout: __Layout,
 };

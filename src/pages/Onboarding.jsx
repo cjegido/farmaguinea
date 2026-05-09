@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -96,6 +96,13 @@ export default function OnboardingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showLocationScreen, setShowLocationScreen] = useState(false);
   const navigate = useNavigate();
+
+  // Si ya completó el onboarding, redirigir directamente a Farmacias
+  useEffect(() => {
+    if (localStorage.getItem('farmaguinea_onboarding_done') === 'true') {
+      navigate(createPageUrl("Farmacias"), { replace: true });
+    }
+  }, []);
 
   const goToApp = () => {
     localStorage.setItem('farmaguinea_onboarding_done', 'true');
