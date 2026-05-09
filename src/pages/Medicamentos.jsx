@@ -18,7 +18,9 @@ import {
   CheckCircle,
   ArrowRight,
   ChevronUp,
-  Info
+  ChevronDown,
+  Info,
+  Phone
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -101,48 +103,109 @@ const CestaDeMedicamentos = ({ cesta, onUpdateQuantity, onRemove, onConsultarPre
   )
 };
 
+// Tarjeta de farmacia con desglose expandible
+const FarmaciaResultCard = ({ pharmacy, totalCost, missingItems, itemsDesglose, index }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Card className={`border-2 ${index === 0 ? 'border-emerald-500 bg-emerald-50' : 'bg-white'}`}>
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start mb-2">
+          <div className="flex-1">
+            {index === 0 && <Badge className="bg-emerald-600 text-white text-xs mb-1">⭐ Mejor opción</Badge>}
+            <h4 className="font-semibold text-gray-900">{pharmacy.name}</h4>
+            <p className="text-xs text-gray-500 flex items-center gap-1"><MapPin className="w-3 h-3"/>{pharmacy.address || 'Malabo'}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-gray-500">Total aprox.</p>
+            <p className="text-lg font-bold text-emerald-600">{totalCost.toLocaleString('es-ES')} XAF</p>
+          </div>
+        </div>
+
+        {missingItems.length > 0 && (
+          <Badge variant="destructive" className="mb-2 w-full justify-center text-xs">
+            <AlertTriangle className="w-3 h-3 mr-1" /> Faltan: {missingItems.join(', ')}
+          </Badge>
+        )}
+
+        {/* Desglose de precios */}
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="w-full flex items-center justify-between text-xs text-blue-600 font-medium py-1.5 px-2 rounded-lg bg-blue-50 hover:bg-blue-100 mb-2 transition-colors"
+        >
+          <span>Ver desglose de precios ({itemsDesglose.length} producto{itemsDesglose.length !== 1 ? 's' : ''})</span>
+          {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </button>
+
+        <AnimatePresence>
+          {expanded && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden mb-2"
+            >
+              <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-100">
+                {itemsDesglose.map((item) => (
+                  <div key={item.medicine_id} className="flex items-center justify-between px-3 py-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-gray-800 truncate">{item.medicine_name}</p>
+                      <p className="text-xs text-gray-400">Cant: {item.quantity}</p>
+                    </div>
+                    <div className="text-right flex-shrink-0 ml-2">
+                      <p className="text-xs text-gray-500">{item.unitPrice.toLocaleString('es-ES')} × {item.quantity}</p>
+                      <p className="text-xs font-bold text-emerald-600">{item.subtotal.toLocaleString('es-ES')} XAF</p>
+                    </div>
+                  </div>
+                ))}
+                <div className="flex justify-between px-3 py-2 bg-gray-50">
+                  <span className="text-xs font-bold text-gray-700">Total</span>
+                  <span className="text-xs font-bold text-emerald-600">{totalCost.toLocaleString('es-ES')} XAF</span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="flex gap-2">
+          {pharmacy.phone && (
+            <Button size="sm" variant="outline" className="flex-1 text-xs border-green-300 text-green-700 hover:bg-green-50" onClick={() => window.open(`tel:${pharmacy.phone}`, '_self')}>
+              <Phone className="w-3 h-3 mr-1" />
+              Llamar
+            </Button>
+          )}
+          <Button size="sm" className={`text-xs ${pharmacy.phone ? 'flex-1' : 'w-full'}`} onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitude},${pharmacy.longitude}`, '_blank')}>
+            <Navigation className="w-3 h-3 mr-1" />
+            Cómo llegar
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 // Resultados de la Consulta
 const ResultadosConsulta = ({ farmacias, onBack }) => (
   <motion.div initial={{opacity:0}} animate={{opacity:1}} className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-bold text-gray-900">
-            Resultados de la Búsqueda
-        </h3>
-        <Button onClick={onBack} variant="outline" size="sm">
-            <X className="w-4 h-4 mr-1" />
-            Cerrar
-        </Button>
-      </div>
+    <div className="flex justify-between items-center">
+      <h3 className="text-lg font-bold text-gray-900">Resultados</h3>
+      <Button onClick={onBack} variant="outline" size="sm">
+        <X className="w-4 h-4 mr-1" />
+        Cerrar
+      </Button>
+    </div>
 
     {farmacias.length > 0 ? (
-      farmacias.map(({ pharmacy, totalCost, missingItems }, index) => (
-        <Card key={pharmacy.id} className={`border-2 ${index === 0 ? 'border-emerald-500 bg-emerald-50' : 'bg-white'}`}>
-          <CardContent className="p-4">
-            <div className="flex justify-between items-start mb-2">
-                <div className="flex-1">
-                    <h4 className="font-semibold text-gray-900">{pharmacy.name}</h4>
-                    <p className="text-xs text-gray-500 flex items-center gap-1"><MapPin className="w-3 h-3"/>{pharmacy.address}</p>
-                </div>
-                <div className="text-right">
-                    <p className="text-sm text-gray-600">Total Aprox.</p>
-                    <p className="text-xl font-bold text-emerald-600">{totalCost.toLocaleString('es-ES')} XAF</p>
-                </div>
-            </div>
-            {missingItems.length > 0 && (
-                <Badge variant="destructive" className="mb-2 w-full justify-center text-xs"><AlertTriangle className="w-3 h-3 mr-1" /> Faltan {missingItems.length} producto(s)</Badge>
-            )}
-            <Button size="sm" className="w-full text-xs" onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitude},${pharmacy.longitude}`, '_blank')}>
-                <Navigation className="w-3 h-3 mr-1"/>
-                Cómo llegar
-            </Button>
-          </CardContent>
-        </Card>
+      farmacias.map((result, index) => (
+        <FarmaciaResultCard key={result.pharmacy.id} {...result} index={index} />
       ))
     ) : (
       <Card className="text-center py-8">
+        <CardContent>
           <Info className="w-10 h-10 text-gray-300 mx-auto mb-2"/>
           <p className="font-medium text-gray-600">No se encontraron farmacias</p>
           <p className="text-sm text-gray-500">Ninguna farmacia tiene los medicamentos de tu cesta.</p>
+        </CardContent>
       </Card>
     )}
   </motion.div>
@@ -279,24 +342,33 @@ export default function MedicamentosPage() {
         let totalCost = 0;
         const foundItems = [];
         const missingItems = [];
+        const itemsDesglose = [];
 
         for (const itemCesta of cesta) {
             const stockItem = allStock.find(s => s.pharmacy_id === pharmacy.id && s.medicine_id === itemCesta.medicine_id && s.quantity >= itemCesta.quantity);
             if (stockItem) {
-                totalCost += stockItem.price * itemCesta.quantity;
+                const subtotal = stockItem.price * itemCesta.quantity;
+                totalCost += subtotal;
                 foundItems.push(itemCesta.medicine_id);
+                itemsDesglose.push({
+                    medicine_id: itemCesta.medicine_id,
+                    medicine_name: itemCesta.medicine_name,
+                    quantity: itemCesta.quantity,
+                    unitPrice: stockItem.price,
+                    subtotal
+                });
             } else {
                 missingItems.push(itemCesta.medicine_name);
             }
         }
         
-        // Solo incluir farmacias que tienen al menos un producto
         if (foundItems.length > 0) {
-             farmaciasConResultados.push({
+            farmaciasConResultados.push({
                 pharmacy,
                 totalCost,
                 missingItems,
-                foundCount: foundItems.length
+                foundCount: foundItems.length,
+                itemsDesglose
             });
         }
     }
