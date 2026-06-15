@@ -8,7 +8,7 @@
     },
     "medicine_id": {
       "type": "string",
-      "description": "ID del medicamento"
+      "description": "ID del medicamento en el catalogo global"
     },
     "price": {
       "type": "number",
@@ -17,13 +17,24 @@
     "quantity": {
       "type": "number",
       "description": "Cantidad disponible en stock"
+    },
+    "expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de caducidad del lote"
+    },
+    "last_updated_by_pharmacy": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Ultima vez que la farmacia actualizo este stock"
     }
   },
   "required": [
     "pharmacy_id",
     "medicine_id",
     "price",
-    "quantity"
+    "quantity",
+    "expiry_date"
   ],
   "rls": {
     "create": {

@@ -2,21 +2,37 @@
   "name": "Medicine",
   "type": "object",
   "properties": {
+    "barcode": {
+      "type": "string",
+      "description": "Codigo EAN/GTIN del medicamento"
+    },
     "name": {
       "type": "string",
-      "description": "Nombre del medicamento"
+      "description": "Nombre comercial del medicamento"
     },
     "generic_name": {
       "type": "string",
-      "description": "Nombre gen\u00e9rico"
+      "description": "Nombre generico"
+    },
+    "dosage": {
+      "type": "string",
+      "description": "Dosis (ej: 500mg, 10ml)"
+    },
+    "active_ingredient": {
+      "type": "string",
+      "description": "Principio activo"
+    },
+    "manufacturer": {
+      "type": "string",
+      "description": "Laboratorio / origen (Europa, India, Nigeria)"
     },
     "description": {
       "type": "string",
-      "description": "Descripci\u00f3n del medicamento"
+      "description": "Descripcion del medicamento"
     },
     "requires_prescription": {
       "type": "boolean",
-      "description": "Si requiere receta m\u00e9dica"
+      "description": "Si requiere receta medica"
     },
     "category": {
       "type": "string",
@@ -27,13 +43,22 @@
         "cardiovascular",
         "digestivo",
         "respiratorio",
+        "dermatologico",
+        "antiparasitario",
+        "antimalarico",
+        "vacuna",
         "otros"
       ],
-      "description": "Categor\u00eda del medicamento"
+      "description": "Categoria del medicamento"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "URL de la imagen del medicamento"
     }
   },
   "required": [
-    "name"
+    "name",
+    "barcode"
   ],
   "rls": {
     "create": {
