@@ -1,0 +1,111 @@
+{
+  "name": "Pharmacy",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre de la farmacia"
+    },
+    "address": {
+      "type": "string",
+      "description": "Direcci\u00f3n completa"
+    },
+    "city": {
+      "type": "string",
+      "description": "Ciudad donde se encuentra la farmacia"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Tel\u00e9fono de contacto"
+    },
+    "phone_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si el tel\u00e9fono ha sido verificado"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Correo electr\u00f3nico de contacto"
+    },
+    "email_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si el correo ha sido verificado"
+    },
+    "health_permit_url": {
+      "type": "string",
+      "description": "URL del documento de permiso del Ministerio de Sanidad"
+    },
+    "latitude": {
+      "type": "number",
+      "description": "Coordenada de latitud"
+    },
+    "longitude": {
+      "type": "number",
+      "description": "Coordenada de longitud"
+    },
+    "is_open": {
+      "type": "boolean",
+      "description": "Si est\u00e1 abierta actualmente"
+    },
+    "opening_hours": {
+      "type": "string",
+      "description": "Horarios de apertura"
+    },
+    "is_24h": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si la farmacia est\u00e1 de guardia (24 horas)"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si la farmacia est\u00e1 verificada oficialmente al 100%"
+    },
+    "qr_code": {
+      "type": "string",
+      "description": "C\u00f3digo \u00fanico para el QR de la farmacia"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripci\u00f3n de la farmacia"
+    }
+  },
+  "required": [
+    "name",
+    "address"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    }
+  }
+}

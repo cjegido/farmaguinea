@@ -1,0 +1,39 @@
+{
+  "name": "MedicineList",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre de la lista (ej: Receta Dr. Garc\u00eda)"
+    },
+    "medicines": {
+      "type": "array",
+      "description": "Lista de medicamentos con cantidades",
+      "items": {
+        "type": "object",
+        "properties": {
+          "medicine_id": {
+            "type": "string",
+            "description": "ID del medicamento"
+          },
+          "medicine_name": {
+            "type": "string",
+            "description": "Nombre del medicamento"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Cantidad necesaria"
+          }
+        }
+      }
+    },
+    "user_id": {
+      "type": "string",
+      "description": "ID del usuario que cre\u00f3 la lista"
+    }
+  },
+  "required": [
+    "name",
+    "medicines"
+  ]
+}

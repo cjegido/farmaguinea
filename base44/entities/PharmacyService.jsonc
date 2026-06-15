@@ -1,0 +1,66 @@
+{
+  "name": "PharmacyService",
+  "type": "object",
+  "properties": {
+    "pharmacy_id": {
+      "type": "string",
+      "description": "ID de la farmacia"
+    },
+    "service_id": {
+      "type": "string",
+      "description": "ID del servicio"
+    },
+    "is_available": {
+      "type": "boolean",
+      "description": "Si el servicio est\u00e1 disponible en esta farmacia"
+    },
+    "custom_price": {
+      "type": "number",
+      "description": "Precio personalizado para esta farmacia (opcional)"
+    }
+  },
+  "required": [
+    "pharmacy_id",
+    "service_id",
+    "is_available"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "Service",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre del servicio"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripci\u00f3n del servicio"
+    },
+    "price": {
+      "type": "number",
+      "description": "Precio del servicio en XAF"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "description": "Duraci\u00f3n aproximada en minutos"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "diagnostico",
+        "medicion",
+        "prueba",
+        "consultoria"
+      ],
+      "description": "Categor\u00eda del servicio"
+    }
+  },
+  "required": [
+    "name",
+    "price",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

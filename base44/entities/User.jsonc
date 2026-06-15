@@ -1,0 +1,33 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "phone": {
+      "type": "string",
+      "description": "Tel\u00e9fono del usuario"
+    },
+    "pharmacy_id": {
+      "type": "string",
+      "description": "ID de la farmacia a la que pertenece el usuario (si es gestor de farmacia)"
+    },
+    "notificaciones_precio": {
+      "type": "boolean",
+      "default": true,
+      "description": "Recibir notificaciones de cambios de precio"
+    },
+    "notificaciones_stock": {
+      "type": "boolean",
+      "default": true,
+      "description": "Recibir notificaciones de disponibilidad de stock"
+    },
+    "notificaciones_promociones": {
+      "type": "boolean",
+      "default": false,
+      "description": "Recibir notificaciones de promociones y novedades"
+    }
+  },
+  "required": [
+    "phone",
+    "pharmacy_id"
+  ]
+}

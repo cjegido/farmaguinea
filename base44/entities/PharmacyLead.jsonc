@@ -1,0 +1,65 @@
+{
+  "name": "PharmacyLead",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Nombre completo del contacto"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Correo electr\u00f3nico del contacto"
+    },
+    "pharmacy_name": {
+      "type": "string",
+      "description": "Nombre de la farmacia"
+    },
+    "phone": {
+      "type": "string",
+      "description": "N\u00famero de tel\u00e9fono del contacto"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "nuevo",
+        "contactado",
+        "convertido"
+      ],
+      "default": "nuevo",
+      "description": "Estado del lead"
+    },
+    "pharmacy_id": {
+      "type": "string",
+      "description": "ID de la farmacia creada una vez activado"
+    },
+    "deleted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si el lead ha sido archivado/eliminado"
+    }
+  },
+  "required": [
+    "full_name",
+    "email",
+    "pharmacy_name"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

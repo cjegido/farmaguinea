@@ -1,0 +1,56 @@
+{
+  "name": "Medicine",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre del medicamento"
+    },
+    "generic_name": {
+      "type": "string",
+      "description": "Nombre gen\u00e9rico"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripci\u00f3n del medicamento"
+    },
+    "requires_prescription": {
+      "type": "boolean",
+      "description": "Si requiere receta m\u00e9dica"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "analgesico",
+        "antibiotico",
+        "antihistaminico",
+        "cardiovascular",
+        "digestivo",
+        "respiratorio",
+        "otros"
+      ],
+      "description": "Categor\u00eda del medicamento"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

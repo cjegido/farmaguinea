@@ -1,0 +1,67 @@
+{
+  "name": "StockItem",
+  "type": "object",
+  "properties": {
+    "pharmacy_id": {
+      "type": "string",
+      "description": "ID de la farmacia"
+    },
+    "medicine_id": {
+      "type": "string",
+      "description": "ID del medicamento"
+    },
+    "price": {
+      "type": "number",
+      "description": "Precio del medicamento en esta farmacia (en XAF)"
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Cantidad disponible en stock"
+    }
+  },
+  "required": [
+    "pharmacy_id",
+    "medicine_id",
+    "price",
+    "quantity"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    }
+  }
+}
