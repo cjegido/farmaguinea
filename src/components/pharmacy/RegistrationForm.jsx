@@ -10,6 +10,7 @@ import {
   Phone,
   MapPin,
   FileText,
+  Mail,
   Upload,
   X,
   Loader2,
@@ -67,9 +68,7 @@ export default function RegistrationForm({ onSuccess }) {
   const validate = () => {
     const newErrors = {};
     if (!formData.full_name.trim()) newErrors.full_name = 'Nombre del propietario requerido';
-    if (!formData.email.trim()) {
-      newErrors.email = 'Correo requerido';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = 'Correo no valido';
     }
     if (!formData.pharmacy_name.trim()) newErrors.pharmacy_name = 'Nombre de la farmacia requerido';
@@ -219,8 +218,9 @@ export default function RegistrationForm({ onSuccess }) {
 
         <div>
           <Label className="text-sm flex items-center gap-1.5">
-            <FileText className="h-3.5 w-3.5 text-slate-400" />
-            Correo electronico *
+            <Mail className="h-3.5 w-3.5 text-slate-400" />
+            Correo electronico
+            <span className="text-xs text-slate-400 font-normal">(opcional)</span>
           </Label>
           <Input
             type="email"

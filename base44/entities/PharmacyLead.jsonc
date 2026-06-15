@@ -9,7 +9,7 @@
     "email": {
       "type": "string",
       "format": "email",
-      "description": "Correo electronico del contacto"
+      "description": "Correo electronico del contacto (opcional)"
     },
     "pharmacy_name": {
       "type": "string",
@@ -54,7 +54,6 @@
   },
   "required": [
     "full_name",
-    "email",
     "pharmacy_name",
     "phone"
   ],
