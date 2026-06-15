@@ -3,11 +3,12 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScanLine, Package, History, Store } from 'lucide-react';
+import { ScanLine, Package, History, Store, PencilLine } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import BarcodeScanner from '@/components/pharmacy/BarcodeScanner';
 import StockForm from '@/components/pharmacy/StockForm';
+import ManualMedicineForm from '@/components/pharmacy/ManualMedicineForm';
 import StockList from '@/components/pharmacy/StockList';
 import OfflineSyncIndicator from '@/components/pharmacy/OfflineSyncIndicator';
 import { toast } from 'sonner';
@@ -22,6 +23,7 @@ export default function PharmacyDashboard() {
   const [medicines, setMedicines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showScanner, setShowScanner] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(false);
   const [scannedMedicine, setScannedMedicine] = useState(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('stock');
@@ -181,7 +183,26 @@ export default function PharmacyDashboard() {
       toast.success('Guardado localmente. Se sincronizara al conectar.');
     }
     setScannedMedicine(null);
+    setShowManualForm(false);
     loadData();
+  };
+
+  const handleManualSave = async (formData) => {
+    try {
+      const newMedicine = await base44.entities.Medicine.create({
+        barcode: formData.barcode,
+        name: formData.name,
+        dosage: formData.dosage,
+        active_ingredient: formData.active_ingredient,
+        manufacturer: formData.manufacturer,
+        category: formData.category,
+      });
+      setShowManualForm(false);
+      setScannedMedicine(newMedicine);
+      toast.success('Medicamento registrado. Ahora añade precio y stock.');
+    } catch (err) {
+      toast.error('Error al registrar el medicamento');
+    }
   };
 
   const syncPendingItems = useCallback(async () => {
@@ -343,17 +364,34 @@ export default function PharmacyDashboard() {
               </div>
             )}
 
-            {!showScanner && !scannedMedicine && !lookupLoading && (
+            {showManualForm && (
+              <ManualMedicineForm
+                onSave={handleManualSave}
+                onCancel={() => setShowManualForm(false)}
+              />
+            )}
+
+            {!showScanner && !scannedMedicine && !lookupLoading && !showManualForm && (
               <div className="text-center py-8">
                 <ScanLine className="h-16 w-16 text-slate-300 mx-auto mb-4" />
                 <p className="text-slate-500 mb-4">Escanea el codigo de barras del producto</p>
-                <Button
-                  onClick={() => setShowScanner(true)}
-                  className="bg-emerald-600 hover:bg-emerald-700"
-                >
-                  <ScanLine className="h-4 w-4 mr-2" />
-                  Abrir Escaner
-                </Button>
+                <div className="flex flex-col gap-2 max-w-[220px] mx-auto">
+                  <Button
+                    onClick={() => setShowScanner(true)}
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    <ScanLine className="h-4 w-4 mr-2" />
+                    Abrir Escaner
+                  </Button>
+                  <Button
+                    onClick={() => setShowManualForm(true)}
+                    variant="outline"
+                    className="text-sm"
+                  >
+                    <PencilLine className="h-4 w-4 mr-2" />
+                    Agregar Manualmente
+                  </Button>
+                </div>
               </div>
             )}
 
