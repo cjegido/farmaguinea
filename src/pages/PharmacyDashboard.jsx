@@ -3,7 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScanLine, Package, History } from 'lucide-react';
+import { ScanLine, Package, History, Store } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import BarcodeScanner from '@/components/pharmacy/BarcodeScanner';
 import StockForm from '@/components/pharmacy/StockForm';
@@ -13,7 +14,10 @@ import { toast } from 'sonner';
 
 export default function PharmacyDashboard() {
   const { user } = useAuth();
+  const isAdmin = user?.data?.role === 'admin';
   const [pharmacy, setPharmacy] = useState(null);
+  const [pharmacies, setPharmacies] = useState([]);
+  const [selectedPharmacyId, setSelectedPharmacyId] = useState(null);
   const [stockItems, setStockItems] = useState([]);
   const [medicines, setMedicines] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +39,25 @@ export default function PharmacyDashboard() {
     updatePendingCount,
   } = useOfflineSync();
 
-  const pharmacyId = user?.data?.pharmacy_id;
+  const pharmacyId = isAdmin ? selectedPharmacyId : user?.data?.pharmacy_id;
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadPharmacies();
+    }
+  }, [isAdmin]);
+
+  const loadPharmacies = async () => {
+    try {
+      const all = await base44.entities.Pharmacy.list('-created_date', 200);
+      setPharmacies(all);
+      if (!selectedPharmacyId && all.length > 0) {
+        setSelectedPharmacyId(all[0].id);
+      }
+    } catch {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (pharmacyId) {
@@ -203,7 +225,7 @@ export default function PharmacyDashboard() {
     }
   }, [isOnline]);
 
-  if (!pharmacyId) {
+  if (!pharmacyId && !isAdmin) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="text-center max-w-sm">
@@ -217,21 +239,54 @@ export default function PharmacyDashboard() {
     );
   }
 
+  if (isAdmin && (!pharmacies.length || !pharmacyId)) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="text-center max-w-sm">
+          <Store className="h-16 w-16 text-slate-300 mx-auto mb-4" />
+          <h2 className="text-lg font-semibold text-slate-700 mb-2">Sin farmacias registradas</h2>
+          <p className="text-sm text-slate-500">
+            Registra farmacias desde el panel de administracion para empezar a gestionar stock.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="sticky top-0 z-20 bg-white border-b border-slate-200 shadow-sm">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="font-semibold text-sm text-slate-800 truncate max-w-[200px]">
-              {pharmacy?.name || 'Mi Farmacia'}
-            </h1>
-            <p className="text-xs text-slate-500">Gestion de stock</p>
+        <div className="max-w-lg mx-auto px-4 py-3">
+          {isAdmin && pharmacies.length > 0 && (
+            <div className="mb-2">
+              <Select value={selectedPharmacyId} onValueChange={(v) => { setSelectedPharmacyId(v); setPharmacy(null); setStockItems([]); }}>
+                <SelectTrigger className="w-full h-9 text-sm border-emerald-200 bg-emerald-50/50">
+                  <Store className="h-3.5 w-3.5 mr-2 text-emerald-600" />
+                  <SelectValue placeholder="Selecciona una farmacia" />
+                </SelectTrigger>
+                <SelectContent>
+                  {pharmacies.map((p) => (
+                    <SelectItem key={p.id} value={p.id} className="text-sm">
+                      {p.name} {p.city ? `(${p.city})` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="font-semibold text-sm text-slate-800 truncate max-w-[200px]">
+                {pharmacy?.name || 'Cargando...'}
+              </h1>
+              <p className="text-xs text-slate-500">Gestion de stock</p>
+            </div>
+            <OfflineSyncIndicator
+              isOnline={isOnline}
+              pendingCount={pendingCount}
+              isSyncing={isSyncing}
+            />
           </div>
-          <OfflineSyncIndicator
-            isOnline={isOnline}
-            pendingCount={pendingCount}
-            isSyncing={isSyncing}
-          />
         </div>
       </div>
 
