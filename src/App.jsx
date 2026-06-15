@@ -8,6 +8,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import Home from './pages/Home';
 import PharmacyDashboard from './pages/PharmacyDashboard';
+import PharmacyRegistration from './pages/PharmacyRegistration';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -38,6 +39,7 @@ const AuthenticatedApp = () => {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/mi-farmacia" element={<PharmacyDashboard />} />
+      <Route path="/registro-farmacia" element={<PharmacyRegistration />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
