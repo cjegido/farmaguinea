@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 
 export default function PharmacyDashboard() {
   const { user } = useAuth();
-  const isAdmin = user?.data?.role === 'admin';
+  const isAdmin = user?.role === 'admin';
   const [pharmacy, setPharmacy] = useState(null);
   const [pharmacies, setPharmacies] = useState([]);
   const [selectedPharmacyId, setSelectedPharmacyId] = useState(null);
@@ -39,7 +39,7 @@ export default function PharmacyDashboard() {
     updatePendingCount,
   } = useOfflineSync();
 
-  const pharmacyId = isAdmin ? selectedPharmacyId : user?.data?.pharmacy_id;
+  const pharmacyId = isAdmin ? selectedPharmacyId : (user?.pharmacy_id || user?.data?.pharmacy_id);
 
   useEffect(() => {
     if (isAdmin) {
