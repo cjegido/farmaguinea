@@ -12,7 +12,7 @@ import OfflineSyncIndicator from '@/components/pharmacy/OfflineSyncIndicator';
 import { toast } from 'sonner';
 
 export default function PharmacyDashboard() {
-  const { currentUser } = useAuth();
+  const { user } = useAuth();
   const [pharmacy, setPharmacy] = useState(null);
   const [stockItems, setStockItems] = useState([]);
   const [medicines, setMedicines] = useState([]);
@@ -35,7 +35,7 @@ export default function PharmacyDashboard() {
     updatePendingCount,
   } = useOfflineSync();
 
-  const pharmacyId = currentUser?.data?.pharmacy_id;
+  const pharmacyId = user?.data?.pharmacy_id;
 
   useEffect(() => {
     if (pharmacyId) {
