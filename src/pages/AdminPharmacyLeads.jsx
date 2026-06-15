@@ -158,15 +158,20 @@ Si crees que se trata de un error, por favor contactanos respondiendo a este cor
   const pendingCount = leads.filter((l) => l.status === 'nuevo').length;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="sticky top-0 z-20 bg-white border-b border-slate-200 shadow-sm">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="font-semibold text-sm text-slate-800">Panel de Administracion</h1>
-            <p className="text-xs text-slate-500">Gestion de farmacias</p>
+    <div className="min-h-screen">
+      <div className="sticky top-0 z-20 bg-white border-b border-slate-200">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+              <ShieldCheck className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h1 className="font-bold text-lg text-slate-800">Administracion</h1>
+              <p className="text-xs text-slate-500">Gestion de farmacias</p>
+            </div>
           </div>
           {pendingCount > 0 && (
-            <Badge className="bg-blue-100 text-blue-700">
+            <Badge className="bg-blue-100 text-blue-700 text-xs px-3 py-1.5">
               {pendingCount} pendiente{pendingCount !== 1 ? 's' : ''}
             </Badge>
           )}
@@ -181,7 +186,7 @@ Si crees que se trata de un error, por favor contactanos respondiendo a este cor
               placeholder="Buscar por nombre o ciudad..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9 text-sm"
+              className="pl-9 h-10 text-sm rounded-xl border-slate-200"
             />
           </div>
           <div className="flex gap-1 bg-slate-100 rounded-lg p-0.5">

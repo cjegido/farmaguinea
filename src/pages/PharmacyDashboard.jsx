@@ -275,14 +275,14 @@ export default function PharmacyDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="sticky top-0 z-20 bg-white border-b border-slate-200 shadow-sm">
-        <div className="max-w-lg mx-auto px-4 py-3">
+    <div className="min-h-screen">
+      <div className="sticky top-0 z-20 bg-white border-b border-slate-200">
+        <div className="max-w-lg mx-auto px-4 py-4">
           {isAdmin && pharmacies.length > 0 && (
-            <div className="mb-2">
+            <div className="mb-3">
               <Select value={selectedPharmacyId} onValueChange={(v) => { setSelectedPharmacyId(v); setPharmacy(null); setStockItems([]); }}>
-                <SelectTrigger className="w-full h-9 text-sm border-emerald-200 bg-emerald-50/50">
-                  <Store className="h-3.5 w-3.5 mr-2 text-emerald-600" />
+                <SelectTrigger className="w-full h-10 text-sm border-emerald-200 bg-emerald-50 rounded-xl">
+                  <Store className="h-4 w-4 mr-2 text-emerald-600" />
                   <SelectValue placeholder="Selecciona una farmacia" />
                 </SelectTrigger>
                 <SelectContent>
@@ -296,11 +296,16 @@ export default function PharmacyDashboard() {
             </div>
           )}
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="font-semibold text-sm text-slate-800 truncate max-w-[200px]">
-                {pharmacy?.name || 'Cargando...'}
-              </h1>
-              <p className="text-xs text-slate-500">Gestion de stock</p>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center">
+                <Store className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="font-bold text-lg text-slate-800 truncate max-w-[180px]">
+                  {pharmacy?.name || 'Mi Farmacia'}
+                </h1>
+                <p className="text-xs text-slate-500">Gestion de stock</p>
+              </div>
             </div>
             <OfflineSyncIndicator
               isOnline={isOnline}
@@ -344,7 +349,7 @@ export default function PharmacyDashboard() {
                   setShowScanner(true);
                   setActiveTab('scan');
                 }}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 h-12 text-base"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 h-12 text-base rounded-xl"
               >
                 <ScanLine className="h-5 w-5 mr-2" />
                 Escanear Nuevo Medicamento
@@ -378,7 +383,7 @@ export default function PharmacyDashboard() {
                 <div className="flex flex-col gap-2 max-w-[220px] mx-auto">
                   <Button
                     onClick={() => setShowScanner(true)}
-                    className="bg-emerald-600 hover:bg-emerald-700"
+                    className="bg-emerald-600 hover:bg-emerald-700 rounded-xl"
                   >
                     <ScanLine className="h-4 w-4 mr-2" />
                     Abrir Escaner

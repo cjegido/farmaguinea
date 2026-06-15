@@ -18,8 +18,6 @@ import {
 
 export default function MedicineSearch() {
   const [activeTab, setActiveTab] = useState('medicines');
-
-  // Medicine search state
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -59,7 +57,6 @@ export default function MedicineSearch() {
 
     try {
       const q = query.toLowerCase().trim();
-
       const matches = allMedicines.filter((m) =>
         (m.name && m.name.toLowerCase().includes(q)) ||
         (m.generic_name && m.generic_name.toLowerCase().includes(q)) ||
@@ -121,17 +118,17 @@ export default function MedicineSearch() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-white">
+    <div className="min-h-screen">
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-3xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-3 mb-3">
+        <div className="max-w-lg mx-auto px-4 py-4">
+          <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center">
               <Pill className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-800">Farmaguinea</h1>
-              <p className="text-xs text-slate-500">Encuentra medicamentos y farmacias cercanas</p>
+              <h1 className="text-lg font-bold text-slate-800">Buscar</h1>
+              <p className="text-xs text-slate-500">Medicamentos y farmacias cercanas</p>
             </div>
           </div>
 
@@ -149,22 +146,22 @@ export default function MedicineSearch() {
           </Tabs>
 
           {activeTab === 'medicines' && (
-            <form onSubmit={handleSearch} className="mt-3">
+            <form onSubmit={handleSearch} className="mt-4">
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar medicamento por nombre, generico o codigo..."
-                    className="pl-10 h-11 text-sm border-emerald-200 focus-visible:ring-emerald-500"
+                    placeholder="Nombre, principio activo o codigo..."
+                    className="pl-10 h-11 text-sm border-slate-200 focus-visible:ring-emerald-500 rounded-xl"
                   />
                 </div>
                 <Button
                   type="submit"
                   size="lg"
                   disabled={searching || !query.trim()}
-                  className="bg-emerald-600 hover:bg-emerald-700 h-11 px-5 text-sm"
+                  className="bg-emerald-600 hover:bg-emerald-700 h-11 px-5 text-sm rounded-xl"
                 >
                   {searching ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -179,7 +176,7 @@ export default function MedicineSearch() {
       </div>
 
       {/* Content */}
-      <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="max-w-lg mx-auto px-4 py-5">
         {activeTab === 'medicines' && (
           <>
             {loadingData && (
@@ -190,7 +187,7 @@ export default function MedicineSearch() {
             )}
 
             {!loadingData && !searched && (
-              <div className="text-center py-12">
+              <div className="text-center py-10">
                 <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Search className="h-8 w-8 text-emerald-500" />
                 </div>
@@ -204,8 +201,8 @@ export default function MedicineSearch() {
                   {['Paracetamol', 'Ibuprofeno', 'Amoxicilina', 'Omeprazol', 'Metformina'].map((s) => (
                     <button
                       key={s}
-                      onClick={() => { setQuery(s); setActiveTab('medicines'); }}
-                      className="px-3 py-1.5 text-xs bg-emerald-50 text-emerald-700 rounded-full hover:bg-emerald-100 transition-colors"
+                      onClick={() => { setQuery(s); }}
+                      className="px-3 py-1.5 text-xs bg-emerald-50 text-emerald-700 rounded-full hover:bg-emerald-100 transition-colors font-medium"
                     >
                       {s}
                     </button>
@@ -232,7 +229,7 @@ export default function MedicineSearch() {
 
                 <div className="space-y-4">
                   {results.map((med) => (
-                    <Card key={med.id} className="overflow-hidden border-slate-200">
+                    <Card key={med.id} className="overflow-hidden border-slate-200 shadow-sm">
                       <CardContent className="p-0">
                         <div className="p-4 bg-slate-50/50 border-b border-slate-100">
                           <div className="flex items-start justify-between">
@@ -319,7 +316,6 @@ export default function MedicineSearch() {
           </>
         )}
 
-        {/* Pharmacy Locator Tab */}
         {activeTab === 'pharmacies' && (
           <PharmacyLocator pharmacies={pharmacies} loading={loadingData} />
         )}

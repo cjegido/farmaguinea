@@ -6,6 +6,7 @@ import VisualEditAgent from '@/lib/VisualEditAgent';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import Layout from './components/Layout';
 import Home from './pages/Home';
 import PharmacyDashboard from './pages/PharmacyDashboard';
 import PharmacyRegistration from './pages/PharmacyRegistration';
@@ -40,11 +41,13 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/mi-farmacia" element={<PharmacyDashboard />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/buscar" element={<MedicineSearch />} />
+        <Route path="/mi-farmacia" element={<PharmacyDashboard />} />
+        <Route path="/admin/farmacias" element={<AdminPharmacyLeads />} />
+      </Route>
       <Route path="/registro-farmacia" element={<PharmacyRegistration />} />
-      <Route path="/admin/farmacias" element={<AdminPharmacyLeads />} />
-      <Route path="/buscar" element={<MedicineSearch />} />
       <Route path="/onboarding" element={<PharmacyOnboarding />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
