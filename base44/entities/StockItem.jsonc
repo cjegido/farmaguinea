@@ -23,6 +23,15 @@
       "format": "date",
       "description": "Fecha de caducidad del lote"
     },
+    "fecha_fabricacion": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de fabricacion del lote"
+    },
+    "codigo_lote": {
+      "type": "string",
+      "description": "Codigo de lote"
+    },
     "last_updated_by_pharmacy": {
       "type": "string",
       "format": "date-time",
@@ -45,7 +54,7 @@
           }
         },
         {
-          "pharmacy_id": "{{user.data.pharmacy_id}}"
+          "data.pharmacy_id": "{{user.data.pharmacy_id}}"
         }
       ]
     },
@@ -58,7 +67,7 @@
           }
         },
         {
-          "pharmacy_id": "{{user.data.pharmacy_id}}"
+          "data.pharmacy_id": "{{user.data.pharmacy_id}}"
         }
       ]
     },
@@ -70,7 +79,7 @@
           }
         },
         {
-          "pharmacy_id": "{{user.data.pharmacy_id}}"
+          "data.pharmacy_id": "{{user.data.pharmacy_id}}"
         }
       ]
     }
