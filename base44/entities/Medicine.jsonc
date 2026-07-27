@@ -14,17 +14,41 @@
       "type": "string",
       "description": "Nombre generico"
     },
-    "dosage": {
-      "type": "string",
-      "description": "Dosis (ej: 500mg, 10ml)"
-    },
     "active_ingredient": {
       "type": "string",
       "description": "Principio activo"
     },
+    "concentration": {
+      "type": "string",
+      "description": "Concentracion (ej: 500mg, 10ml)"
+    },
+    "forma_farmaceutica": {
+      "type": "string",
+      "enum": [
+        "comprimidos",
+        "capsulas",
+        "jarabe",
+        "crema",
+        "inyectable",
+        "otros"
+      ],
+      "description": "Forma farmaceutica"
+    },
     "manufacturer": {
       "type": "string",
-      "description": "Laboratorio / origen (Europa, India, Nigeria)"
+      "description": "Laboratorio fabricante"
+    },
+    "pais_fabricacion": {
+      "type": "string",
+      "description": "Pais de fabricacion"
+    },
+    "registro_sanitario": {
+      "type": "string",
+      "description": "Numero de registro sanitario"
+    },
+    "codigo_nacional": {
+      "type": "string",
+      "description": "Codigo nacional del medicamento (si existe)"
     },
     "description": {
       "type": "string",
@@ -61,11 +85,7 @@
     "barcode"
   ],
   "rls": {
-    "create": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
+    "create": {},
     "read": {},
     "update": {
       "user_condition": {
