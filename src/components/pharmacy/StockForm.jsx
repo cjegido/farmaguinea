@@ -1,137 +1,231 @@
 import { useState } from 'react';
+import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, Save, Package, AlertCircle } from 'lucide-react';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { ScanLine, Loader2 } from 'lucide-react';
+import BarcodeScanner from '@/components/pharmacy/BarcodeScanner';
+import { useToast } from '@/components/ui/use-toast';
 
-export default function StockForm({ medicineData, pharmacyId, onSubmit, isOffline }) {
-  const [price, setPrice] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [expiryDate, setExpiryDate] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+const FORMAS = ['comprimidos', 'capsulas', 'jarabe', 'crema', 'inyectable', 'otros'];
+const CATEGORIAS = ['analgesico', 'antibiotico', 'antihistaminico', 'cardiovascular', 'digestivo', 'respiratorio', 'dermatologico', 'antiparasitario', 'antimalarico', 'vacuna', 'otros'];
+
+export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
+  const { toast } = useToast();
+  const [barcode, setBarcode] = useState(editing?.medicine?.barcode || '');
+  const [medicineId, setMedicineId] = useState(editing?.medicine_id || '');
+  const [known, setKnown] = useState(!!editing?.medicine);
+  const [med, setMed] = useState({
+    name: editing?.medicine?.name || '',
+    generic_name: editing?.medicine?.generic_name || '',
+    active_ingredient: editing?.medicine?.active_ingredient || '',
+    concentration: editing?.medicine?.concentration || '',
+    forma_farmaceutica: editing?.medicine?.forma_farmaceutica || 'comprimidos',
+    manufacturer: editing?.medicine?.manufacturer || '',
+    pais_fabricacion: editing?.medicine?.pais_fabricacion || '',
+    registro_sanitario: editing?.medicine?.registro_sanitario || '',
+    codigo_nacional: editing?.medicine?.codigo_nacional || '',
+    description: editing?.medicine?.description || '',
+    requires_prescription: editing?.medicine?.requires_prescription || false,
+    category: editing?.medicine?.category || 'otros',
+  });
+  const [lot, setLot] = useState({
+    codigo_lote: editing?.codigo_lote || '',
+    fecha_fabricacion: editing?.fecha_fabricacion || '',
+    expiry_date: editing?.expiry_date || '',
+    quantity: editing?.quantity ?? '',
+    price: editing?.price ?? '',
+  });
+  const [scanning, setScanning] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const lookupBarcode = async (code) => {
+    if (!code) return;
+    setBarcode(code);
+    try {
+      const found = await base44.entities.Medicine.filter({ barcode: code });
+      if (found.length > 0) {
+        const m = found[0];
+        setMedicineId(m.id);
+        setKnown(true);
+        setMed({
+          name: m.name || '', generic_name: m.generic_name || '', active_ingredient: m.active_ingredient || '',
+          concentration: m.concentration || '', forma_farmaceutica: m.forma_farmaceutica || 'comprimidos',
+          manufacturer: m.manufacturer || '', pais_fabricacion: m.pais_fabricacion || '',
+          registro_sanitario: m.registro_sanitario || '', codigo_nacional: m.codigo_nacional || '',
+          description: m.description || '', requires_prescription: !!m.requires_prescription, category: m.category || 'otros',
+        });
+        toast({ title: 'Medicamento reconocido', description: m.name });
+      } else {
+        setMedicineId('');
+        setKnown(false);
+        toast({ title: 'Codigo nuevo', description: 'Rellena los datos del medicamento' });
+      }
+    } catch {}
+  };
+
+  const handleScan = (code) => {
+    setScanning(false);
+    lookupBarcode(code);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(null);
-
-    const priceNum = parseFloat(price);
-    const quantityNum = parseInt(quantity);
-
-    if (!price || isNaN(priceNum) || priceNum <= 0) {
-      setError('Ingresa un precio valido en XAF');
+    if (!lot.price || lot.quantity === '' || !lot.expiry_date) {
+      toast({ title: 'Faltan datos', description: 'Precio, cantidad y caducidad son obligatorios', variant: 'destructive' });
       return;
     }
-    if (!quantity || isNaN(quantityNum) || quantityNum <= 0) {
-      setError('Ingresa una cantidad valida');
-      return;
+    setSaving(true);
+    try {
+      let finalMedId = medicineId;
+      if (!finalMedId) {
+        if (!med.name || !barcode) {
+          toast({ title: 'Faltan datos del medicamento', description: 'Nombre y codigo de barras son obligatorios', variant: 'destructive' });
+          setSaving(false);
+          return;
+        }
+        const created = await base44.entities.Medicine.create({ ...med, barcode });
+        finalMedId = created.id;
+      }
+      const payload = {
+        pharmacy_id: pharmacyId,
+        medicine_id: finalMedId,
+        price: Number(lot.price),
+        quantity: Number(lot.quantity),
+        expiry_date: lot.expiry_date,
+        fecha_fabricacion: lot.fecha_fabricacion || undefined,
+        codigo_lote: lot.codigo_lote || undefined,
+        last_updated_by_pharmacy: new Date().toISOString(),
+      };
+      if (editing?.id) {
+        await base44.entities.StockItem.update(editing.id, payload);
+        toast({ title: 'Producto actualizado' });
+      } else {
+        await base44.entities.StockItem.create(payload);
+        toast({ title: 'Producto añadido' });
+      }
+      onSaved?.();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message || 'No se pudo guardar', variant: 'destructive' });
+    } finally {
+      setSaving(false);
     }
-    if (!expiryDate) {
-      setError('Ingresa la fecha de caducidad');
-      return;
-    }
-
-    const stockData = {
-      pharmacy_id: pharmacyId,
-      medicine_id: medicineData.id,
-      price: priceNum,
-      quantity: quantityNum,
-      expiry_date: expiryDate,
-      last_updated_by_pharmacy: new Date().toISOString(),
-      medicine_name: medicineData.name,
-      medicine_barcode: medicineData.barcode,
-    };
-
-    setSubmitting(true);
-    await onSubmit(stockData);
-    setSubmitting(false);
-
-    setPrice('');
-    setQuantity('');
-    setExpiryDate('');
   };
 
   return (
-    <Card className="p-4 border-emerald-200 bg-emerald-50/50">
-      <div className="flex items-center gap-2 mb-3">
-        <Package className="h-5 w-5 text-emerald-600" />
-        <div>
-          <h3 className="font-semibold text-sm">{medicineData.name}</h3>
-          {medicineData.dosage && (
-            <p className="text-xs text-muted-foreground">{medicineData.dosage}</p>
-          )}
+    <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto">
+      <div>
+        <Label>Codigo de barras</Label>
+        <div className="flex gap-2 mt-1">
+          <Input value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="EAN/GTIN" className="flex-1" />
+          <Button type="button" variant="outline" onClick={() => setScanning(true)}>
+            <ScanLine className="h-4 w-4" />
+          </Button>
         </div>
-        {isOffline && (
-          <Badge variant="outline" className="ml-auto text-orange-600 border-orange-300 bg-orange-50 text-xs">
-            Modo offline
-          </Badge>
+        {barcode && !known && !medicineId && (
+          <Button type="button" variant="link" size="sm" className="px-0" onClick={() => lookupBarcode(barcode)}>
+            Buscar codigo
+          </Button>
         )}
       </div>
 
-      {medicineData.active_ingredient && (
-        <p className="text-xs text-muted-foreground mb-3">
-          Principio activo: {medicineData.active_ingredient}
-        </p>
-      )}
+      {scanning && <BarcodeScanner onScan={handleScan} onClose={() => setScanning(false)} />}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <div className={`space-y-3 ${known ? 'opacity-60' : ''}`}>
+        <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
+          {known ? 'Medicamento reconocido' : 'Datos del medicamento'}
+        </div>
+        <div>
+          <Label>Nombre comercial *</Label>
+          <Input value={med.name} onChange={(e) => setMed({ ...med, name: e.target.value })} disabled={known} className="mt-1" />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label className="text-xs">Precio (XAF)</Label>
-            <Input
-              type="number"
-              placeholder="Ej: 500"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="h-9 text-sm"
-              min="0"
-              step="50"
-            />
+            <Label>Principio activo</Label>
+            <Input value={med.active_ingredient} onChange={(e) => setMed({ ...med, active_ingredient: e.target.value })} disabled={known} className="mt-1" />
           </div>
           <div>
-            <Label className="text-xs">Cantidad</Label>
-            <Input
-              type="number"
-              placeholder="Ej: 10"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              className="h-9 text-sm"
-              min="0"
-            />
+            <Label>Concentracion</Label>
+            <Input value={med.concentration} onChange={(e) => setMed({ ...med, concentration: e.target.value })} disabled={known} placeholder="500mg" className="mt-1" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Forma farmaceutica</Label>
+            <Select value={med.forma_farmaceutica} onValueChange={(v) => setMed({ ...med, forma_farmaceutica: v })} disabled={known}>
+              <SelectTrigger className="mt-1"><SelectValue placeholder="Selecciona" /></SelectTrigger>
+              <SelectContent>{FORMAS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Categoria</Label>
+            <Select value={med.category} onValueChange={(v) => setMed({ ...med, category: v })} disabled={known}>
+              <SelectTrigger className="mt-1"><SelectValue placeholder="Selecciona" /></SelectTrigger>
+              <SelectContent>{CATEGORIAS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Laboratorio</Label>
+            <Input value={med.manufacturer} onChange={(e) => setMed({ ...med, manufacturer: e.target.value })} disabled={known} className="mt-1" />
+          </div>
+          <div>
+            <Label>Pais fabricacion</Label>
+            <Input value={med.pais_fabricacion} onChange={(e) => setMed({ ...med, pais_fabricacion: e.target.value })} disabled={known} className="mt-1" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Registro sanitario</Label>
+            <Input value={med.registro_sanitario} onChange={(e) => setMed({ ...med, registro_sanitario: e.target.value })} disabled={known} className="mt-1" />
+          </div>
+          <div>
+            <Label>Codigo nacional</Label>
+            <Input value={med.codigo_nacional} onChange={(e) => setMed({ ...med, codigo_nacional: e.target.value })} disabled={known} className="mt-1" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <input type="checkbox" id="rx" checked={med.requires_prescription} onChange={(e) => setMed({ ...med, requires_prescription: e.target.checked })} disabled={known} />
+          <Label htmlFor="rx">Requiere receta medica</Label>
+        </div>
+      </div>
+
+      <div className="space-y-3 border-t border-slate-100 pt-3">
+        <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Datos del lote</div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Precio (XAF) *</Label>
+            <Input type="number" value={lot.price} onChange={(e) => setLot({ ...lot, price: e.target.value })} className="mt-1" />
+          </div>
+          <div>
+            <Label>Cantidad *</Label>
+            <Input type="number" value={lot.quantity} onChange={(e) => setLot({ ...lot, quantity: e.target.value })} className="mt-1" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Codigo de lote</Label>
+            <Input value={lot.codigo_lote} onChange={(e) => setLot({ ...lot, codigo_lote: e.target.value })} className="mt-1" />
+          </div>
+          <div>
+            <Label>Fecha fabricacion</Label>
+            <Input type="date" value={lot.fecha_fabricacion} onChange={(e) => setLot({ ...lot, fecha_fabricacion: e.target.value })} className="mt-1" />
           </div>
         </div>
         <div>
-          <Label className="text-xs">Fecha de Caducidad</Label>
-          <Input
-            type="date"
-            value={expiryDate}
-            onChange={(e) => setExpiryDate(e.target.value)}
-            className="h-9 text-sm"
-          />
+          <Label>Fecha caducidad *</Label>
+          <Input type="date" value={lot.expiry_date} onChange={(e) => setLot({ ...lot, expiry_date: e.target.value })} className="mt-1" />
         </div>
+      </div>
 
-        {error && (
-          <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 p-2 rounded-md">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <Button
-          type="submit"
-          disabled={submitting}
-          className="w-full bg-emerald-600 hover:bg-emerald-700 h-9"
-        >
-          {submitting ? (
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          {isOffline ? 'Guardar (se sincronizara)' : 'Guardar Stock'}
+      <div className="flex gap-2 pt-2">
+        <Button type="submit" disabled={saving} className="flex-1 bg-emerald-600 hover:bg-emerald-700">
+          {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Guardar
         </Button>
-      </form>
-    </Card>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+      </div>
+    </form>
   );
 }
