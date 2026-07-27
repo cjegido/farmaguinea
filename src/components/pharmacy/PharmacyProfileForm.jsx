@@ -3,6 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -13,18 +15,35 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
     address: pharmacy?.address || '',
     city: pharmacy?.city || '',
     phone: pharmacy?.phone || '',
+    email: pharmacy?.email || '',
     opening_hours: pharmacy?.opening_hours || '',
-    logo_url: pharmacy?.logo_url || '',
+    is_24h: pharmacy?.is_24h || false,
+    description: pharmacy?.description || '',
+    latitude: pharmacy?.latitude ?? '',
+    longitude: pharmacy?.longitude ?? '',
   });
   const [saving, setSaving] = useState(false);
 
   const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleSwitch = (checked) => setForm({ ...form, is_24h: checked });
 
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const updated = await base44.entities.Pharmacy.update(pharmacy.id, form);
+      const payload = {
+        name: form.name,
+        address: form.address,
+        city: form.city,
+        phone: form.phone,
+        email: form.email || undefined,
+        opening_hours: form.opening_hours,
+        is_24h: form.is_24h,
+        description: form.description || undefined,
+        latitude: form.latitude === '' ? undefined : Number(form.latitude),
+        longitude: form.longitude === '' ? undefined : Number(form.longitude),
+      };
+      const updated = await base44.entities.Pharmacy.update(pharmacy.id, payload);
       toast({ title: 'Perfil actualizado' });
       onSaved?.(updated);
     } catch (err) {
@@ -44,21 +63,44 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
         <Label>Direccion *</Label>
         <Input name="address" value={form.address} onChange={handle} className="mt-1" required />
       </div>
-      <div>
-        <Label>Ciudad</Label>
-        <Input name="city" value={form.city} onChange={handle} className="mt-1" />
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label>Ciudad</Label>
+          <Input name="city" value={form.city} onChange={handle} className="mt-1" />
+        </div>
+        <div>
+          <Label>Telefono</Label>
+          <Input name="phone" value={form.phone} onChange={handle} className="mt-1" />
+        </div>
       </div>
       <div>
-        <Label>Telefono</Label>
-        <Input name="phone" value={form.phone} onChange={handle} className="mt-1" />
+        <Label>Email</Label>
+        <Input name="email" type="email" value={form.email} onChange={handle} className="mt-1" />
       </div>
       <div>
         <Label>Horario</Label>
         <Input name="opening_hours" value={form.opening_hours} onChange={handle} placeholder="L-V 8-20, S 9-14" className="mt-1" />
       </div>
+      <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5">
+        <div>
+          <Label className="cursor-pointer">Guardia 24h</Label>
+          <p className="text-xs text-slate-400">Farmacia de guardia abierta 24 horas</p>
+        </div>
+        <Switch checked={form.is_24h} onCheckedChange={handleSwitch} />
+      </div>
       <div>
-        <Label>URL del logo</Label>
-        <Input name="logo_url" value={form.logo_url} onChange={handle} className="mt-1" />
+        <Label>Descripcion</Label>
+        <Textarea name="description" value={form.description} onChange={handle} placeholder="Informacion sobre la farmacia" className="mt-1" rows={3} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label>Latitud</Label>
+          <Input name="latitude" type="number" step="any" value={form.latitude} onChange={handle} className="mt-1" />
+        </div>
+        <div>
+          <Label>Longitud</Label>
+          <Input name="longitude" type="number" step="any" value={form.longitude} onChange={handle} className="mt-1" />
+        </div>
       </div>
       <Button type="submit" disabled={saving} className="w-full bg-emerald-600 hover:bg-emerald-700">
         {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Guardar cambios
