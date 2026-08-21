@@ -6,7 +6,10 @@ export default function NearbySection({ items }) {
   return (
     <div className="mb-6">
       <h2 className="font-semibold text-foreground flex items-center gap-2 mb-3">
-        <MapPin className="h-4 w-4 text-teal-400" /> Cerca de ti
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-teal-400/15 border border-teal-400/30">
+          <MapPin className="h-3.5 w-3.5 text-teal-300" />
+        </span>
+        Cerca de ti
       </h2>
       <div className="space-y-3">
         {items.map(p => (
