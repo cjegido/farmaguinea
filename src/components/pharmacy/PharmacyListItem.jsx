@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Clock, Phone, ShieldCheck } from 'lucide-react';
+import { MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
 
-export default function GuardiaCard({ pharmacy }) {
+export default function PharmacyListItem({ pharmacy }) {
   const navigate = useNavigate();
   return (
     <button
@@ -16,9 +16,11 @@ export default function GuardiaCard({ pharmacy }) {
           <div className="flex items-center gap-1.5 flex-wrap">
             <h3 className="font-semibold text-foreground truncate">{pharmacy.name}</h3>
             {pharmacy.verified && <ShieldCheck className="h-4 w-4 text-teal-400 shrink-0" />}
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full">
-              <Clock className="h-3 w-3" /> 24h
-            </span>
+            {pharmacy.is_24h && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full">
+                <Clock className="h-3 w-3" /> 24h
+              </span>
+            )}
           </div>
           <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
             <MapPin className="h-3.5 w-3.5" /> {pharmacy.address}{pharmacy.city ? `, ${pharmacy.city}` : ''}
