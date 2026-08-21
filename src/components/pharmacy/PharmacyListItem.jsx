@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
+import { formatDistance } from '@/lib/geo';
 
-export default function PharmacyListItem({ pharmacy }) {
+export default function PharmacyListItem({ pharmacy, distanceKm }) {
   const navigate = useNavigate();
   return (
     <button
@@ -19,6 +20,11 @@ export default function PharmacyListItem({ pharmacy }) {
             {pharmacy.is_24h && (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full">
                 <Clock className="h-3 w-3" /> 24h
+              </span>
+            )}
+            {typeof distanceKm === 'number' && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full">
+                {formatDistance(distanceKm)}
               </span>
             )}
           </div>
