@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, X, MapPin } from 'lucide-react';
+import { Search, X, MapPin, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
-export default function MedicineSearch({ medicines, stats = {}, totalPharmacies = 0, onSelect }) {
+export default function MedicineSearch({ medicines, stats = {}, totalPharmacies = 0, selectedIds = [], onAdd }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -10,9 +10,10 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
   const q = query.trim().toLowerCase();
   const results = q
     ? (medicines || []).filter(m =>
-        m.name?.toLowerCase().includes(q) ||
-        m.generic_name?.toLowerCase().includes(q) ||
-        m.active_ingredient?.toLowerCase().includes(q)
+        !selectedIds.includes(m.id) &&
+        (m.name?.toLowerCase().includes(q) ||
+         m.generic_name?.toLowerCase().includes(q) ||
+         m.active_ingredient?.toLowerCase().includes(q))
       ).slice(0, 8)
     : [];
 
@@ -22,6 +23,8 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const handleAdd = (m) => { onAdd(m); setQuery(''); setOpen(false); };
+
   return (
     <div ref={ref} className="relative w-full">
       <div className="relative">
@@ -30,7 +33,7 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder="Buscar medicamento..."
+          placeholder="Añadir medicamento a tu lista..."
           className="pl-11 pr-10 h-12 text-base rounded-2xl bg-card border-border"
         />
         {query && (
@@ -48,28 +51,31 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
               <button
                 key={m.id}
                 type="button"
-                onClick={() => { onSelect(m); setQuery(m.name); setOpen(false); }}
-                className="w-full text-left px-4 py-3 hover:bg-accent border-b border-border last:border-0"
+                onClick={() => handleAdd(m)}
+                className="w-full text-left px-4 py-3 hover:bg-accent border-b border-border last:border-0 flex items-start gap-2"
               >
-                <p className="font-medium text-foreground">{m.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {[m.active_ingredient, m.concentration].filter(Boolean).join(' · ')}
-                </p>
-                {hasStock ? (
-                  <div className="flex items-center gap-3 mt-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-teal-400 font-medium">
-                      <MapPin className="h-3 w-3" />
-                      {st.count} de {totalPharmacies} farmacias
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {st.min === st.max
-                        ? `${Number(st.min).toLocaleString()} XAF`
-                        : `${Number(st.min).toLocaleString()} – ${Number(st.max).toLocaleString()} XAF`}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-[11px] text-red-400 mt-1.5 inline-block">No disponible ahora mismo</span>
-                )}
+                <Plus className="h-4 w-4 text-teal-400 mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{m.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[m.active_ingredient, m.concentration].filter(Boolean).join(' · ')}
+                  </p>
+                  {hasStock ? (
+                    <div className="flex items-center gap-3 mt-1.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-teal-400 font-medium">
+                        <MapPin className="h-3 w-3" />
+                        {st.count} de {totalPharmacies} farmacias
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {st.min === st.max
+                          ? `${Number(st.min).toLocaleString()} XAF`
+                          : `${Number(st.min).toLocaleString()} – ${Number(st.max).toLocaleString()} XAF`}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-red-400 mt-1.5 inline-block">No disponible ahora mismo</span>
+                  )}
+                </div>
               </button>
             );
           })}

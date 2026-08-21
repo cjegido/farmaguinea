@@ -1,0 +1,56 @@
+import { useState } from 'react';
+import { Save, FolderOpen, Trash2, Check } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+
+export default function SavedListsPanel({ savedLists, canSave, onSave, onLoad, onDelete }) {
+  const [name, setName] = useState('');
+  const [open, setOpen] = useState(false);
+
+  const handleSave = () => {
+    if (!name.trim()) return;
+    onSave(name.trim());
+    setName('');
+  };
+
+  return (
+    <div className="mt-4">
+      <div className="flex items-center gap-2">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Nombre de la lista (ej. Receta Dr.)"
+          className="h-10 rounded-xl bg-card border-border"
+        />
+        <Button onClick={handleSave} disabled={!canSave || !name.trim()} size="sm" className="h-10 rounded-xl shrink-0">
+          <Save className="h-4 w-4" /> Guardar
+        </Button>
+        {savedLists.length > 0 && (
+          <Button onClick={() => setOpen(o => !o)} variant="outline" size="sm" className="h-10 rounded-xl shrink-0">
+            <FolderOpen className="h-4 w-4" /> Mis listas
+          </Button>
+        )}
+      </div>
+      {open && savedLists.length > 0 && (
+        <div className="mt-2 space-y-2">
+          {savedLists.map(l => (
+            <div key={l.id} className="flex items-center justify-between bg-card border border-border rounded-xl px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{l.name}</p>
+                <p className="text-[11px] text-muted-foreground">{(l.medicines || []).length} medicamentos</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button onClick={() => { onLoad(l); setOpen(false); }} size="sm" variant="ghost" className="h-8">
+                  <Check className="h-4 w-4 text-teal-400" /> Cargar
+                </Button>
+                <Button onClick={() => onDelete(l)} size="sm" variant="ghost" className="h-8">
+                  <Trash2 className="h-4 w-4 text-red-400" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
