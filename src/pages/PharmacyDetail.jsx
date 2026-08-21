@@ -30,58 +30,54 @@ export default function PharmacyDetail() {
     });
   }, [id]);
 
-  if (loading) return <div className="max-w-lg mx-auto px-4 py-10 text-center text-slate-500">Cargando...</div>;
-  if (!pharmacy) return <div className="max-w-lg mx-auto px-4 py-10 text-center text-slate-500">Farmacia no encontrada.</div>;
+  if (loading) return <div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div>;
+  if (!pharmacy) return <div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Farmacia no encontrada.</div>;
 
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-slate-500 mb-4 text-sm">
+      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground mb-4 text-sm hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Volver
       </button>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+      <div className="bg-card rounded-2xl border border-border p-5 mb-6">
         <div className="flex items-start gap-3">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0 overflow-hidden">
-            {pharmacy.logo_url ? (
-              <img src={pharmacy.logo_url} alt={pharmacy.name} className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-emerald-700 font-bold text-2xl">{pharmacy.name?.[0]?.toUpperCase()}</span>
-            )}
+          <div className="w-16 h-16 rounded-2xl bg-teal-500/10 flex items-center justify-center shrink-0">
+            <span className="text-teal-300 font-bold text-2xl">{pharmacy.name?.[0]?.toUpperCase()}</span>
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h1 className="text-xl font-bold text-slate-800">{pharmacy.name}</h1>
-              {pharmacy.is_verified && <BadgeCheck className="h-5 w-5 text-emerald-600" />}
+              <h1 className="text-xl font-bold text-foreground">{pharmacy.name}</h1>
+              {pharmacy.verified && <BadgeCheck className="h-5 w-5 text-teal-400" />}
             </div>
-            <p className="text-sm text-slate-500 flex items-center gap-1 mt-1"><MapPin className="h-4 w-4" /> {pharmacy.address}</p>
+            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1"><MapPin className="h-4 w-4" /> {pharmacy.address}</p>
           </div>
         </div>
-        <div className="mt-4 space-y-1.5 text-sm text-slate-600">
-          {pharmacy.city && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-400" /> {pharmacy.city}</p>}
-          {pharmacy.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-slate-400" /> {pharmacy.phone}</p>}
-          {pharmacy.opening_hours && <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-slate-400" /> {pharmacy.opening_hours}</p>}
+        <div className="mt-4 space-y-1.5 text-sm text-muted-foreground">
+          {pharmacy.city && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-teal-400/70" /> {pharmacy.city}</p>}
+          {pharmacy.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-teal-400/70" /> {pharmacy.phone}</p>}
+          {pharmacy.opening_hours && <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-teal-400/70" /> {pharmacy.opening_hours}</p>}
         </div>
       </div>
 
-      <h2 className="font-semibold text-slate-800 mb-3">Medicamentos disponibles</h2>
+      <h2 className="font-semibold text-foreground mb-3">Medicamentos disponibles</h2>
       {stocks.length === 0 ? (
-        <p className="text-slate-500 text-sm">Esta farmacia aun no ha publicado medicamentos.</p>
+        <p className="text-muted-foreground text-sm">Esta farmacia aun no ha publicado medicamentos.</p>
       ) : (
         <div className="space-y-2">
           {stocks.map(s => {
             const m = medicines[s.medicine_id];
             const available = s.quantity > 0;
             return (
-              <div key={s.id} className="bg-white rounded-xl border border-slate-200 p-4">
+              <div key={s.id} className="bg-card rounded-xl border border-border p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-800">{m?.name || 'Medicamento'}</p>
-                    {m?.active_ingredient && <p className="text-xs text-slate-500">{m.active_ingredient} · {m.concentration}</p>}
-                    {m?.requires_prescription && <span className="inline-block mt-1 text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Receta</span>}
+                    <p className="font-semibold text-foreground">{m?.name || 'Medicamento'}</p>
+                    {m?.active_ingredient && <p className="text-xs text-muted-foreground">{m.active_ingredient} · {m.concentration}</p>}
+                    {m?.requires_prescription && <span className="inline-block mt-1 text-[10px] bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full">Receta</span>}
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-bold text-emerald-700">{Number(s.price).toLocaleString()} XAF</p>
-                    <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-emerald-600' : 'text-red-500'}`}>
+                    <p className="font-bold text-teal-300">{Number(s.price).toLocaleString()} XAF</p>
+                    <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-teal-400' : 'text-red-400'}`}>
                       <Package className="h-3 w-3" /> {available ? `${s.quantity} en stock` : 'Agotado'}
                     </p>
                   </div>

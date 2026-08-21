@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Pill } from 'lucide-react';
-import MedicineSearchBar from '@/components/search/MedicineSearchBar';
-import SearchResults from '@/components/search/SearchResults';
-import PharmacyCard from '@/components/pharmacy/PharmacyCard';
+import { ArrowRight, Moon } from 'lucide-react';
+import BrandHeader from '@/components/BrandHeader';
+import MedicineSearch from '@/components/search/MedicineSearch';
+import MedicineResults from '@/components/search/MedicineResults';
+import GuardiaCard from '@/components/pharmacy/GuardiaCard';
 
 export default function Home() {
   const [medicines, setMedicines] = useState([]);
@@ -22,31 +24,34 @@ export default function Home() {
     });
   }, []);
 
+  const guardia = pharmacies.filter(p => p.is_24h).slice(0, 3);
+
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
-      <header className="flex items-center gap-2 mb-6">
-        <div className="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center">
-          <Pill className="h-6 w-6 text-white" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">FarmaGuinea</h1>
-          <p className="text-xs text-slate-500">Tu farmacia a un clic</p>
-        </div>
-      </header>
-
-      <MedicineSearchBar medicines={medicines} onSelect={setSelected} />
-      <SearchResults medicine={selected} pharmacies={pharmacies} />
+      <BrandHeader subtitle="Tu farmacia a un clic" />
+      <MedicineSearch medicines={medicines} onSelect={setSelected} />
+      <MedicineResults medicine={selected} pharmacies={pharmacies} />
 
       {!selected && (
         <div className="mt-8">
-          <h2 className="font-semibold text-slate-800 mb-3">Farmacias</h2>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-semibold text-foreground flex items-center gap-2">
+              <Moon className="h-4 w-4 text-amber-400" /> Farmacias de guardia
+            </h2>
+            <Link to="/guardia" className="text-xs text-teal-400 flex items-center gap-1 hover:text-teal-300">
+              Ver todas <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
           {loading ? (
-            <p className="text-slate-500 text-sm">Cargando...</p>
-          ) : pharmacies.length === 0 ? (
-            <p className="text-slate-500 text-sm">No hay farmacias registradas todavia.</p>
+            <p className="text-muted-foreground text-sm">Cargando...</p>
+          ) : guardia.length === 0 ? (
+            <div className="bg-card border border-border rounded-2xl p-5 text-center">
+              <p className="text-sm text-muted-foreground">Aun no hay farmacias de guardia registradas.</p>
+              <Link to="/guardia" className="text-xs text-teal-400 mt-1 inline-block">Ver seccion de guardia</Link>
+            </div>
           ) : (
             <div className="space-y-3">
-              {pharmacies.map(p => <PharmacyCard key={p.id} pharmacy={p} />)}
+              {guardia.map(p => <GuardiaCard key={p.id} pharmacy={p} />)}
             </div>
           )}
         </div>

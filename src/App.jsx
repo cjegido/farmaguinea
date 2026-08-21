@@ -11,6 +11,8 @@ import Home from './pages/Home';
 import PharmacyDetail from './pages/PharmacyDetail';
 import PharmacyDashboard from './pages/PharmacyDashboard';
 import AdminPanel from './pages/AdminPanel';
+import Guardia from './pages/Guardia';
+import PublicaTuFarmacia from './pages/PublicaTuFarmacia';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -44,6 +46,8 @@ const AuthenticatedApp = () => {
         <Route path="/pharmacy/:id" element={<PharmacyDetail />} />
         <Route path="/mi-farmacia" element={<PharmacyDashboard />} />
         <Route path="/admin/farmacias" element={<AdminPanel />} />
+        <Route path="/guardia" element={<Guardia />} />
+        <Route path="/publica" element={<PublicaTuFarmacia />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

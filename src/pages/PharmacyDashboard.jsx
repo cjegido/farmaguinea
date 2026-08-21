@@ -20,14 +20,14 @@ export default function PharmacyDashboard() {
       .finally(() => setLoading(false));
   }, [pharmacyId]);
 
-  if (loading) return <div className="max-w-lg mx-auto px-4 py-10 text-center text-slate-500">Cargando...</div>;
+  if (loading) return <div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div>;
 
   if (!pharmacyId) {
     return (
       <div className="max-w-lg mx-auto px-4 py-10 text-center">
-        <Store className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-        <p className="text-slate-600 font-medium">No tienes una farmacia asignada</p>
-        <p className="text-sm text-slate-400 mt-1">Contacta al administrador para registrar tu farmacia.</p>
+        <Store className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+        <p className="text-foreground font-medium">No tienes una farmacia asignada</p>
+        <p className="text-sm text-muted-foreground mt-1">Contacta al administrador para registrar tu farmacia.</p>
       </div>
     );
   }
@@ -35,12 +35,12 @@ export default function PharmacyDashboard() {
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
       <header className="flex items-center gap-3 mb-6">
-        <div className="w-11 h-11 bg-emerald-600 rounded-xl flex items-center justify-center">
-          <Store className="h-6 w-6 text-white" />
+        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-300 to-emerald-400 flex items-center justify-center shadow-lg shadow-teal-500/20">
+          <Store className="h-6 w-6 text-slate-900" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{pharmacy?.name || 'Mi Farmacia'}</h1>
-          <p className="text-xs text-slate-500">Panel de gestion</p>
+          <h1 className="text-xl font-bold text-foreground">{pharmacy?.name || 'Mi Farmacia'}</h1>
+          <p className="text-xs text-muted-foreground">Panel de gestion</p>
         </div>
       </header>
 

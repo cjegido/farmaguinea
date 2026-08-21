@@ -1,0 +1,42 @@
+import { useNavigate } from 'react-router-dom';
+import { MapPin, Clock, Phone, ShieldCheck } from 'lucide-react';
+
+export default function GuardiaCard({ pharmacy }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      onClick={() => navigate(`/pharmacy/${pharmacy.id}`)}
+      className="w-full text-left bg-card rounded-2xl border border-border p-4 hover:border-teal-400/60 transition"
+    >
+      <div className="flex items-start gap-3">
+        <div className="w-12 h-12 rounded-xl bg-teal-500/10 flex items-center justify-center shrink-0">
+          <span className="text-teal-300 font-bold text-lg">{pharmacy.name?.[0]?.toUpperCase()}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <h3 className="font-semibold text-foreground truncate">{pharmacy.name}</h3>
+            {pharmacy.verified && <ShieldCheck className="h-4 w-4 text-teal-400 shrink-0" />}
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full">
+              <Clock className="h-3 w-3" /> 24h
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+            <MapPin className="h-3.5 w-3.5" /> {pharmacy.address}{pharmacy.city ? `, ${pharmacy.city}` : ''}
+          </p>
+          <div className="flex items-center gap-3 mt-2 flex-wrap">
+            {pharmacy.phone && (
+              <a href={`tel:${pharmacy.phone}`} onClick={e => e.stopPropagation()} className="flex items-center gap-1 text-xs text-teal-400 font-medium">
+                <Phone className="h-3 w-3" /> {pharmacy.phone}
+              </a>
+            )}
+            {pharmacy.opening_hours && (
+              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                <Clock className="h-3 w-3" /> {pharmacy.opening_hours}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}

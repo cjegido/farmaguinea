@@ -52,36 +52,36 @@ export default function StockManager({ pharmacyId }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-sm text-slate-500">{items.length} producto(s)</p>
-        <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }} className="bg-emerald-600 hover:bg-emerald-700">
+        <p className="text-sm text-muted-foreground">{items.length} producto(s)</p>
+        <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }} className="bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
           <Plus className="h-4 w-4 mr-1" /> Añadir
         </Button>
       </div>
 
       {loading ? (
-        <p className="text-slate-500 text-sm text-center py-6">Cargando inventario...</p>
+        <p className="text-muted-foreground text-sm text-center py-6">Cargando inventario...</p>
       ) : items.length === 0 ? (
         <div className="text-center py-10">
-          <Package className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-slate-500 text-sm">Tu inventario esta vacio.</p>
+          <Package className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2" />
+          <p className="text-muted-foreground text-sm">Tu inventario esta vacio.</p>
         </div>
       ) : (
         <div className="space-y-2">
           {items.map(item => {
             const m = medicines[item.medicine_id];
             return (
-              <div key={item.id} className="bg-white rounded-xl border border-slate-200 p-4">
+              <div key={item.id} className="bg-card rounded-xl border border-border p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-800 truncate">{m?.name || 'Medicamento'}</p>
-                    <p className="text-xs text-slate-500">{Number(item.price).toLocaleString()} XAF · {item.quantity} uds</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Cad: {item.expiry_date}</p>
+                    <p className="font-semibold text-foreground truncate">{m?.name || 'Medicamento'}</p>
+                    <p className="text-xs text-muted-foreground">{Number(item.price).toLocaleString()} XAF · {item.quantity} uds</p>
+                    <p className="text-xs text-muted-foreground/70 mt-0.5">Cad: {item.expiry_date}</p>
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => { setEditing({ ...item, medicine: m }); setOpen(true); }} className="p-2 text-slate-400 hover:text-emerald-600">
+                    <button onClick={() => { setEditing({ ...item, medicine: m }); setOpen(true); }} className="p-2 text-muted-foreground hover:text-teal-300">
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button onClick={() => handleDelete(item)} className="p-2 text-slate-400 hover:text-red-500">
+                    <button onClick={() => handleDelete(item)} className="p-2 text-muted-foreground hover:text-red-400">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

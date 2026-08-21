@@ -124,7 +124,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
           </Button>
         </div>
         {barcode && !known && !medicineId && (
-          <Button type="button" variant="link" size="sm" className="px-0" onClick={() => lookupBarcode(barcode)}>
+          <Button type="button" variant="link" size="sm" className="px-0 text-teal-400" onClick={() => lookupBarcode(barcode)}>
             Buscar codigo
           </Button>
         )}
@@ -133,7 +133,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
       {scanning && <BarcodeScanner onScan={handleScan} onClose={() => setScanning(false)} />}
 
       <div className={`space-y-3 ${known ? 'opacity-60' : ''}`}>
-        <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
+        <div className="text-xs font-semibold text-teal-300 uppercase tracking-wide">
           {known ? 'Medicamento reconocido' : 'Datos del medicamento'}
         </div>
         <div>
@@ -187,13 +187,13 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <input type="checkbox" id="rx" checked={med.requires_prescription} onChange={(e) => setMed({ ...med, requires_prescription: e.target.checked })} disabled={known} />
+          <input type="checkbox" id="rx" checked={med.requires_prescription} onChange={(e) => setMed({ ...med, requires_prescription: e.target.checked })} disabled={known} className="accent-teal-400" />
           <Label htmlFor="rx">Requiere receta medica</Label>
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-slate-100 pt-3">
-        <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Datos del lote</div>
+      <div className="space-y-3 border-t border-border pt-3">
+        <div className="text-xs font-semibold text-teal-300 uppercase tracking-wide">Datos del lote</div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>Precio (XAF) *</Label>
@@ -221,7 +221,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
       </div>
 
       <div className="flex gap-2 pt-2">
-        <Button type="submit" disabled={saving} className="flex-1 bg-emerald-600 hover:bg-emerald-700">
+        <Button type="submit" disabled={saving} className="flex-1 bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
           {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Guardar
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
