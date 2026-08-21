@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
 import VisualEditAgent from '@/lib/VisualEditAgent';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import Layout from './components/Layout';
@@ -48,6 +48,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/farmacias" element={<AdminPanel />} />
         <Route path="/medicamentos" element={<Medicamentos />} />
         <Route path="/publica" element={<PublicaTuFarmacia />} />
+        <Route path="/guardia" element={<Navigate to="/" replace />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
