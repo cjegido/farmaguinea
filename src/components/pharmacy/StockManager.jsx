@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { Button } from '@/components/ui/button';
 import { Plus, Pencil, Trash2, Package } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -14,7 +14,7 @@ export default function StockManager({ pharmacyId, items = [], medicines = {}, o
   const handleDelete = async (item) => {
     if (!confirm('¿Eliminar este medicamento del inventario?')) return;
     try {
-      await base44.entities.StockItem.delete(item.id);
+      await store.StockItem.delete(item.id);
       toast({ title: 'Eliminado' });
       onMutated?.();
     } catch (e) {

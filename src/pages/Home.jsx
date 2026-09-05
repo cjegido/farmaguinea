@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { Search } from 'lucide-react';
 import BrandHeader from '@/components/BrandHeader';
 import MedicineSearch from '@/components/search/MedicineSearch';
@@ -19,9 +20,9 @@ export default function Home() {
 
   useEffect(() => {
     Promise.all([
-      base44.entities.Medicine.list().catch(() => []),
-      base44.entities.Pharmacy.list().catch(() => []),
-      base44.entities.StockItem.list().catch(() => []),
+      store.Medicine.list().catch(() => []),
+      store.Pharmacy.list().catch(() => []),
+      store.StockItem.list().catch(() => []),
     ]).then(([m, p, s]) => {
       setMedicines(m);
       setPharmacies(p);

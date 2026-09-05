@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,7 +43,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
         latitude: form.latitude === '' ? undefined : Number(form.latitude),
         longitude: form.longitude === '' ? undefined : Number(form.longitude),
       };
-      const updated = await base44.entities.Pharmacy.update(pharmacy.id, payload);
+      const updated = await store.Pharmacy.update(pharmacy.id, payload);
       toast({ title: 'Perfil actualizado' });
       onSaved?.(updated);
     } catch (err) {

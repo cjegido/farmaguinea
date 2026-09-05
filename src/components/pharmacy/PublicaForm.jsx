@@ -6,6 +6,7 @@ import {
   Store, User, Phone, MapPin, FileText, Mail, Upload, X, Loader2, CheckCircle2, ShieldCheck,
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { toast } from 'sonner';
 
 const CITIES = ['Bata', 'Malabo', 'Ebibeyin', 'Mongomo', 'Evinayong', 'Aconibe', 'Anisoc', 'Luba', 'Mbini', 'Nsok', 'Otra'];
@@ -53,10 +54,14 @@ export default function PublicaForm({ onSuccess }) {
     try {
       let healthPermitUrl = '';
       if (file) {
-        const uploadResult = await base44.integrations.Core.UploadFile({ file });
-        healthPermitUrl = uploadResult.file_url;
+        if (navigator.onLine) {
+          const uploadResult = await base44.integrations.Core.UploadFile({ file });
+          healthPermitUrl = uploadResult.file_url;
+        } else {
+          toast.warning('Sin conexión: el permiso se enviará al reconectar (sube el archivo de nuevo más tarde).');
+        }
       }
-      await base44.entities.PharmacyLead.create({ ...formData, health_permit_url: healthPermitUrl, status: 'nuevo' });
+      await store.PharmacyLead.create({ ...formData, health_permit_url: healthPermitUrl, status: 'nuevo' });
       setSubmitted(true);
       if (onSuccess) onSuccess();
     } catch (err) {

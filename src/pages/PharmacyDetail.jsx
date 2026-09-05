@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { ArrowLeft, MapPin, Phone, Clock, BadgeCheck, Package, Navigation } from 'lucide-react';
 import PharmacyMap from '@/components/pharmacy/PharmacyMap';
 
@@ -28,15 +29,15 @@ export default function PharmacyDetail() {
     if (!id) return;
     setLoading(true);
     Promise.all([
-      base44.entities.Pharmacy.get(id).catch(() => null),
-      base44.entities.StockItem.filter({ pharmacy_id: id }).catch(() => []),
+      store.Pharmacy.get(id).catch(() => null),
+      store.StockItem.filter({ pharmacy_id: id }).catch(() => []),
     ]).then(async ([p, s]) => {
       setPharmacy(p);
       setStocks(s);
       const ids = [...new Set(s.map(x => x.medicine_id))];
       const meds = {};
       await Promise.all(ids.map(mid =>
-        base44.entities.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
+        store.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
       ));
       setMedicines(meds);
       setLoading(false);

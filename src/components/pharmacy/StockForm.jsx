@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,7 +67,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
     if (!code) return;
     setBarcode(code);
     try {
-      const found = await base44.entities.Medicine.filter({ barcode: code });
+      const found = await store.Medicine.filter({ barcode: code });
       if (found.length > 0) {
         const m = found[0];
         setMedicineId(m.id);
@@ -112,7 +113,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
           setSaving(false);
           return;
         }
-        const created = await base44.entities.Medicine.create({ ...med, barcode });
+        const created = await store.Medicine.create({ ...med, barcode });
         finalMedId = created.id;
       }
       const payload = {
@@ -129,22 +130,22 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
       const prevQty = editing?.id ? (editing.quantity ?? 0) : 0;
       const newQty = Number(lot.quantity);
       if (editing?.id) {
-        await base44.entities.StockItem.update(editing.id, payload);
+        await store.StockItem.update(editing.id, payload);
         toast({ title: 'Producto actualizado' });
       } else {
-        await base44.entities.StockItem.create(payload);
+        await store.StockItem.create(payload);
         toast({ title: 'Producto añadido' });
       }
       // registrar movimiento de stock
       try {
         const medName = (editing?.medicine?.name) || med.name || 'Medicamento';
         if (!editing?.id && newQty > 0) {
-          await base44.entities.StockMovement.create({
+          await store.StockMovement.create({
             pharmacy_id: pharmacyId, medicine_id: finalMedId, medicine_name: medName,
             type: 'entrada', quantity: newQty, date: new Date().toISOString(),
           });
         } else if (editing?.id && newQty !== prevQty) {
-          await base44.entities.StockMovement.create({
+          await store.StockMovement.create({
             pharmacy_id: pharmacyId, medicine_id: finalMedId, medicine_name: medName,
             type: newQty > prevQty ? 'entrada' : 'salida', quantity: Math.abs(newQty - prevQty), date: new Date().toISOString(),
           });

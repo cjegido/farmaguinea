@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { Shield, BadgeCheck, Store, MapPin, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -16,7 +17,7 @@ export default function AdminPanel() {
 
   const load = () => {
     setLoading(true);
-    base44.entities.Pharmacy.list()
+    store.Pharmacy.list()
       .then(setPharmacies)
       .finally(() => setLoading(false));
   };
@@ -25,7 +26,7 @@ export default function AdminPanel() {
 
   const toggleVerify = async (p) => {
     try {
-      await base44.entities.Pharmacy.update(p.id, { verified: !p.verified });
+      await store.Pharmacy.update(p.id, { verified: !p.verified });
       toast({ title: p.verified ? 'Verificacion retirada' : 'Farmacia verificada' });
       load();
     } catch (err) {
@@ -36,7 +37,7 @@ export default function AdminPanel() {
   const handleDelete = async (p) => {
     if (!confirm(`¿Eliminar la farmacia ${p.name}?`)) return;
     try {
-      await base44.entities.Pharmacy.delete(p.id);
+      await store.Pharmacy.delete(p.id);
       toast({ title: 'Farmacia eliminada' });
       load();
     } catch (err) {

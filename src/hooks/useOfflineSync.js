@@ -1,121 +1,78 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { prefetchAll, getStaleEntities, getLastSync } from '@/lib/dataStore';
+import * as writeQueue from '@/lib/writeQueue';
 
-const QUEUE_KEY = 'farmaguinea_pending_stock';
-const MEDICINE_CACHE_KEY = 'farmaguinea_medicine_cache';
-const MAX_CACHE_SIZE = 200;
+let syncInProgress = false;
+const syncListeners = new Set();
+
+async function syncNow() {
+  if (syncInProgress) return;
+  syncInProgress = true;
+  syncListeners.forEach(l => l({ isSyncing: true }));
+  // 1. vaciar la cola de escrituras pendientes
+  await writeQueue.flush();
+  // 2. refrescar el caché con los datos del servidor
+  await prefetchAll();
+  syncInProgress = false;
+  const lastSync = await getLastSync();
+  const pending = writeQueue.getQueue().length;
+  syncListeners.forEach(l => l({ isSyncing: false, pendingCount: pending, lastSync }));
+}
 
 export function useOfflineSync() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(writeQueue.getQueue().length);
   const [isSyncing, setIsSyncing] = useState(false);
-  const syncCallbackRef = useRef(null);
+  const [lastSync, setLastSync] = useState(null);
+  const [staleEntities, setStaleEntities] = useState([]);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
+    const update = (s) => {
+      if (s.isSyncing !== undefined) setIsSyncing(s.isSyncing);
+      if (s.pendingCount !== undefined) setPendingCount(s.pendingCount);
+      if (s.lastSync !== undefined) setLastSync(s.lastSync);
+    };
+    syncListeners.add(update);
+    return () => syncListeners.delete(update);
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => { setIsOnline(true); syncNow(); };
     const handleOffline = () => setIsOnline(false);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    updatePendingCount();
+    setPendingCount(writeQueue.getQueue().length);
+    getLastSync().then(setLastSync);
+    getStaleEntities().then(setStaleEntities);
+    if (navigator.onLine) syncNow();
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
-  const updatePendingCount = () => {
-    try {
-      const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-      setPendingCount(queue.length);
-    } catch {
-      setPendingCount(0);
-    }
-  };
-
-  const addToQueue = useCallback((stockItem) => {
-    try {
-      const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-      queue.push({
-        ...stockItem,
-        queued_at: new Date().toISOString(),
-        synced: false
-      });
-      localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-      setPendingCount(queue.length);
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
-
-  const getQueue = useCallback(() => {
-    try {
-      return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  }, []);
-
-  const removeFromQueue = useCallback((index) => {
-    try {
-      const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-      queue.splice(index, 1);
-      localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-      setPendingCount(queue.length);
-    } catch {}
-  }, []);
-
-  const clearQueue = useCallback(() => {
-    localStorage.removeItem(QUEUE_KEY);
-    setPendingCount(0);
-  }, []);
-
-  const setSyncCallback = useCallback((cb) => {
-    syncCallbackRef.current = cb;
-  }, []);
-
+  // refrescar estado de caducidad y pendientes periodicamente
   useEffect(() => {
-    if (isOnline && pendingCount > 0 && syncCallbackRef.current && !isSyncing) {
-      setIsSyncing(true);
-      syncCallbackRef.current().finally(() => {
-        setIsSyncing(false);
-        updatePendingCount();
-      });
-    }
-  }, [isOnline, pendingCount, isSyncing]);
-
-  const cacheMedicine = useCallback((medicine) => {
-    try {
-      const cache = JSON.parse(localStorage.getItem(MEDICINE_CACHE_KEY) || '{}');
-      cache[medicine.barcode] = medicine;
-      const keys = Object.keys(cache);
-      if (keys.length > MAX_CACHE_SIZE) {
-        const oldestKey = keys[0];
-        delete cache[oldestKey];
-      }
-      localStorage.setItem(MEDICINE_CACHE_KEY, JSON.stringify(cache));
-    } catch {}
-  }, []);
-
-  const getCachedMedicine = useCallback((barcode) => {
-    try {
-      const cache = JSON.parse(localStorage.getItem(MEDICINE_CACHE_KEY) || '{}');
-      return cache[barcode] || null;
-    } catch {
-      return null;
-    }
+    const i = setInterval(() => {
+      getStaleEntities().then(setStaleEntities);
+      setPendingCount(writeQueue.getQueue().length);
+    }, 30000);
+    return () => clearInterval(i);
   }, []);
 
   return {
     isOnline,
     pendingCount,
     isSyncing,
-    addToQueue,
-    getQueue,
-    removeFromQueue,
-    clearQueue,
-    setSyncCallback,
-    cacheMedicine,
-    getCachedMedicine,
-    updatePendingCount
+    lastSync,
+    isStale: staleEntities.length > 0,
+    staleEntities,
+    syncNow,
+    // compatibilidad con usos anteriores
+    addToQueue: (item) => writeQueue.enqueue({ entity: 'StockItem', op: 'create', data: item, tempId: item.id }),
+    getQueue: writeQueue.getQueue,
+    removeFromQueue: writeQueue.removeAt,
+    clearQueue: writeQueue.clearQueue,
+    updatePendingCount: () => setPendingCount(writeQueue.getQueue().length),
   };
 }

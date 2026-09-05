@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { ArrowDownToLine, ArrowUpFromLine, History } from 'lucide-react';
 
 export default function StockHistory({ pharmacyId }) {
@@ -9,7 +9,7 @@ export default function StockHistory({ pharmacyId }) {
   useEffect(() => {
     if (!pharmacyId) return;
     setLoading(true);
-    base44.entities.StockMovement.filter({ pharmacy_id: pharmacyId })
+    store.StockMovement.filter({ pharmacy_id: pharmacyId })
       .then(list => setMovements(list.sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 20)))
       .catch(() => setMovements([]))
       .finally(() => setLoading(false));

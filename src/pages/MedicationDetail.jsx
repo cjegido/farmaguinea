@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { ArrowLeft, MapPin, Package, BadgeCheck, Navigation, Clock, Pill } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
 
@@ -33,9 +34,9 @@ export default function MedicationDetail() {
     if (!id) return;
     setLoading(true);
     Promise.all([
-      base44.entities.Medicine.get(id).catch(() => null),
-      base44.entities.StockItem.filter({ medicine_id: id }).catch(() => []),
-      base44.entities.Pharmacy.list().catch(() => []),
+      store.Medicine.get(id).catch(() => null),
+      store.StockItem.filter({ medicine_id: id }).catch(() => []),
+      store.Pharmacy.list().catch(() => []),
     ]).then(([med, list, pharms]) => {
       setMedicine(med);
       setStocks(list);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
+import { store } from '@/lib/dataStore';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Store, Package, AlertTriangle, History, ScanLine, Info } from 'lucide-react';
 import StockManager from '@/components/pharmacy/StockManager';
@@ -25,7 +26,7 @@ export default function PharmacyDashboard() {
   const loadDashboard = () => {
     if (!pharmacyId) {
       // Modo demo: usar la primera farmacia disponible
-      base44.entities.Pharmacy.list()
+      store.Pharmacy.list()
         .then(list => {
           if (list.length > 0) setDemoPharmacyId(list[0].id);
           else setLoading(false);
@@ -34,15 +35,15 @@ export default function PharmacyDashboard() {
       return;
     }
     Promise.all([
-      base44.entities.Pharmacy.get(pharmacyId).catch(() => null),
-      base44.entities.StockItem.filter({ pharmacy_id: pharmacyId }).catch(() => []),
+      store.Pharmacy.get(pharmacyId).catch(() => null),
+      store.StockItem.filter({ pharmacy_id: pharmacyId }).catch(() => []),
     ]).then(async ([p, list]) => {
       setPharmacy(p);
       setItems(list);
       const ids = [...new Set(list.map(x => x.medicine_id))];
       const meds = {};
       await Promise.all(ids.map(mid =>
-        base44.entities.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
+        store.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
       ));
       setMedicines(meds);
       setLoading(false);
