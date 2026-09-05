@@ -9,7 +9,6 @@ import { User, Store, Shield, Plus, LogIn } from 'lucide-react';
 export default function ProfileMenu() {
   const { user, isAuthenticated, navigateToLogin } = useAuth();
   const navigate = useNavigate();
-  const pharmacyId = user?.data?.pharmacy_id || user?.pharmacy_id;
   const isAdmin = user?.role === 'admin';
 
   return (
@@ -28,11 +27,9 @@ export default function ProfileMenu() {
             <DropdownMenuSeparator />
           </>
         )}
-        {pharmacyId && (
-          <DropdownMenuItem onClick={() => navigate('/mi-farmacia')} className="text-foreground">
-            <Store className="h-4 w-4 text-teal-400" /> Mi Farmacia
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onClick={() => navigate('/mi-farmacia')} className="text-foreground">
+          <Store className="h-4 w-4 text-teal-400" /> {isAuthenticated ? 'Mi Farmacia' : 'Mi Farmacia (demo)'}
+        </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem onClick={() => navigate('/admin/farmacias')} className="text-foreground">
             <Shield className="h-4 w-4 text-teal-400" /> Administración

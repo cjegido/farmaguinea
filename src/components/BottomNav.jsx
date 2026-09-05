@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Pill } from 'lucide-react';
+import { Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function BottomNav() {
@@ -8,7 +8,6 @@ export default function BottomNav() {
 
   const items = [
     { path: '/', icon: Home, label: 'Inicio' },
-    { path: '/medicamentos', icon: Pill, label: 'Medicamentos' },
   ];
 
   const isActive = (path) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
