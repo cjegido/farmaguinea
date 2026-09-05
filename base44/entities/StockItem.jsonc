@@ -32,6 +32,10 @@
       "type": "string",
       "description": "Codigo de lote"
     },
+    "ubicacion_interna": {
+      "type": "string",
+      "description": "Estanteria o deposito fisico dentro del local (opcional)"
+    },
     "last_updated_by_pharmacy": {
       "type": "string",
       "format": "date-time",

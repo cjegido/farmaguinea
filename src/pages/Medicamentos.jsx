@@ -6,6 +6,7 @@ import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
 import TopPharmacies from '@/components/search/TopPharmacies';
+import OfflineBanner from '@/components/search/OfflineBanner';
 
 export default function Medicamentos() {
   const [medicines, setMedicines] = useState([]);
@@ -95,8 +96,10 @@ export default function Medicamentos() {
   };
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6">
+    <div className="app-gradient-bg min-h-screen">
+      <div className="max-w-lg mx-auto px-4 py-6">
       <BrandHeader subtitle="Busca tus medicamentos" />
+      <OfflineBanner />
       <MedicineSearch
         medicines={medicines}
         stats={stats}
@@ -129,6 +132,7 @@ export default function Medicamentos() {
           Añade uno o varios medicamentos para ver las top 3 farmacias donde encontrarlos.
         </p>
       )}
+      </div>
     </div>
   );
 }

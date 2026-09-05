@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Plus, Pencil, Trash2, Package } from 'lucide-react';
@@ -6,38 +6,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import StockForm from '@/components/pharmacy/StockForm';
 import { useToast } from '@/components/ui/use-toast';
 
-export default function StockManager({ pharmacyId }) {
-  const [items, setItems] = useState([]);
-  const [medicines, setMedicines] = useState({});
-  const [loading, setLoading] = useState(true);
+export default function StockManager({ pharmacyId, items = [], medicines = {}, onMutated }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const { toast } = useToast();
-
-  const load = () => {
-    setLoading(true);
-    base44.entities.StockItem.filter({ pharmacy_id: pharmacyId })
-      .then(async (list) => {
-        setItems(list);
-        const ids = [...new Set(list.map(x => x.medicine_id))];
-        const meds = {};
-        await Promise.all(ids.map(mid =>
-          base44.entities.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
-        ));
-        setMedicines(meds);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, [pharmacyId]);
 
   const handleDelete = async (item) => {
     if (!confirm('¿Eliminar este medicamento del inventario?')) return;
     try {
       await base44.entities.StockItem.delete(item.id);
       toast({ title: 'Eliminado' });
-      load();
+      onMutated?.();
     } catch (e) {
       toast({ title: 'Error', description: 'No se pudo eliminar', variant: 'destructive' });
     }
@@ -46,7 +25,7 @@ export default function StockManager({ pharmacyId }) {
   const handleSaved = () => {
     setOpen(false);
     setEditing(null);
-    load();
+    onMutated?.();
   };
 
   return (
@@ -58,24 +37,22 @@ export default function StockManager({ pharmacyId }) {
         </Button>
       </div>
 
-      {loading ? (
-        <p className="text-muted-foreground text-sm text-center py-6">Cargando inventario...</p>
-      ) : items.length === 0 ? (
+      {items.length === 0 ? (
         <div className="text-center py-10">
           <Package className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2" />
-          <p className="text-muted-foreground text-sm">Tu inventario esta vacio.</p>
+          <p className="text-muted-foreground text-sm">Tu inventario está vacío.</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {items.map(item => {
             const m = medicines[item.medicine_id];
             return (
-              <div key={item.id} className="bg-card rounded-xl border border-border p-4">
+              <div key={item.id} className="glow-card rounded-xl p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground truncate">{m?.name || 'Medicamento'}</p>
                     <p className="text-xs text-muted-foreground">{Number(item.price).toLocaleString()} XAF · {item.quantity} uds</p>
-                    <p className="text-xs text-muted-foreground/70 mt-0.5">Cad: {item.expiry_date}</p>
+                    <p className="text-xs text-muted-foreground/70 mt-0.5">Cad: {item.expiry_date}{item.ubicacion_interna ? ` · ${item.ubicacion_interna}` : ''}</p>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <button onClick={() => { setEditing({ ...item, medicine: m }); setOpen(true); }} className="p-2 text-muted-foreground hover:text-teal-300">
@@ -102,6 +79,7 @@ export default function StockManager({ pharmacyId }) {
             editing={editing}
             onSaved={handleSaved}
             onCancel={() => { setOpen(false); setEditing(null); }}
+            medicines={Object.values(medicines)}
           />
         </DialogContent>
       </Dialog>

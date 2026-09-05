@@ -6,12 +6,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { ScanLine, Loader2 } from 'lucide-react';
 import BarcodeScanner from '@/components/pharmacy/BarcodeScanner';
+import NaturalLanguageAssistant from '@/components/pharmacy/NaturalLanguageAssistant';
 import { useToast } from '@/components/ui/use-toast';
 
 const FORMAS = ['comprimidos', 'capsulas', 'jarabe', 'crema', 'inyectable', 'otros'];
 const CATEGORIAS = ['analgesico', 'antibiotico', 'antihistaminico', 'cardiovascular', 'digestivo', 'respiratorio', 'dermatologico', 'antiparasitario', 'antimalarico', 'vacuna', 'otros'];
 
-export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
+export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medicines = [] }) {
   const { toast } = useToast();
   const [barcode, setBarcode] = useState(editing?.medicine?.barcode || '');
   const [medicineId, setMedicineId] = useState(editing?.medicine_id || '');
@@ -36,9 +37,30 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
     expiry_date: editing?.expiry_date || '',
     quantity: editing?.quantity ?? '',
     price: editing?.price ?? '',
+    ubicacion_interna: editing?.ubicacion_interna || '',
   });
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const applyDraft = (draft) => {
+    if (draft.matched) {
+      setMedicineId(draft.matched.id);
+      setBarcode(draft.matched.barcode || barcode);
+      setKnown(true);
+      setMed({
+        name: draft.matched.name || '', generic_name: draft.matched.generic_name || '',
+        active_ingredient: draft.matched.active_ingredient || '', concentration: draft.matched.concentration || '',
+        forma_farmaceutica: draft.matched.forma_farmaceutica || 'comprimidos', manufacturer: draft.matched.manufacturer || '',
+        pais_fabricacion: draft.matched.pais_fabricacion || '', registro_sanitario: draft.matched.registro_sanitario || '',
+        codigo_nacional: draft.matched.codigo_nacional || '', description: draft.matched.description || '',
+        requires_prescription: !!draft.matched.requires_prescription, category: draft.matched.category || 'otros',
+      });
+    } else {
+      setMed(draft.med);
+      setKnown(false);
+    }
+    setLot(prev => ({ ...prev, quantity: draft.lot.quantity || prev.quantity, price: draft.lot.price || prev.price, expiry_date: draft.lot.expiry_date || prev.expiry_date }));
+  };
 
   const lookupBarcode = async (code) => {
     if (!code) return;
@@ -96,8 +118,11 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
         expiry_date: lot.expiry_date,
         fecha_fabricacion: lot.fecha_fabricacion || undefined,
         codigo_lote: lot.codigo_lote || undefined,
+        ubicacion_interna: lot.ubicacion_interna || undefined,
         last_updated_by_pharmacy: new Date().toISOString(),
       };
+      const prevQty = editing?.id ? (editing.quantity ?? 0) : 0;
+      const newQty = Number(lot.quantity);
       if (editing?.id) {
         await base44.entities.StockItem.update(editing.id, payload);
         toast({ title: 'Producto actualizado' });
@@ -105,6 +130,21 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
         await base44.entities.StockItem.create(payload);
         toast({ title: 'Producto añadido' });
       }
+      // registrar movimiento de stock
+      try {
+        const medName = (editing?.medicine?.name) || med.name || 'Medicamento';
+        if (!editing?.id && newQty > 0) {
+          await base44.entities.StockMovement.create({
+            pharmacy_id: pharmacyId, medicine_id: finalMedId, medicine_name: medName,
+            type: 'entrada', quantity: newQty, date: new Date().toISOString(),
+          });
+        } else if (editing?.id && newQty !== prevQty) {
+          await base44.entities.StockMovement.create({
+            pharmacy_id: pharmacyId, medicine_id: finalMedId, medicine_name: medName,
+            type: newQty > prevQty ? 'entrada' : 'salida', quantity: Math.abs(newQty - prevQty), date: new Date().toISOString(),
+          });
+        }
+      } catch {}
       onSaved?.();
     } catch (err) {
       toast({ title: 'Error', description: err?.message || 'No se pudo guardar', variant: 'destructive' });
@@ -115,6 +155,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto">
+      <NaturalLanguageAssistant medicines={medicines} onApply={applyDraft} existingItem={editing} />
       <div>
         <Label>Codigo de barras</Label>
         <div className="flex gap-2 mt-1">
@@ -217,6 +258,10 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel }) {
         <div>
           <Label>Fecha caducidad *</Label>
           <Input type="date" value={lot.expiry_date} onChange={(e) => setLot({ ...lot, expiry_date: e.target.value })} className="mt-1" />
+        </div>
+        <div>
+          <Label>Ubicación interna (opcional)</Label>
+          <Input value={lot.ubicacion_interna} onChange={(e) => setLot({ ...lot, ubicacion_interna: e.target.value })} placeholder="Estantería / depósito" className="mt-1" />
         </div>
       </div>
 
