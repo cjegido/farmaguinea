@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Store, Package, AlertTriangle, History } from 'lucide-react';
+import { Store, Package, AlertTriangle, History, ScanLine } from 'lucide-react';
 import StockManager from '@/components/pharmacy/StockManager';
 import PharmacyProfileForm from '@/components/pharmacy/PharmacyProfileForm';
 import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
 import StockAlerts from '@/components/pharmacy/StockAlerts';
 import StockHistory from '@/components/pharmacy/StockHistory';
+import QuickScanDialog from '@/components/pharmacy/QuickScanDialog';
 
 export default function PharmacyDashboard() {
   const { user } = useAuth();
@@ -58,10 +59,20 @@ export default function PharmacyDashboard() {
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-300 to-emerald-400 flex items-center justify-center glow-logo">
             <Store className="h-6 w-6 text-slate-900" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-gradient-teal">{pharmacy?.name || 'Mi Farmacia'}</h1>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-bold text-gradient-teal truncate">{pharmacy?.name || 'Mi Farmacia'}</h1>
             <p className="text-xs text-muted-foreground">Panel de control</p>
           </div>
+          <QuickScanDialog
+            pharmacyId={pharmacyId}
+            medicines={Object.values(medicines)}
+            onSaved={loadDashboard}
+            trigger={
+              <button className="flex items-center gap-2 bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold text-sm px-4 py-2.5 rounded-xl glow-pill transition shrink-0">
+                <ScanLine className="h-4 w-4" /> Escanear
+              </button>
+            }
+          />
         </header>
 
         <Tabs defaultValue="resumen">

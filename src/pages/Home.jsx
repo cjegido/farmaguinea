@@ -1,124 +1,106 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Store, Moon, Plus, Loader2 } from 'lucide-react';
+import { Search } from 'lucide-react';
 import BrandHeader from '@/components/BrandHeader';
-import PharmacyListItem from '@/components/pharmacy/PharmacyListItem';
-import NearbySection from '@/components/pharmacy/NearbySection';
-import { haversineKm } from '@/lib/geo';
+import MedicineSearch from '@/components/search/MedicineSearch';
+import MedicineChips from '@/components/search/MedicineChips';
+import TopPharmacies from '@/components/search/TopPharmacies';
+import OfflineBanner from '@/components/search/OfflineBanner';
 
 export default function Home() {
+  const navigate = useNavigate();
+  const [medicines, setMedicines] = useState([]);
   const [pharmacies, setPharmacies] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [guardiaOnly, setGuardiaOnly] = useState(false);
-  const [userPos, setUserPos] = useState(null);
-  const [locating, setLocating] = useState(false);
+  const [stockItems, setStockItems] = useState([]);
+  const [selectedMeds, setSelectedMeds] = useState([]);
+  const [userLocation, setUserLocation] = useState(null);
+  const [locationStatus, setLocationStatus] = useState('pending');
 
   useEffect(() => {
-    base44.entities.Pharmacy.list()
-      .then(setPharmacies)
-      .catch(() => setPharmacies([]))
-      .finally(() => setLoading(false));
+    Promise.all([
+      base44.entities.Medicine.list().catch(() => []),
+      base44.entities.Pharmacy.list().catch(() => []),
+      base44.entities.StockItem.list().catch(() => []),
+    ]).then(([m, p, s]) => {
+      setMedicines(m);
+      setPharmacies(p);
+      setStockItems(s);
+    });
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }); setLocationStatus('active'); },
+        () => setLocationStatus('denied'),
+        { timeout: 8000, enableHighAccuracy: true }
+      );
+    } else {
+      setLocationStatus('denied');
+    }
   }, []);
 
-  useEffect(() => {
-    if (!navigator.geolocation) return;
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserPos({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  }, []);
+  const stats = useMemo(() => {
+    const map = {};
+    (stockItems || []).forEach((s) => {
+      if (!map[s.medicine_id]) map[s.medicine_id] = { count: 0, min: Infinity, max: 0 };
+      const entry = map[s.medicine_id];
+      entry.count += 1;
+      if (s.price < entry.min) entry.min = s.price;
+      if (s.price > entry.max) entry.max = s.price;
+    });
+    Object.keys(map).forEach((k) => {
+      if (!isFinite(map[k].min)) { map[k].min = 0; map[k].max = 0; }
+    });
+    return map;
+  }, [stockItems]);
 
-  const withDistance = userPos
-    ? pharmacies
-        .filter(p => typeof p.latitude === 'number' && typeof p.longitude === 'number')
-        .map(p => ({ ...p, _distanceKm: haversineKm(userPos.lat, userPos.lon, p.latitude, p.longitude) }))
-        .sort((a, b) => a._distanceKm - b._distanceKm)
-    : [];
-
-  const filtered = guardiaOnly ? pharmacies.filter(p => p.is_24h) : pharmacies;
-  const nearby = (guardiaOnly ? withDistance.filter(p => p.is_24h) : withDistance).slice(0, 3);
-
-  const inCity = (p, city) => (p.city || '').toLowerCase().includes(city);
-  const malabo = filtered.filter(p => inCity(p, 'malabo'));
-  const bata = filtered.filter(p => inCity(p, 'bata'));
-  const other = filtered.filter(p => !inCity(p, 'malabo') && !inCity(p, 'bata'));
+  const addMed = (m) => setSelectedMeds(prev => prev.find(x => x.id === m.id) ? prev : [...prev, m]);
+  const removeMed = (id) => setSelectedMeds(prev => prev.filter(x => x.id !== id));
+  const openMed = (id) => navigate(`/medicamento/${id}`);
 
   return (
     <div className="app-gradient-bg min-h-screen">
       <div className="max-w-lg mx-auto px-4 py-6">
-        <BrandHeader subtitle="Farmacias cerca de ti" />
+        <BrandHeader subtitle="Encuentra tus medicamentos" />
+        <OfflineBanner />
 
-        <Link
-          to="/publica"
-          className="flex items-center gap-3 rounded-2xl p-4 mb-5 glow-card glow-card-hover"
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-400 flex items-center justify-center shrink-0 glow-logo">
-            <Plus className="h-5 w-5 text-slate-900" />
+        <section className="glow-card rounded-3xl p-5 mb-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Search className="h-5 w-5 text-teal-400" />
+            <h2 className="font-semibold text-foreground">¿Qué medicamento buscas?</h2>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-foreground text-sm">Publica tu farmacia</p>
-            <p className="text-xs text-muted-foreground">Registra tu farmacia para aparecer en el buscador</p>
-          </div>
-          <span className="text-xs text-teal-300 font-medium shrink-0 px-2.5 py-1 rounded-full bg-teal-400/15 border border-teal-400/30">Gratis</span>
-        </Link>
+          <MedicineSearch
+            medicines={medicines}
+            stats={stats}
+            totalPharmacies={pharmacies.length}
+            selectedIds={selectedMeds.map(m => m.id)}
+            onAdd={addMed}
+          />
+          <MedicineChips
+            selectedMeds={selectedMeds}
+            stats={stats}
+            totalPharmacies={pharmacies.length}
+            onRemove={removeMed}
+            onOpen={openMed}
+          />
+        </section>
 
-        {locating && (
-          <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground mb-4">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-400" /> Detectando tu ubicación…
-          </p>
-        )}
+        <TopPharmacies
+          selectedMeds={selectedMeds}
+          stockItems={stockItems}
+          pharmacies={pharmacies}
+          userLocation={userLocation}
+          locationStatus={locationStatus}
+        />
 
-        {nearby.length > 0 && <NearbySection items={nearby} />}
-
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-foreground">{guardiaOnly ? 'Farmacias de guardia' : 'Todas las farmacias'}</h2>
-          <button
-            onClick={() => setGuardiaOnly(v => !v)}
-            className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition ${
-              guardiaOnly
-                ? 'bg-teal-400 text-slate-900 border-teal-400 glow-pill'
-                : 'bg-card/60 text-muted-foreground border-border hover:border-teal-400/60'
-            }`}
-          >
-            <Moon className="h-3.5 w-3.5" /> Guardia 24h
-          </button>
-        </div>
-
-        {loading ? (
-          <p className="text-muted-foreground text-sm text-center py-8">Cargando farmacias...</p>
-        ) : filtered.length === 0 ? (
+        {selectedMeds.length === 0 && (
           <div className="text-center py-10">
-            <Store className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2" />
             <p className="text-muted-foreground text-sm">
-              {guardiaOnly ? 'No hay farmacias de guardia ahora mismo.' : 'No hay farmacias registradas.'}
+              Busca uno o varios medicamentos para ver las farmacias donde encontrarlos.
             </p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {malabo.length > 0 && (
-              <div>
-                <h3 className="text-xs font-semibold text-teal-400/70 uppercase tracking-wide mb-2">Malabo (Isla de Bioko)</h3>
-                <div className="space-y-3">{malabo.map(p => <PharmacyListItem key={p.id} pharmacy={p} />)}</div>
-              </div>
-            )}
-            {bata.length > 0 && (
-              <div>
-                <h3 className="text-xs font-semibold text-teal-400/70 uppercase tracking-wide mb-2">Bata (Región Continental)</h3>
-                <div className="space-y-3">{bata.map(p => <PharmacyListItem key={p.id} pharmacy={p} />)}</div>
-              </div>
-            )}
-            {other.length > 0 && (
-              <div>
-                <h3 className="text-xs font-semibold text-teal-400/70 uppercase tracking-wide mb-2">Otras</h3>
-                <div className="space-y-3">{other.map(p => <PharmacyListItem key={p.id} pharmacy={p} />)}</div>
-              </div>
-            )}
+            <p className="text-muted-foreground/70 text-xs mt-2">
+              Toca un medicamento añadido para ver todas las farmacias que lo tienen.
+            </p>
           </div>
         )}
       </div>

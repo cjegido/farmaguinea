@@ -12,6 +12,7 @@ import PharmacyDetail from './pages/PharmacyDetail';
 import PharmacyDashboard from './pages/PharmacyDashboard';
 import AdminPanel from './pages/AdminPanel';
 import Medicamentos from './pages/Medicamentos';
+import MedicationDetail from './pages/MedicationDetail';
 import PublicaTuFarmacia from './pages/PublicaTuFarmacia';
 
 const AuthenticatedApp = () => {
@@ -47,6 +48,7 @@ const AuthenticatedApp = () => {
         <Route path="/mi-farmacia" element={<PharmacyDashboard />} />
         <Route path="/admin/farmacias" element={<AdminPanel />} />
         <Route path="/medicamentos" element={<Medicamentos />} />
+        <Route path="/medicamento/:id" element={<MedicationDetail />} />
         <Route path="/publica" element={<PublicaTuFarmacia />} />
         <Route path="/guardia" element={<Navigate to="/" replace />} />
       </Route>

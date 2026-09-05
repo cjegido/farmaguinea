@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ import { useToast } from '@/components/ui/use-toast';
 const FORMAS = ['comprimidos', 'capsulas', 'jarabe', 'crema', 'inyectable', 'otros'];
 const CATEGORIAS = ['analgesico', 'antibiotico', 'antihistaminico', 'cardiovascular', 'digestivo', 'respiratorio', 'dermatologico', 'antiparasitario', 'antimalarico', 'vacuna', 'otros'];
 
-export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medicines = [] }) {
+export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medicines = [], initialBarcode = '' }) {
   const { toast } = useToast();
   const [barcode, setBarcode] = useState(editing?.medicine?.barcode || '');
   const [medicineId, setMedicineId] = useState(editing?.medicine_id || '');
@@ -91,6 +91,11 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
     setScanning(false);
     lookupBarcode(code);
   };
+
+  useEffect(() => {
+    if (initialBarcode) lookupBarcode(initialBarcode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
