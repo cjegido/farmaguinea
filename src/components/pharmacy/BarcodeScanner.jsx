@@ -1,26 +1,50 @@
 import { useState, useEffect, useRef } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Button } from '@/components/ui/button';
-import { ScanLine, X, Camera, AlertTriangle } from 'lucide-react';
+import { ScanLine, X, Camera, AlertTriangle, Flashlight, FlashlightOff } from 'lucide-react';
+
+const FORMATS = [
+  Html5QrcodeSupportedFormats.EAN_13,
+  Html5QrcodeSupportedFormats.EAN_8,
+  Html5QrcodeSupportedFormats.UPC_A,
+  Html5QrcodeSupportedFormats.UPC_E,
+  Html5QrcodeSupportedFormats.CODE_128,
+  Html5QrcodeSupportedFormats.CODE_39,
+];
 
 export default function BarcodeScanner({ onScan, onClose }) {
   const [error, setError] = useState(null);
   const [scanning, setScanning] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchAvailable, setTorchAvailable] = useState(false);
   const scannerRef = useRef(null);
   const scannerInstanceRef = useRef(null);
+  const streamRef = useRef(null);
+
+  const computeQrbox = () => {
+    const el = document.getElementById('barcode-reader');
+    const w = el?.clientWidth || 300;
+    const scanW = Math.floor(w * 0.85);
+    const scanH = Math.floor(scanW * 0.4);
+    return { width: scanW, height: scanH };
+  };
 
   const startScanner = async () => {
     setError(null);
     try {
-      const html5QrCode = new Html5Qrcode('barcode-reader');
+      const html5QrCode = new Html5Qrcode('barcode-reader', {
+        formatsToSupport: FORMATS,
+        verbose: false,
+        useBarCodeDetectorIfSupported: true,
+      });
       scannerInstanceRef.current = html5QrCode;
 
       await html5QrCode.start(
         { facingMode: 'environment' },
         {
-          fps: 10,
-          qrbox: { width: 250, height: 150 },
-          aspectRatio: 1.0,
+          fps: 15,
+          qrbox: computeQrbox,
+          aspectRatio: 1.3333,
         },
         (decodedText) => {
           html5QrCode.pause(true);
@@ -32,10 +56,27 @@ export default function BarcodeScanner({ onScan, onClose }) {
         () => {}
       );
       setScanning(true);
+
+      const track = html5QrCode.getRunningTrackCameraCapabilities?.();
+      if (track && typeof track.torchFeature === 'function') {
+        const torch = track.torchFeature();
+        if (torch?.isSupported?.()) {
+          setTorchAvailable(true);
+          streamRef.current = torch;
+        }
+      }
     } catch (err) {
       setError('No se pudo acceder a la camara. Verifica los permisos.');
       setScanning(false);
     }
+  };
+
+  const toggleTorch = async () => {
+    if (!streamRef.current) return;
+    try {
+      await streamRef.current.apply(!torchOn);
+      setTorchOn(!torchOn);
+    } catch {}
   };
 
   const stopScanner = async () => {
@@ -46,6 +87,8 @@ export default function BarcodeScanner({ onScan, onClose }) {
       }
     } catch {}
     setScanning(false);
+    setTorchOn(false);
+    setTorchAvailable(false);
   };
 
   useEffect(() => {
@@ -73,6 +116,23 @@ export default function BarcodeScanner({ onScan, onClose }) {
               Activar Camara
             </Button>
           </div>
+        )}
+
+        {scanning && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="border-2 border-emerald-400 rounded-lg shadow-[0_0_20px_rgba(45,212,191,0.5)] w-[80%] h-[30%] relative">
+              <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-emerald-400 animate-pulse" />
+            </div>
+          </div>
+        )}
+
+        {torchAvailable && scanning && (
+          <button
+            onClick={toggleTorch}
+            className="absolute bottom-3 right-3 h-10 w-10 rounded-full bg-black/60 flex items-center justify-center text-white hover:bg-black/80 z-10"
+          >
+            {torchOn ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
+          </button>
         )}
 
         <button
