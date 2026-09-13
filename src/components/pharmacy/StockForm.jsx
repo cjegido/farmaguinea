@@ -9,6 +9,8 @@ import { ScanLine, Loader2 } from 'lucide-react';
 import BarcodeScanner from '@/components/pharmacy/BarcodeScanner';
 import NaturalLanguageAssistant from '@/components/pharmacy/NaturalLanguageAssistant';
 import { useToast } from '@/components/ui/use-toast';
+import { lookupMedicine } from '@/functions/lookupMedicine';
+import * as offlineDb from '@/lib/offlineDb';
 
 const FORMAS = ['comprimidos', 'capsulas', 'jarabe', 'crema', 'inyectable', 'otros'];
 const CATEGORIAS = ['analgesico', 'antibiotico', 'antihistaminico', 'cardiovascular', 'digestivo', 'respiratorio', 'dermatologico', 'antiparasitario', 'antimalarico', 'vacuna', 'otros'];
@@ -42,6 +44,9 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
   });
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [aiNotFound, setAiNotFound] = useState(false);
+  const [manualName, setManualName] = useState('');
 
   const applyDraft = (draft) => {
     if (draft.matched) {
@@ -63,29 +68,80 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
     setLot(prev => ({ ...prev, quantity: draft.lot.quantity || prev.quantity, price: draft.lot.price || prev.price, expiry_date: draft.lot.expiry_date || prev.expiry_date }));
   };
 
+  const fillFromMedicine = (m) => {
+    setMedicineId(m.id);
+    if (m.barcode) setBarcode(m.barcode);
+    setKnown(true);
+    setMed({
+      name: m.name || '', generic_name: m.generic_name || '', active_ingredient: m.active_ingredient || '',
+      concentration: m.concentration || '', forma_farmaceutica: m.forma_farmaceutica || 'comprimidos',
+      manufacturer: m.manufacturer || '', pais_fabricacion: m.pais_fabricacion || '',
+      registro_sanitario: m.registro_sanitario || '', codigo_nacional: m.codigo_nacional || '',
+      description: m.description || '', requires_prescription: !!m.requires_prescription, category: m.category || 'otros',
+    });
+  };
+
   const lookupBarcode = async (code) => {
     if (!code) return;
     setBarcode(code);
+    setAiNotFound(false);
     try {
       const found = await store.Medicine.filter({ barcode: code });
       if (found.length > 0) {
-        const m = found[0];
-        setMedicineId(m.id);
-        setKnown(true);
-        setMed({
-          name: m.name || '', generic_name: m.generic_name || '', active_ingredient: m.active_ingredient || '',
-          concentration: m.concentration || '', forma_farmaceutica: m.forma_farmaceutica || 'comprimidos',
-          manufacturer: m.manufacturer || '', pais_fabricacion: m.pais_fabricacion || '',
-          registro_sanitario: m.registro_sanitario || '', codigo_nacional: m.codigo_nacional || '',
-          description: m.description || '', requires_prescription: !!m.requires_prescription, category: m.category || 'otros',
-        });
-        toast({ title: 'Medicamento reconocido', description: m.name });
+        fillFromMedicine(found[0]);
+        toast({ title: 'Medicamento reconocido', description: found[0].name });
+        return;
+      }
+    } catch {}
+    if (!navigator.onLine) {
+      setMedicineId('');
+      setKnown(false);
+      toast({ title: 'Sin conexion', description: 'Identificacion automatica no disponible. Rellena manualmente.' });
+      return;
+    }
+    setLookingUp(true);
+    try {
+      const res = await lookupMedicine({ barcode: code });
+      const data = res.data || res;
+      if (data && data.found && data.medicine) {
+        await offlineDb.upsertRecord('Medicine', data.medicine);
+        fillFromMedicine(data.medicine);
+        toast({ title: 'Identificado por IA', description: data.medicine.name });
       } else {
         setMedicineId('');
         setKnown(false);
-        toast({ title: 'Codigo nuevo', description: 'Rellena los datos del medicamento' });
+        setAiNotFound(true);
+        toast({ title: 'No identificado', description: 'Escribe el nombre para buscar de nuevo' });
       }
-    } catch {}
+    } catch (e) {
+      setMedicineId('');
+      setKnown(false);
+      setAiNotFound(true);
+      toast({ title: 'Error en la busqueda', description: 'Escribe el nombre para buscar de nuevo' });
+    } finally {
+      setLookingUp(false);
+    }
+  };
+
+  const lookupByName = async () => {
+    if (!manualName.trim()) return;
+    setLookingUp(true);
+    try {
+      const res = await lookupMedicine({ name: manualName.trim() });
+      const data = res.data || res;
+      if (data && data.found && data.medicine) {
+        await offlineDb.upsertRecord('Medicine', data.medicine);
+        fillFromMedicine(data.medicine);
+        setAiNotFound(false);
+        toast({ title: 'Identificado por IA', description: data.medicine.name });
+      } else {
+        toast({ title: 'No encontrado', description: 'Rellena los datos manualmente' });
+      }
+    } catch (e) {
+      toast({ title: 'Error', description: 'No se pudo buscar. Rellena manualmente.' });
+    } finally {
+      setLookingUp(false);
+    }
   };
 
   const handleScan = (code) => {
@@ -174,6 +230,20 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
           <Button type="button" variant="link" size="sm" className="px-0 text-teal-400" onClick={() => lookupBarcode(barcode)}>
             Buscar codigo
           </Button>
+        )}
+        {lookingUp && (
+          <div className="flex items-center gap-2 text-sm text-teal-300 bg-teal-400/10 border border-teal-400/25 rounded-lg px-3 py-2 mt-2">
+            <Loader2 className="h-4 w-4 animate-spin" /> Buscando en internet...
+          </div>
+        )}
+        {aiNotFound && !known && !lookingUp && (
+          <div className="space-y-2 bg-amber-400/10 border border-amber-400/25 rounded-lg p-3 mt-2">
+            <p className="text-sm text-amber-300">No se identifico el codigo. Escribe el nombre del producto:</p>
+            <div className="flex gap-2">
+              <Input value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder="Nombre del medicamento" className="flex-1" />
+              <Button type="button" variant="outline" onClick={lookupByName}>Buscar por nombre</Button>
+            </div>
+          </div>
         )}
       </div>
 
