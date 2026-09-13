@@ -11,6 +11,7 @@ import NaturalLanguageAssistant from '@/components/pharmacy/NaturalLanguageAssis
 import { useToast } from '@/components/ui/use-toast';
 import { lookupMedicine } from '@/functions/lookupMedicine';
 import * as offlineDb from '@/lib/offlineDb';
+import { parseGS1, gs1DateToISO, normalizeGTIN } from '@/lib/gs1Parser';
 
 const FORMAS = ['comprimidos', 'capsulas', 'jarabe', 'crema', 'inyectable', 'otros'];
 const CATEGORIAS = ['analgesico', 'antibiotico', 'antihistaminico', 'cardiovascular', 'digestivo', 'respiratorio', 'dermatologico', 'antiparasitario', 'antimalarico', 'vacuna', 'otros'];
@@ -144,13 +145,32 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
     }
   };
 
+  const processScannedCode = (code) => {
+    const parsed = parseGS1(code);
+    if (parsed.isGS1 && parsed.gtin) {
+      const ean = normalizeGTIN(parsed.gtin);
+      if (parsed.lot) setLot(prev => ({ ...prev, codigo_lote: parsed.lot }));
+      if (parsed.expiry) {
+        const iso = gs1DateToISO(parsed.expiry);
+        if (iso) setLot(prev => ({ ...prev, expiry_date: iso }));
+      }
+      if (parsed.productionDate) {
+        const iso = gs1DateToISO(parsed.productionDate);
+        if (iso) setLot(prev => ({ ...prev, fecha_fabricacion: iso }));
+      }
+      lookupBarcode(ean);
+    } else {
+      lookupBarcode(code);
+    }
+  };
+
   const handleScan = (code) => {
     setScanning(false);
-    lookupBarcode(code);
+    processScannedCode(code);
   };
 
   useEffect(() => {
-    if (initialBarcode) lookupBarcode(initialBarcode);
+    if (initialBarcode) processScannedCode(initialBarcode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

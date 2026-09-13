@@ -10,6 +10,7 @@ const FORMATS = [
   Html5QrcodeSupportedFormats.UPC_E,
   Html5QrcodeSupportedFormats.CODE_128,
   Html5QrcodeSupportedFormats.CODE_39,
+  Html5QrcodeSupportedFormats.DATA_MATRIX,
 ];
 
 export default function BarcodeScanner({ onScan, onClose }) {
