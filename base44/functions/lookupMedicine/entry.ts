@@ -1,5 +1,65 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
+// Busca el codigo de barras en Open Food Facts (API publica gratuita, sin key)
+async function lookupOpenFoodFacts(barcode) {
+  try {
+    const resp = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`, {
+      headers: { 'User-Agent': 'FarmaGuinea/1.0' },
+    });
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    if (json.status !== 1 || !json.product) return null;
+    const p = json.product;
+    if (!p.product_name && !p.generic_name) return null;
+    return {
+      found: true,
+      name: p.product_name || p.generic_name || '',
+      generic_name: p.generic_name || '',
+      active_ingredient: p.ingredients_text || '',
+      concentration: p.quantity || '',
+      forma_farmaceutica: 'otros',
+      manufacturer: p.brands || '',
+      pais_fabricacion: p.countries || '',
+      registro_sanitario: '',
+      codigo_nacional: '',
+      description: p.categories || '',
+      requires_prescription: false,
+      category: 'otros',
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Busca el codigo de barras en UPCitemdb (API publica, sin key)
+async function lookupUPCitemdb(barcode) {
+  try {
+    const resp = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${barcode}`);
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    if (json.code !== 'OK' || !json.items || json.items.length === 0) return null;
+    const item = json.items[0];
+    if (!item.title) return null;
+    return {
+      found: true,
+      name: item.title || '',
+      generic_name: '',
+      active_ingredient: '',
+      concentration: item.size || '',
+      forma_farmaceutica: 'otros',
+      manufacturer: item.brand || '',
+      pais_fabricacion: '',
+      registro_sanitario: '',
+      codigo_nacional: '',
+      description: item.description || item.category || '',
+      requires_prescription: false,
+      category: 'otros',
+    };
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -13,7 +73,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Se requiere barcode o name' }, { status: 400 });
     }
 
-    // 1. Verificar primero en la BD servidor (evita duplicados si el caché local estaba desactualizado)
+    // 1. Verificar primero en la BD servidor
     if (barcode) {
       const existing = await base44.entities.Medicine.filter({ barcode });
       if (existing && existing.length > 0) {
@@ -27,20 +87,38 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 2. Buscar en internet con IA
+    // 2. Intentar APIs de codigos de barras (rapido, directo, sin coste de creditos)
+    if (barcode) {
+      const off = await lookupOpenFoodFacts(barcode);
+      if (off && off.found && off.name) {
+        const medData = { ...off, barcode };
+        const created = await base44.entities.Medicine.create(medData);
+        return Response.json({ found: true, medicine: created });
+      }
+      const upc = await lookupUPCitemdb(barcode);
+      if (upc && upc.found && upc.name) {
+        const medData = { ...upc, barcode };
+        const created = await base44.entities.Medicine.create(medData);
+        return Response.json({ found: true, medicine: created });
+      }
+    }
+
+    // 3. Buscar en internet con IA (prompt mejorado)
     const searchQuery = barcode
-      ? `medicamento con codigo de barras EAN/GTIN "${barcode}"`
+      ? `producto farmaceutico codigo de barras EAN "${barcode}"`
       : `medicamento llamado "${name}"`;
 
-    const prompt = `Eres un experto en farmacia internacional. Identifica el medicamento correspondiente a: ${searchQuery}.
-Busca en internet en registros sanitarios oficiales (AEMPS CIMA para Espana, CDSCO para India, EMA para Europa, FDA para EE.UU.), vademecum, y sitios web de laboratorios farmaceuticos.
+    const prompt = `Eres un experto en farmacia internacional. Identifica el producto correspondiente a: ${searchQuery}.
 
-Consejos:
-- Si el codigo de barras empieza por 847, es un medicamento espanol: los 6 digitos despues del prefijo 847000 forman el "codigo nacional" de la AEMPS. Buscalo en el registro AEMPS CIMA.
-- Para productos indios, busca en 1mg, Netmeds, o el sitio del fabricante (Cipla, Sun Pharma, etc.).
-- Para productos europeos, busca en el registro sanitario del pais correspondiente.
+Busca en internet el codigo de barras exacto "${barcode || name}" en:
+- Bases de datos de codigos de barras (barcodelookup.com, ean-search.org, upcitemdb.com)
+- Registros sanitarios (AEMPS CIMA para Espana, FDA para EE.UU., EMA para Europa)
+- Vademecum farmaceutico
+- Sitios de laboratorios (Cipla, Sun Pharma, Bayer, etc.)
 
-Devuelve los datos estructurados del medicamento. Si no logras identificarlo con confianza, pon "found": false y deja los demas campos vacios.`;
+IMPORTANTE: Busca el numero "${barcode || name}" literalmente. Si aparece en algun resultado, identifica el producto.
+
+Devuelve los datos estructurados. Si no logras identificarlo con confianza razonable, pon "found": false.`;
 
     const aiResponse = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
@@ -72,7 +150,7 @@ Devuelve los datos estructurados del medicamento. Si no logras identificarlo con
       return Response.json({ found: false });
     }
 
-    // 3. Guardar en el catalogo permanente (aprendizaje)
+    // 4. Guardar en el catalogo permanente (aprendizaje)
     const medData = {
       barcode: barcode || '',
       name: data.name,
