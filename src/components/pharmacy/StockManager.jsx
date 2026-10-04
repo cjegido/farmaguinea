@@ -70,7 +70,7 @@ export default function StockManager({ pharmacyId, items = [], medicines = {}, o
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{editing ? 'Editar producto' : 'Añadir producto'}</DialogTitle>
           </DialogHeader>

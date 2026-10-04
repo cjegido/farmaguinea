@@ -47,6 +47,125 @@ async function lookupOpenFoodFacts(barcode) {
   }
 }
 
+// --- Fuente: RxNorm (NIH RxNav) ---
+// CLASIFICACION: base de datos farmacologica autoritativa (EE.UU.).
+// Busca por UPC/barcode o por nombre. Sin API key. Confianza: 0.8.
+async function lookupRxNorm(barcode, textQuery) {
+  try {
+    let rxcui = null;
+    if (barcode) {
+      const resp = await fetch(`https://rxnav.nlm.nih.gov/REST/rxcui.json?idtype=UPC&id=${barcode}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      rxcui = json?.idGroup?.rxnormId?.[0];
+    } else if (textQuery) {
+      // getDrugs hace matching aproximado (mejor que findRxcuiByString que requiere exacto)
+      const resp = await fetch(`https://rxnav.nlm.nih.gov/REST/drugs.json?name=${encodeURIComponent(textQuery)}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      const concepts = json?.drugGroup?.conceptGroup?.flatMap((g) => g.conceptProperties || []) || [];
+      // Preferir tipos SBD (branded) o SCD (clinical drug) sobre IN (ingredient)
+      const preferred = concepts.find((c) => c.tty === 'SBD' || c.tty === 'SCD') || concepts[0];
+      rxcui = preferred?.rxcui;
+    }
+    if (!rxcui) return null;
+
+    // Concept properties: name, tty, synonym
+    const propsResp = await fetch(`https://rxnav.nlm.nih.gov/REST/rxcui/${rxcui}/properties.json`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!propsResp.ok) return null;
+    const propsJson = await propsResp.json();
+    const concept = propsJson?.conceptGroup?.[0]?.conceptProperties || propsJson?.conceptProperties;
+    if (!concept || !concept.name) return null;
+
+    // All properties: ACTIVE_INGREDIENT, RXNORM_AVAILABLE_STRENGTH
+    let activeIngredient = null;
+    let strength = null;
+    try {
+      const allPropsResp = await fetch(`https://rxnav.nlm.nih.gov/REST/rxcui/${rxcui}/allProperties.json`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (allPropsResp.ok) {
+        const allPropsJson = await allPropsResp.json();
+        const props = allPropsJson?.propConceptGroup?.propConcept || [];
+        for (const p of props) {
+          if (p.propName === 'ACTIVE_INGREDIENT') activeIngredient = p.propValue;
+          if (p.propName === 'RXNORM_AVAILABLE_STRENGTH') strength = p.propValue;
+        }
+      }
+    } catch {}
+
+    const name = concept.name || '';
+    const nameLower = name.toLowerCase();
+    let form = 'otros';
+    if (nameLower.includes('tablet') || nameLower.includes('comprim')) form = 'comprimidos';
+    else if (nameLower.includes('capsul')) form = 'capsulas';
+    else if (nameLower.includes('syrup') || nameLower.includes('solution') || nameLower.includes('jarabe')) form = 'jarabe';
+    else if (nameLower.includes('cream') || nameLower.includes('ointment') || nameLower.includes('crema')) form = 'crema';
+    else if (nameLower.includes('inject')) form = 'inyectable';
+
+    return normalizeMedicine({
+      name,
+      generic_name: concept.synonym || name,
+      active_ingredient: activeIngredient,
+      concentration: strength,
+      forma_farmaceutica: form,
+      description: name,
+    }, barcode);
+  } catch {
+    return null;
+  }
+}
+
+// --- Fuente: openFDA (FDA NDC Directory) ---
+// CLASIFICACION: base de datos farmacologica autoritativa (EE.UU.).
+// Busca por NDC/barcode o por brand_name. API key opcional. Confianza: 0.8.
+async function lookupOpenFDA(barcode, textQuery) {
+  try {
+    let url;
+    if (barcode) {
+      url = `https://api.fda.gov/drug/ndc.json?search=product_ndc:"${barcode}"&limit=1`;
+    } else if (textQuery) {
+      url = `https://api.fda.gov/drug/ndc.json?search=brand_name:"${encodeURIComponent(textQuery)}"&limit=1`;
+    } else {
+      return null;
+    }
+    const resp = await fetch(url, { headers: { 'User-Agent': 'FarmaGuinea/1.0' } });
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    if (!json.results || json.results.length === 0) return null;
+    const r = json.results[0];
+    const active = r.active_ingredients?.[0];
+    // Mapear forma farmaceutica de openFDA (ingles) al enum espanol
+    const rawForm = (r.form || '').toUpperCase();
+    let form = 'otros';
+    if (rawForm.includes('TABLET')) form = 'comprimidos';
+    else if (rawForm.includes('CAPSULE')) form = 'capsulas';
+    else if (rawForm.includes('SOLUTION') || rawForm.includes('SYRUP') || rawForm.includes('SUSPENSION')) form = 'jarabe';
+    else if (rawForm.includes('CREAM') || rawForm.includes('OINTMENT') || rawForm.includes('GEL')) form = 'crema';
+    else if (rawForm.includes('INJECT')) form = 'inyectable';
+    // Detectar si requiere receta
+    const requiresRx = (r.product_type || '').toUpperCase().includes('PRESCRIPTION');
+    return normalizeMedicine({
+      name: r.brand_name || r.generic_name || '',
+      generic_name: r.generic_name || '',
+      active_ingredient: active?.name || '',
+      concentration: active?.strength || '',
+      forma_farmaceutica: form,
+      manufacturer: r.manufacturer_name || '',
+      description: r.purpose || r.indications_and_usage || '',
+      requires_prescription: requiresRx,
+    }, barcode);
+  } catch {
+    return null;
+  }
+}
+
 // --- Fuente: UPCitemdb ---
 // CLASIFICACION: base de datos de codigos de barras. No farmaceutica pero mas fiable que OFF.
 // Confianza media: 0.75.
@@ -99,7 +218,29 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 2. Fuentes externas de codigos de barras (solo para barcode, no para texto)
+    // 2. Fuentes farmaceuticas autoritativas — RxNorm (NIH) y openFDA (FDA) — confianza 0.8
+    const rxnorm = await lookupRxNorm(barcode, textQuery);
+    if (rxnorm && rxnorm.name) {
+      return Response.json({
+        found: true,
+        confidence: 0.8,
+        source: 'rxnorm',
+        verified: false,
+        medicine: rxnorm,
+      });
+    }
+    const openfda = await lookupOpenFDA(barcode, textQuery);
+    if (openfda && openfda.name) {
+      return Response.json({
+        found: true,
+        confidence: 0.8,
+        source: 'openfda',
+        verified: false,
+        medicine: openfda,
+      });
+    }
+
+    // 3. Fuentes externas de codigos de barras (solo para barcode, no para texto)
     if (barcode) {
       // UPCitemdb — base de datos de codigos (confianza media)
       const upc = await lookupUPCitemdb(barcode);
@@ -128,11 +269,22 @@ Deno.serve(async (req) => {
     // 3. IA con busqueda web — para barcode no encontrado o para lenguaje natural
     const prompt = barcode
       ? `Eres un experto en farmacia internacional. Identifica el producto farmaceutico o de parafarmacia con codigo de barras EAN "${barcode}".
-Busca en internet el codigo exacto en: bases de datos de codigos de barras, registros sanitarios (AEMPS CIMA, FDA, EMA), vademecum farmaceutico, sitios de laboratorios.
+Busca el codigo exacto en estas bases de conocimiento autoritativas:
+- EMA (European Medicines Agency, https://www.ema.europa.eu/en/medicines): medicamentos autorizados en la Union Europea
+- NHSBSA dm+d browser (https://dmd-browser.nhsbsa.nhs.uk): diccionario de medicamentos UK con GTIN y codigos SNOMED
+- WHO INN (https://www.who.int/teams/health-product-and-policy-standards/inn): nombres genericos internacionales de principios activos
+- AEMPS CIMA: registros sanitarios espanoles
+- FDA openFDA: registros de medicamentos de EE.UU.
+- GS1 (https://www.gs1.org/industries/healthcare): estandar de codigos DataMatrix para productos sanitarios
 Si lo identificas con confianza razonable, devuelve los datos estructurados.
 NO inventes datos. Usa null o cadena vacia para los campos que no puedas verificar.
 Si no logras identificarlo, pon "found": false.`
       : `Eres un experto en farmacia. Interpreta esta descripcion de medicamento y extrae los datos estructurados: "${textQuery}".
+Consulta estas bases de conocimiento para verificar la informacion:
+- EMA (European Medicines Agency): medicamentos autorizados en la UE
+- NHSBSA dm+d: diccionario de medicamentos UK con GTIN/SNOMED
+- WHO INN: nombres genericos internacionales de principios activos
+- AEMPS CIMA y FDA openFDA para registros sanitarios
 Identifica: nombre comercial, principio activo, concentracion, forma farmaceutica, laboratorio, pais de fabricacion, categoria, si requiere receta.
 NO inventas datos. Usa null o cadena vacia para lo que no aparezca en la descripcion.
 Si la descripcion no tiene sentido como medicamento, pon "found": false.`;
