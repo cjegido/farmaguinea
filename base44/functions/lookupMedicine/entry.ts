@@ -1,6 +1,29 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
-// Busca el codigo de barras en Open Food Facts (API publica gratuita, sin key)
+// Normaliza cualquier fuente al schema de Medicine. null = desconocido (no inventar).
+function normalizeMedicine(raw, barcode) {
+  const val = (v) => (v === undefined || v === null || v === '') ? null : String(v).trim();
+  return {
+    name: val(raw.name),
+    generic_name: val(raw.generic_name),
+    active_ingredient: val(raw.active_ingredient),
+    concentration: val(raw.concentration),
+    forma_farmaceutica: val(raw.forma_farmaceutica) || 'otros',
+    manufacturer: val(raw.manufacturer),
+    pais_fabricacion: val(raw.pais_fabricacion),
+    registro_sanitario: val(raw.registro_sanitario),
+    codigo_nacional: val(raw.codigo_nacional),
+    description: val(raw.description),
+    requires_prescription: !!raw.requires_prescription,
+    category: val(raw.category) || 'otros',
+    barcode: val(barcode) || val(raw.barcode),
+  };
+}
+
+// --- Fuente: Open Food Facts ---
+// CLASIFICACION: auxiliar de parafarmacia. NO es autoridad farmaceutica.
+// Util para productos no-medicamento (preservativos, geles, higiene) que la farmacia vende.
+// Confianza baja: 0.5. El usuario siempre debe revisar.
 async function lookupOpenFoodFacts(barcode) {
   try {
     const resp = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`, {
@@ -11,27 +34,22 @@ async function lookupOpenFoodFacts(barcode) {
     if (json.status !== 1 || !json.product) return null;
     const p = json.product;
     if (!p.product_name && !p.generic_name) return null;
-    return {
-      found: true,
+    return normalizeMedicine({
       name: p.product_name || p.generic_name || '',
       generic_name: p.generic_name || '',
-      active_ingredient: p.ingredients_text || '',
       concentration: p.quantity || '',
-      forma_farmaceutica: 'otros',
       manufacturer: p.brands || '',
       pais_fabricacion: p.countries || '',
-      registro_sanitario: '',
-      codigo_nacional: '',
       description: p.categories || '',
-      requires_prescription: false,
-      category: 'otros',
-    };
+    }, barcode);
   } catch {
     return null;
   }
 }
 
-// Busca el codigo de barras en UPCitemdb (API publica, sin key)
+// --- Fuente: UPCitemdb ---
+// CLASIFICACION: base de datos de codigos de barras. No farmaceutica pero mas fiable que OFF.
+// Confianza media: 0.75.
 async function lookupUPCitemdb(barcode) {
   try {
     const resp = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${barcode}`);
@@ -40,21 +58,12 @@ async function lookupUPCitemdb(barcode) {
     if (json.code !== 'OK' || !json.items || json.items.length === 0) return null;
     const item = json.items[0];
     if (!item.title) return null;
-    return {
-      found: true,
+    return normalizeMedicine({
       name: item.title || '',
-      generic_name: '',
-      active_ingredient: '',
       concentration: item.size || '',
-      forma_farmaceutica: 'otros',
       manufacturer: item.brand || '',
-      pais_fabricacion: '',
-      registro_sanitario: '',
-      codigo_nacional: '',
       description: item.description || item.category || '',
-      requires_prescription: false,
-      category: 'otros',
-    };
+    }, barcode);
   } catch {
     return null;
   }
@@ -68,66 +77,75 @@ Deno.serve(async (req) => {
 
     let body = {};
     try { body = await req.json(); } catch {}
-    const { barcode, name } = body || {};
-    if (!barcode && !name) {
+    const { barcode, name, description } = body || {};
+    const textQuery = name || description;
+
+    if (!barcode && !textQuery) {
       return Response.json({ error: 'Se requiere barcode o name' }, { status: 400 });
     }
 
-    // 1. Verificar primero en la BD servidor
+    // 1. Farmaguinea database — confianza alta, verificado
     if (barcode) {
       const existing = await base44.entities.Medicine.filter({ barcode });
       if (existing && existing.length > 0) {
-        return Response.json({ found: true, medicine: existing[0] });
-      }
-    }
-    if (name && !barcode) {
-      const existing = await base44.entities.Medicine.filter({ name });
-      if (existing && existing.length > 0) {
-        return Response.json({ found: true, medicine: existing[0] });
+        return Response.json({
+          found: true,
+          confidence: 1.0,
+          source: 'local_database',
+          verified: true,
+          existing_id: existing[0].id,
+          medicine: existing[0],
+        });
       }
     }
 
-    // 2. Intentar APIs de codigos de barras (rapido, directo, sin coste de creditos)
+    // 2. Fuentes externas de codigos de barras (solo para barcode, no para texto)
     if (barcode) {
-      const off = await lookupOpenFoodFacts(barcode);
-      if (off && off.found && off.name) {
-        const medData = { ...off, barcode };
-        const created = await base44.entities.Medicine.create(medData);
-        return Response.json({ found: true, medicine: created });
-      }
+      // UPCitemdb — base de datos de codigos (confianza media)
       const upc = await lookupUPCitemdb(barcode);
-      if (upc && upc.found && upc.name) {
-        const medData = { ...upc, barcode };
-        const created = await base44.entities.Medicine.create(medData);
-        return Response.json({ found: true, medicine: created });
+      if (upc && upc.name) {
+        return Response.json({
+          found: true,
+          confidence: 0.75,
+          source: 'upcitemdb',
+          verified: false,
+          medicine: upc,
+        });
+      }
+      // Open Food Facts — auxiliar de parafarmacia (confianza baja, no farmaceutica)
+      const off = await lookupOpenFoodFacts(barcode);
+      if (off && off.name) {
+        return Response.json({
+          found: true,
+          confidence: 0.5,
+          source: 'openfoodfacts',
+          verified: false,
+          medicine: off,
+        });
       }
     }
 
-    // 3. Buscar en internet con IA (prompt mejorado)
-    const searchQuery = barcode
-      ? `producto farmaceutico codigo de barras EAN "${barcode}"`
-      : `medicamento llamado "${name}"`;
-
-    const prompt = `Eres un experto en farmacia internacional. Identifica el producto correspondiente a: ${searchQuery}.
-
-Busca en internet el codigo de barras exacto "${barcode || name}" en:
-- Bases de datos de codigos de barras (barcodelookup.com, ean-search.org, upcitemdb.com)
-- Registros sanitarios (AEMPS CIMA para Espana, FDA para EE.UU., EMA para Europa)
-- Vademecum farmaceutico
-- Sitios de laboratorios (Cipla, Sun Pharma, Bayer, etc.)
-
-IMPORTANTE: Busca el numero "${barcode || name}" literalmente. Si aparece en algun resultado, identifica el producto.
-
-Devuelve los datos estructurados. Si no logras identificarlo con confianza razonable, pon "found": false.`;
+    // 3. IA con busqueda web — para barcode no encontrado o para lenguaje natural
+    const prompt = barcode
+      ? `Eres un experto en farmacia internacional. Identifica el producto farmaceutico o de parafarmacia con codigo de barras EAN "${barcode}".
+Busca en internet el codigo exacto en: bases de datos de codigos de barras, registros sanitarios (AEMPS CIMA, FDA, EMA), vademecum farmaceutico, sitios de laboratorios.
+Si lo identificas con confianza razonable, devuelve los datos estructurados.
+NO inventes datos. Usa null o cadena vacia para los campos que no puedas verificar.
+Si no logras identificarlo, pon "found": false.`
+      : `Eres un experto en farmacia. Interpreta esta descripcion de medicamento y extrae los datos estructurados: "${textQuery}".
+Identifica: nombre comercial, principio activo, concentracion, forma farmaceutica, laboratorio, pais de fabricacion, categoria, si requiere receta.
+NO inventas datos. Usa null o cadena vacia para lo que no aparezca en la descripcion.
+Si la descripcion no tiene sentido como medicamento, pon "found": false.`;
 
     const aiResponse = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
-      add_context_from_internet: true,
+      add_context_from_internet: !!barcode, // busca en internet solo para barcode
       model: 'gemini_3_flash',
       response_json_schema: {
         type: 'object',
         properties: {
           found: { type: 'boolean' },
+          confidence: { type: 'number' },
           name: { type: 'string' },
           generic_name: { type: 'string' },
           active_ingredient: { type: 'string' },
@@ -147,28 +165,26 @@ Devuelve los datos estructurados. Si no logras identificarlo con confianza razon
 
     const data = aiResponse || {};
     if (!data.found || !data.name) {
-      return Response.json({ found: false });
+      return Response.json({
+        found: false,
+        confidence: 0,
+        source: null,
+        verified: false,
+        medicine: null,
+      });
     }
 
-    // 4. Guardar en el catalogo permanente (aprendizaje)
-    const medData = {
-      barcode: barcode || '',
-      name: data.name,
-      generic_name: data.generic_name || '',
-      active_ingredient: data.active_ingredient || '',
-      concentration: data.concentration || '',
-      forma_farmaceutica: data.forma_farmaceutica || 'otros',
-      manufacturer: data.manufacturer || '',
-      pais_fabricacion: data.pais_fabricacion || '',
-      registro_sanitario: data.registro_sanitario || '',
-      codigo_nacional: data.codigo_nacional || '',
-      description: data.description || '',
-      requires_prescription: !!data.requires_prescription,
-      category: data.category || 'otros',
-    };
+    // IA — confianza auto-reportada, capped at 0.7 (no es autoridad farmacologica)
+    const aiConfidence = Math.min(Number(data.confidence) || 0.6, 0.7);
+    const medicine = normalizeMedicine(data, barcode);
 
-    const created = await base44.entities.Medicine.create(medData);
-    return Response.json({ found: true, medicine: created });
+    return Response.json({
+      found: true,
+      confidence: aiConfidence,
+      source: 'ai',
+      verified: false,
+      medicine,
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
