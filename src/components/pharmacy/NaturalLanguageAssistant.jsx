@@ -16,7 +16,7 @@ export default function NaturalLanguageAssistant({ onResult }) {
       const res = await base44.functions.invoke('lookupMedicine', { name: text.trim() });
       const data = res.data || res;
       if (data && data.found && data.medicine) {
-        onResult(data);
+        onResult({ ...data, search_term: text.trim() });
         toast({
           title: 'Medicamento identificado',
           description: 'Revisa los datos antes de confirmar',

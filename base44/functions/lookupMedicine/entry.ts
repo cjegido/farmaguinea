@@ -1,5 +1,56 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
+// Normaliza texto: minusculas, sin acentos, sin espacios extra
+function normalizeText(text) {
+  return (text || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+// Incrementa el contador de hits de una fuente (no confirmed, solo que devolvio resultado)
+async function incrementSourceHit(base44, source) {
+  try {
+    const existing = await base44.entities.SourceHit.filter({ source });
+    if (existing && existing.length > 0) {
+      const hit = existing[0];
+      await base44.entities.SourceHit.update(hit.id, {
+        hits: (hit.hits || 0) + 1,
+        last_hit_date: new Date().toISOString(),
+      });
+    } else {
+      await base44.entities.SourceHit.create({
+        source,
+        hits: 1,
+        confirmed_hits: 0,
+        last_hit_date: new Date().toISOString(),
+      });
+    }
+  } catch {}
+}
+
+// Obtiene el orden dinamico de fuentes externas segun tasa de acierto
+async function getOrderedExternalSources(base44) {
+  const allHits = await base44.entities.SourceHit.filter({});
+  const sourceMap = {};
+  for (const h of allHits) {
+    sourceMap[h.source] = h;
+  }
+  const defaultOrder = ['rxnorm', 'openfda', 'upcitemdb', 'openfoodfacts'];
+  // Filtrar bloqueadas y ordenar por confirmed_hits descendente (tasa de acierto)
+  return defaultOrder
+    .filter(s => !sourceMap[s]?.blocked)
+    .sort((a, b) => {
+      const statA = sourceMap[a];
+      const statB = sourceMap[b];
+      const confirmedA = statA?.confirmed_hits || 0;
+      const confirmedB = statB?.confirmed_hits || 0;
+      return confirmedB - confirmedA;
+    });
+}
+
 // Normaliza cualquier fuente al schema de Medicine. null = desconocido (no inventar).
 function normalizeMedicine(raw, barcode) {
   const val = (v) => (v === undefined || v === null || v === '') ? null : String(v).trim();
@@ -203,7 +254,27 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Se requiere barcode o name' }, { status: 400 });
     }
 
-    // 1. Farmaguinea database — confianza alta, verificado
+    // 0. Sinónimos aprendidos — confianza 1.0, instantáneo (solo para texto)
+    if (textQuery) {
+      const normalizedTerm = normalizeText(textQuery);
+      const synonyms = await base44.entities.MedicineSynonym.filter({ term_normalized: normalizedTerm });
+      if (synonyms && synonyms.length > 0) {
+        const syn = synonyms[0];
+        const medicine = await base44.entities.Medicine.get(syn.medicine_id);
+        if (medicine) {
+          return Response.json({
+            found: true,
+            confidence: 1.0,
+            source: 'synonym',
+            verified: true,
+            existing_id: medicine.id,
+            medicine,
+          });
+        }
+      }
+    }
+
+    // 1. Catálogo local por barcode — confianza alta, verificado
     if (barcode) {
       const existing = await base44.entities.Medicine.filter({ barcode });
       if (existing && existing.length > 0) {
@@ -218,50 +289,30 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 2. Fuentes farmaceuticas autoritativas — RxNorm (NIH) y openFDA (FDA) — confianza 0.8
-    const rxnorm = await lookupRxNorm(barcode, textQuery);
-    if (rxnorm && rxnorm.name) {
-      return Response.json({
-        found: true,
-        confidence: 0.8,
-        source: 'rxnorm',
-        verified: false,
-        medicine: rxnorm,
-      });
-    }
-    const openfda = await lookupOpenFDA(barcode, textQuery);
-    if (openfda && openfda.name) {
-      return Response.json({
-        found: true,
-        confidence: 0.8,
-        source: 'openfda',
-        verified: false,
-        medicine: openfda,
-      });
-    }
+    // 2. Fuentes externas en orden dinámico (según tasa de acierto)
+    const sourceConfidence = {
+      rxnorm: 0.8,
+      openfda: 0.8,
+      upcitemdb: 0.75,
+      openfoodfacts: 0.5,
+    };
+    const orderedSources = await getOrderedExternalSources(base44);
+    for (const srcName of orderedSources) {
+      let result = null;
+      if (srcName === 'rxnorm') result = await lookupRxNorm(barcode, textQuery);
+      else if (srcName === 'openfda') result = await lookupOpenFDA(barcode, textQuery);
+      else if (srcName === 'upcitemdb' && barcode) result = await lookupUPCitemdb(barcode);
+      else if (srcName === 'openfoodfacts' && barcode) result = await lookupOpenFoodFacts(barcode);
 
-    // 3. Fuentes externas de codigos de barras (solo para barcode, no para texto)
-    if (barcode) {
-      // UPCitemdb — base de datos de codigos (confianza media)
-      const upc = await lookupUPCitemdb(barcode);
-      if (upc && upc.name) {
+      if (result && result.name) {
+        // Registrar hit (la fuente devolvió un resultado)
+        await incrementSourceHit(base44, srcName);
         return Response.json({
           found: true,
-          confidence: 0.75,
-          source: 'upcitemdb',
+          confidence: sourceConfidence[srcName] || 0.5,
+          source: srcName,
           verified: false,
-          medicine: upc,
-        });
-      }
-      // Open Food Facts — auxiliar de parafarmacia (confianza baja, no farmaceutica)
-      const off = await lookupOpenFoodFacts(barcode);
-      if (off && off.name) {
-        return Response.json({
-          found: true,
-          confidence: 0.5,
-          source: 'openfoodfacts',
-          verified: false,
-          medicine: off,
+          medicine: result,
         });
       }
     }

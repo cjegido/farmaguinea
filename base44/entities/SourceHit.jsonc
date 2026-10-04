@@ -1,0 +1,57 @@
+{
+  "name": "SourceHit",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "local_database",
+        "synonym",
+        "rxnorm",
+        "openfda",
+        "upcitemdb",
+        "openfoodfacts",
+        "ai",
+        "manual"
+      ],
+      "description": "Nombre de la fuente de identificacion"
+    },
+    "hits": {
+      "type": "number",
+      "default": 0,
+      "description": "Total de veces que la fuente devolvio un resultado (antes de confirmacion)"
+    },
+    "confirmed_hits": {
+      "type": "number",
+      "default": 0,
+      "description": "Veces que el usuario confirmo el resultado de esta fuente"
+    },
+    "last_hit_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Ultima vez que esta fuente devolvio un resultado"
+    },
+    "blocked": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si es true, la fuente se excluye del reordenamiento automatico"
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

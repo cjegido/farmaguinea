@@ -31,6 +31,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
   const [proposal, setProposal] = useState(null); // { confidence, source, existing_id }
   const [duplicate, setDuplicate] = useState(null); // { type, medicine }
   const [barcode, setBarcode] = useState(editing?.medicine?.barcode || '');
+  const [searchTerm, setSearchTerm] = useState('');
   const [medicineId, setMedicineId] = useState(editing?.medicine_id || '');
   const [med, setMed] = useState(editing?.medicine ? {
     ...emptyMed(),
@@ -61,6 +62,9 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
       if (data.existing_id) {
         setMedicineId(data.existing_id);
       }
+      if (data.search_term) {
+        setSearchTerm(data.search_term);
+      }
       // Cachear localmente para offline
       if (data.medicine.id) {
         offlineDb.upsertRecord('Medicine', data.medicine);
@@ -74,6 +78,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
   const lookupBarcode = async (code) => {
     if (!code) return;
     setBarcode(code);
+    setSearchTerm(code);
     setLookingUp(true);
     setLookupError(null);
     setProposal(null);
@@ -163,15 +168,29 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
     return null;
   };
 
+  // Aprendizaje: guardar sinónimo + registrar confirmación de fuente
+  const learnIdentification = async (existingId) => {
+    if (!navigator.onLine || !searchTerm) return;
+    try {
+      await base44.functions.invoke('confirmMedicineIdentification', {
+        existing_id: existingId,
+        search_term: searchTerm,
+        source: proposal?.source,
+        medicine_data: med,
+      });
+    } catch {}
+  };
+
   const confirmMedicine = async () => {
     if (!med.name || !med.name.trim()) {
       toast({ title: 'Falta el nombre', description: 'El nombre comercial es obligatorio', variant: 'destructive' });
       return;
     }
 
-    // Si el lookup ya encontró un medicamento existente, usarlo
+    // Si el lookup ya encontró un medicamento existente, usarlo y aprender
     if (proposal?.existing_id) {
       setMedicineId(proposal.existing_id);
+      await learnIdentification(proposal.existing_id);
       setPhase('stock');
       return;
     }
@@ -195,14 +214,45 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
     setMedicineId(duplicate.medicine.id);
     setMed({ ...emptyMed(), ...duplicate.medicine });
     if (duplicate.medicine.barcode) setBarcode(duplicate.medicine.barcode);
+    const dupId = duplicate.medicine.id;
     setDuplicate(null);
+    await learnIdentification(dupId);
     setPhase('stock');
   };
 
   const createMedicine = async () => {
     const payload = { ...med, barcode: barcode || med.barcode || '' };
-    const created = await store.Medicine.create(payload);
-    setMedicineId(created.id);
+    try {
+      if (navigator.onLine) {
+        // Backend crea el medicamento + aprende (sinónimo, source hit)
+        const res = await base44.functions.invoke('confirmMedicineIdentification', {
+          medicine_data: payload,
+          search_term: searchTerm,
+          source: proposal?.source,
+        });
+        const data = res.data || res;
+        if (data?.medicine_id) {
+          setMedicineId(data.medicine_id);
+          offlineDb.upsertRecord('Medicine', { ...payload, id: data.medicine_id });
+        } else {
+          throw new Error('No se recibió medicine_id');
+        }
+      } else {
+        // Offline: crear localmente, el aprendizaje ocurrirá en la próxima identificación online
+        const created = await store.Medicine.create(payload);
+        setMedicineId(created.id);
+      }
+    } catch {
+      // Fallback: crear localmente
+      try {
+        const created = await store.Medicine.create(payload);
+        setMedicineId(created.id);
+      } catch (e2) {
+        toast({ title: 'Error al crear medicamento', description: e2?.message, variant: 'destructive' });
+        setSaving(false);
+        return;
+      }
+    }
     setDuplicate(null);
     setSaving(false);
     setPhase('stock');
