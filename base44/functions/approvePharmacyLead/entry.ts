@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
 const APP_URL = 'https://farmaguinea.com';
-const RESEND_FROM = 'Farmaguinea <noreply@farmaguinea.com>';
+const RESEND_FROM = 'Farmaguinea <no-reply@inntech.gq>';
 const ACTIVATION_SUBJECT = 'Su cuenta se ha activado correctamente en Farmaguinea';
 
 function buildActivationEmail(pharmacyName: string): string {
