@@ -8,7 +8,7 @@ export default function BottomNav() {
 
   const items = [
     { path: '/', icon: Home, label: 'Inicio' },
-    { path: '/publica', icon: Store, label: 'Registrar' },
+    { path: '/publica', icon: Store, label: 'Registrar farmacia' },
   ];
 
   const isActive = (path) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
