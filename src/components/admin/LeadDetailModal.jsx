@@ -38,6 +38,10 @@ export default function LeadDetailModal({ lead, onClose, onApprove, onReject, lo
   const isPending = lead.status === 'nuevo';
   const isConverted = lead.status === 'convertido';
   const [permitLoading, setPermitLoading] = useState(false);
+  const [emailOverride, setEmailOverride] = useState(lead.email || '');
+  const emailMissing = !lead.email;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailOverride.trim());
+  const canApprove = !emailMissing || emailValid;
 
   const handleViewPermit = async () => {
     if (!lead.health_permit_url) return;
@@ -139,6 +143,28 @@ export default function LeadDetailModal({ lead, onClose, onApprove, onReject, lo
           )}
         </div>
 
+        {isPending && emailMissing && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <div className="flex items-center gap-1.5 text-xs text-amber-700 mb-2">
+              <Mail className="h-3.5 w-3.5" />
+              <span className="font-medium">Esta solicitud no incluye email</span>
+            </div>
+            <p className="text-[11px] text-amber-600 mb-2">
+              Introduce el email del responsable para enviarle la invitacion de acceso.
+            </p>
+            <input
+              type="email"
+              placeholder="responsable@farmacia.com"
+              value={emailOverride}
+              onChange={(e) => setEmailOverride(e.target.value)}
+              className="w-full h-9 rounded-md border border-amber-300 bg-white px-3 text-sm"
+            />
+            {emailOverride && !emailValid && (
+              <p className="text-[10px] text-red-500 mt-1">Email no valido</p>
+            )}
+          </div>
+        )}
+
         {isPending && (
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button
@@ -151,8 +177,8 @@ export default function LeadDetailModal({ lead, onClose, onApprove, onReject, lo
               Rechazar
             </Button>
             <Button
-              onClick={() => onApprove(lead)}
-              disabled={loading}
+              onClick={() => onApprove(lead, emailOverride.trim())}
+              disabled={loading || !canApprove}
               className="sm:flex-1 bg-emerald-600 hover:bg-emerald-700"
             >
               <CheckCircle2 className="h-4 w-4 mr-2" />

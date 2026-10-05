@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
-import { Shield, BadgeCheck, Store, MapPin, Trash2, Brain } from 'lucide-react';
+import { Shield, BadgeCheck, Store, MapPin, Trash2, Brain, Inbox } from 'lucide-react';
+import LeadsPanel from '@/components/admin/LeadsPanel';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -69,8 +70,11 @@ export default function AdminPanel() {
         </div>
       </header>
 
-      <Tabs defaultValue="farmacias">
-        <TabsList className="grid grid-cols-2 mb-4">
+      <Tabs defaultValue="solicitudes">
+        <TabsList className="grid grid-cols-3 mb-4">
+          <TabsTrigger value="solicitudes">
+            <Inbox className="h-4 w-4 mr-1.5" /> Solicitudes
+          </TabsTrigger>
           <TabsTrigger value="farmacias">
             <Store className="h-4 w-4 mr-1.5" /> Farmacias
           </TabsTrigger>
@@ -78,6 +82,10 @@ export default function AdminPanel() {
             <Brain className="h-4 w-4 mr-1.5" /> Aprendizaje
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="solicitudes">
+          <LeadsPanel />
+        </TabsContent>
 
         <TabsContent value="farmacias">
           {loading ? (

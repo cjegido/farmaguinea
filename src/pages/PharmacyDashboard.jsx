@@ -50,6 +50,20 @@ export default function PharmacyDashboard() {
     });
   };
 
+  // Auto-vincular la cuenta con su farmacia si hay una solicitud aprobada con su email
+  useEffect(() => {
+    if (isAuthenticated && !userPharmacyId && user?.email) {
+      base44.functions.invoke('linkMyPharmacy', {})
+        .then(res => {
+          const data = res?.data || res;
+          if (data?.linked && data.pharmacy_id && !data.already) {
+            window.location.reload();
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isAuthenticated, userPharmacyId, user?.email]);
+
   useEffect(() => { loadDashboard(); }, [pharmacyId]);
 
   if (loading) return <div className="app-gradient-bg min-h-screen"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
