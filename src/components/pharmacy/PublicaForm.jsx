@@ -38,7 +38,8 @@ export default function PublicaForm({ onSuccess }) {
   const validate = () => {
     const newErrors = {};
     if (!formData.full_name.trim()) newErrors.full_name = 'Nombre del propietario requerido';
-    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Correo no valido';
+    if (!formData.email.trim()) newErrors.email = 'Correo electronico requerido';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Correo no valido';
     if (!formData.pharmacy_name.trim()) newErrors.pharmacy_name = 'Nombre de la farmacia requerido';
     if (!formData.city) newErrors.city = 'Selecciona una ciudad';
     if (!formData.phone.trim()) newErrors.phone = 'Telefono requerido';
@@ -116,7 +117,7 @@ export default function PublicaForm({ onSuccess }) {
           {errors.phone && <p className="text-xs text-red-400 mt-1">{errors.phone}</p>}
         </div>
         <div>
-          <Label className="text-sm flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 text-teal-400" /> Correo electronico <span className="text-xs text-muted-foreground font-normal">(opcional)</span></Label>
+          <Label className="text-sm flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 text-teal-400" /> Correo electronico *</Label>
           <Input type="email" placeholder="Ej: juan@farmaciasanjose.com" value={formData.email} onChange={(e) => handleChange('email', e.target.value)} className={`mt-1 ${errors.email ? 'border-red-500/60' : ''}`} />
           {errors.email && <p className="text-xs text-red-400 mt-1">{errors.email}</p>}
         </div>
