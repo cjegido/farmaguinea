@@ -47,7 +47,7 @@ function buildActivationEmail(pharmacyName: string): string {
               <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
                 <tr>
                   <td align="center">
-                    <a href="${APP_URL}" target="_blank" style="display:inline-block;background-color:#8fa2bc;color:#000000;font-size:15px;font-weight:700;text-decoration:none;padding:14px 32px;border-radius:12px;font-family:'Inter',Arial,Helvetica,sans-serif;">
+                    <a href="${APP_URL}/mi-farmacia" target="_blank" style="display:inline-block;background-color:#8fa2bc;color:#000000;font-size:15px;font-weight:700;text-decoration:none;padding:14px 32px;border-radius:12px;font-family:'Inter',Arial,Helvetica,sans-serif;">
                       Crear mi cuenta y empezar
                     </a>
                   </td>
