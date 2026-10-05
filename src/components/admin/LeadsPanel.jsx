@@ -46,7 +46,7 @@ export default function LeadsPanel() {
         title: data.already_converted ? 'Ya estaba aprobada' : 'Farmacia aprobada',
         description: data.already_converted
           ? 'Esta solicitud ya tenia una farmacia creada'
-          : `Perfil creado. Invitacion enviada a ${emailOverride || lead.email}.`,
+          : `Perfil creado. Correo de activacion enviado a ${emailOverride || lead.email}.`,
       });
       setSelected(null);
       load();

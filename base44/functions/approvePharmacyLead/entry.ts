@@ -120,15 +120,29 @@ export default async function(req: Request): Promise<Response> {
       verified: false,
     });
 
-    // Invitar al responsable por email (flujo seguro de Base44)
-    let invited = false;
-    let inviteError = null;
+    // Enviar correo de activacion via Resend (asunto y diseno personalizados)
+    let emailSent = false;
+    let emailError = null;
     try {
-      await base44.users.inviteUser(finalEmail, 'user');
-      invited = true;
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.RESEND_API}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: RESEND_FROM,
+          to: finalEmail,
+          subject: ACTIVATION_SUBJECT,
+          html: buildActivationEmail(lead.pharmacy_name),
+        }),
+      });
+      emailSent = resendRes.ok;
+      if (!resendRes.ok) {
+        emailError = await resendRes.text();
+      }
     } catch (err) {
-      inviteError = err.message || String(err);
-      // Si el usuario ya existe, continuamos — se vinculara al iniciar sesion
+      emailError = err.message || String(err);
     }
 
     // Marcar la solicitud como convertida con el ID de la farmacia creada
@@ -141,8 +155,8 @@ export default async function(req: Request): Promise<Response> {
     return Response.json({
       success: true,
       pharmacy_id: pharmacy.id,
-      invited,
-      inviteError,
+      emailSent,
+      emailError,
     });
   } catch (error) {
     return Response.json({ error: error.message || 'Error interno' }, { status: 500 });
