@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -20,9 +21,11 @@ import {
   XCircle,
   ExternalLink,
   Clock,
+  Loader2,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { base44 } from '@/api/base44Client';
 
 const statusConfig = {
   nuevo: { label: 'Nuevo', className: 'bg-blue-100 text-blue-700 border-blue-200' },
@@ -34,6 +37,20 @@ const statusConfig = {
 export default function LeadDetailModal({ lead, onClose, onApprove, onReject, loading }) {
   const isPending = lead.status === 'nuevo';
   const isConverted = lead.status === 'convertido';
+  const [permitLoading, setPermitLoading] = useState(false);
+
+  const handleViewPermit = async () => {
+    if (!lead.health_permit_url) return;
+    setPermitLoading(true);
+    try {
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
+        file_uri: lead.health_permit_url,
+      });
+      window.open(signed_url, '_blank', 'noopener,noreferrer');
+    } catch {
+      setPermitLoading(false);
+    }
+  };
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
@@ -105,15 +122,19 @@ export default function LeadDetailModal({ lead, onClose, onApprove, onReject, lo
                 <FileText className="h-4 w-4 text-slate-500" />
                 <span className="font-medium text-slate-700">Permiso Sanitario</span>
               </div>
-              <a
-                href={lead.health_permit_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:underline"
+              <button
+                type="button"
+                onClick={handleViewPermit}
+                disabled={permitLoading}
+                className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:underline disabled:opacity-60"
               >
-                <ExternalLink className="h-3 w-3" />
+                {permitLoading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <ExternalLink className="h-3 w-3" />
+                )}
                 Ver documento
-              </a>
+              </button>
             </div>
           )}
         </div>

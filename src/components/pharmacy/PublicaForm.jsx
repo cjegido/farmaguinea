@@ -55,8 +55,8 @@ export default function PublicaForm({ onSuccess }) {
       let healthPermitUrl = '';
       if (file) {
         if (navigator.onLine) {
-          const uploadResult = await base44.integrations.Core.UploadFile({ file });
-          healthPermitUrl = uploadResult.file_url;
+          const uploadResult = await base44.integrations.Core.UploadPrivateFile({ file });
+          healthPermitUrl = uploadResult.file_uri;
         } else {
           toast.warning('Sin conexión: el permiso se enviará al reconectar (sube el archivo de nuevo más tarde).');
         }
