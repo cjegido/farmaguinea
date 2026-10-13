@@ -98,9 +98,16 @@ export default function Medicamentos() {
 
   return (
     <div className="app-gradient-bg min-h-screen">
-      <div className="max-w-lg mx-auto px-4 py-6">
+      <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-4xl lg:px-8 lg:py-10">
       <BrandHeader subtitle="Busca tus medicamentos" />
       <OfflineBanner />
+
+      <p className="eyebrow">Catalogo</p>
+      <h1 className="font-display mt-3 mb-6 text-2xl font-medium tracking-[-0.02em] lg:text-3xl">
+        Busca y compara medicamentos
+      </h1>
+
+      <div className="panel p-5 lg:p-6">
       <MedicineSearch
         medicines={medicines}
         stats={stats}
@@ -114,6 +121,7 @@ export default function Medicamentos() {
         totalPharmacies={pharmacies.length}
         onRemove={removeMed}
       />
+      </div>
       <SavedListsPanel
         savedLists={savedLists}
         canSave={selectedMeds.length > 0}

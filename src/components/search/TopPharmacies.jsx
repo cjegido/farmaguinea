@@ -85,17 +85,26 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
   if (!selectedMeds || selectedMeds.length === 0) return null;
 
   return (
-    <div className="mt-6">
-      <div className="flex items-center justify-between mb-3 gap-2">
-        <h2 className="font-semibold text-foreground">Top 3 farmacias</h2>
-        <div className="flex items-center gap-1.5">
-          <ArrowUpDown className="h-3 w-3 text-muted-foreground" />
-          <div className="flex bg-card/60 border border-border rounded-full p-0.5">
+    <section className="mt-12 border-t border-border pt-8 lg:mt-20 lg:pt-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div>
+          <p className="eyebrow">Resultados</p>
+          <h2 className="font-display mt-2 text-xl font-medium tracking-[-0.01em] text-foreground lg:text-[1.6rem]">
+            Farmacias con disponibilidad
+          </h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
+          <div className="flex items-center rounded-lg border border-border p-0.5">
             {SORT_OPTIONS.map(opt => (
               <button
                 key={opt.value}
                 onClick={() => setSortBy(opt.value)}
-                className={`text-[11px] px-2.5 py-1 rounded-full transition ${sortBy === opt.value ? 'bg-teal-400 text-slate-900 font-semibold' : 'text-muted-foreground'}`}
+                className={`rounded-md px-2.5 py-1 text-[11px] transition-colors ${
+                  sortBy === opt.value
+                    ? 'bg-accent font-semibold text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
                 {opt.label}
               </button>
@@ -103,67 +112,72 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
           </div>
         </div>
       </div>
+
       {top.length === 0 && (
-        <p className="text-center text-muted-foreground py-6 text-sm">
+        <p className="py-10 text-center text-sm text-muted-foreground">
           Ninguna farmacia tiene estos medicamentos ahora mismo.
         </p>
       )}
-      <div className="space-y-3">
-        {top.map(({ p, covered, missing, totalPrice, dist, coverage, latestUpdate }) => (
+
+      <div>
+        {top.map(({ p, covered, missing, totalPrice, dist, coverage, latestUpdate }, index) => (
           <button
             key={p.id}
             onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map(m => m.id).join(',')}`)}
-            className="w-full text-left rounded-2xl p-4 glow-card glow-card-hover"
+            className="group flex w-full items-start gap-4 border-b border-border py-5 text-left transition-colors hover:bg-accent/40 lg:gap-6"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400/20 to-emerald-400/10 border border-teal-400/25 flex items-center justify-center shrink-0">
-                  <span className="text-teal-300 font-bold">{p.name?.[0]?.toUpperCase()}</span>
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <p className="font-semibold text-foreground truncate">{p.name}</p>
-                    {p.verified && <BadgeCheck className="h-4 w-4 text-teal-400 shrink-0" />}
-                  </div>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">
-                    <MapPin className="h-3 w-3 text-teal-400/70" />
-                    {p.city || p.address}
-                    {userLocation && dist !== Infinity && (
-                      <span className="text-teal-400/80"> · {formatDistance(dist)}</span>
-                    )}
-                  </p>
-                </div>
+            <span className="w-6 shrink-0 pt-0.5 font-display text-lg tabular-nums text-muted-foreground lg:w-8 lg:text-xl">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <p className="truncate font-medium text-foreground">{p.name}</p>
+                {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
               </div>
-              <div className="text-right shrink-0">
-                <p className="font-bold text-teal-300">{Number(totalPrice).toLocaleString()} XAF</p>
-                <p className="text-xs text-muted-foreground">{coverage} de {selectedMeds.length} meds.</p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> {p.city || p.address}
+                </span>
+                {userLocation && dist !== Infinity && (
+                  <span className="tabular-nums">{formatDistance(dist)}</span>
+                )}
+                <span className="tabular-nums">{coverage} de {selectedMeds.length} medicamentos</span>
+                {latestUpdate && (
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3" /> Actualizado {timeAgo(latestUpdate)}
+                  </span>
+                )}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                {covered.map(m => (
+                  <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-foreground/75">
+                    <Check className="h-3 w-3 text-primary" /> {m.name}
+                  </span>
+                ))}
+                {missing.map(m => (
+                  <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-destructive/90">
+                    <X className="h-3 w-3" /> {m.name}
+                  </span>
+                ))}
               </div>
             </div>
-            {latestUpdate && (
-              <p className="text-[11px] text-muted-foreground/70 flex items-center gap-1 mt-2">
-                <Clock className="h-3 w-3" /> Actualizado {timeAgo(latestUpdate)}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-1.5 mt-3">
-              {covered.map(m => (
-                <span key={m.id} className="inline-flex items-center gap-1 text-[11px] bg-teal-500/10 text-teal-300 rounded-full px-2 py-0.5">
-                  <Check className="h-2.5 w-2.5" /> {m.name}
-                </span>
-              ))}
-              {missing.map(m => (
-                <span key={m.id} className="inline-flex items-center gap-1 text-[11px] bg-red-500/10 text-red-400 rounded-full px-2 py-0.5">
-                  <X className="h-2.5 w-2.5" /> {m.name}
-                </span>
-              ))}
+
+            <div className="shrink-0 text-right">
+              <p className="font-medium tabular-nums text-foreground">{Number(totalPrice).toLocaleString()} XAF</p>
+              <span className="mt-1 block text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
+                Ver farmacia →
+              </span>
             </div>
           </button>
         ))}
       </div>
+
       {locationStatus !== 'active' && top.length > 0 && sortBy === 'distancia' && (
-        <p className="text-center text-[11px] text-muted-foreground mt-3">
+        <p className="mt-5 text-[11px] leading-relaxed text-muted-foreground">
           Cercanía no activa — ordenando por cobertura y precio. Activa la ubicación para ordenar por distancia.
         </p>
       )}
-    </div>
+    </section>
   );
 }

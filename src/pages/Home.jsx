@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
 import { store } from '@/lib/dataStore';
 import BrandHeader from '@/components/BrandHeader';
 import HeroSection from '@/components/home/HeroSection';
@@ -69,26 +68,27 @@ export default function Home() {
 
   return (
     <div className="app-gradient-bg min-h-screen">
-      <div className="mx-auto max-w-lg lg:max-w-6xl px-4 lg:px-8 py-6 lg:py-10">
+      <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-6xl lg:px-8 lg:py-10">
         <BrandHeader subtitle="Encuentra tus medicamentos" />
         <OfflineBanner />
 
         <HeroSection>
-          <div className="glow-card rounded-3xl p-5 lg:p-7">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-9 h-9 rounded-xl bg-teal-400/10 border border-teal-400/20 flex items-center justify-center">
-                <Search className="h-4 w-4 text-teal-300" />
-              </div>
-              <h2 className="font-semibold text-foreground">¿Qué medicamento buscas?</h2>
+          <div className="panel p-5 lg:p-7">
+            <p className="eyebrow">Buscar disponibilidad</p>
+            <h2 className="font-display mt-2 text-lg font-medium tracking-[-0.01em] text-foreground">
+              ¿Qué medicamento buscas?
+            </h2>
+
+            <div className="mt-4">
+              <MedicineSearch
+                medicines={medicines}
+                stats={stats}
+                totalPharmacies={pharmacies.length}
+                selectedIds={selectedMeds.map(m => m.id)}
+                onAdd={addMed}
+              />
             </div>
 
-            <MedicineSearch
-              medicines={medicines}
-              stats={stats}
-              totalPharmacies={pharmacies.length}
-              selectedIds={selectedMeds.map(m => m.id)}
-              onAdd={addMed}
-            />
             <MedicineChips
               selectedMeds={selectedMeds}
               stats={stats}
@@ -98,7 +98,7 @@ export default function Home() {
             />
 
             {selectedMeds.length === 0 && (
-              <p className="text-xs text-muted-foreground mt-3">
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 Anade uno o varios medicamentos para ver las farmacias donde encontrarlos.
               </p>
             )}
