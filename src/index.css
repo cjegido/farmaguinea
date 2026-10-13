@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,68 +6,76 @@
 
 @layer base {
   :root {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 98%;
-    --card: 222 40% 12%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 42% 11%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 167 76% 64%;
-    --primary-foreground: 222 47% 7%;
-    --secondary: 222 30% 16%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 222 30% 15%;
-    --muted-foreground: 215 25% 65%;
-    --accent: 222 30% 18%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 222 30% 20%;
-    --input: 222 30% 18%;
-    --ring: 167 76% 64%;
-    --chart-1: 167 76% 64%;
-    --chart-2: 173 58% 50%;
-    --chart-3: 43 74% 66%;
-    --chart-4: 27 87% 67%;
-    --chart-5: 0 72% 51%;
-    --radius: 0.75rem;
-    --sidebar-background: 222 40% 10%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 167 76% 64%;
-    --sidebar-primary-foreground: 222 47% 7%;
-    --sidebar-accent: 222 30% 16%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222 30% 20%;
-    --sidebar-ring: 167 76% 64%;
+    --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+    --font-heading: 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+
+    --background: 216 22% 6%;
+    --foreground: 40 20% 96%;
+    --card: 216 16% 11%;
+    --card-foreground: 40 20% 96%;
+    --popover: 216 18% 10%;
+    --popover-foreground: 40 20% 96%;
+    --primary: 170 68% 52%;
+    --primary-foreground: 216 40% 6%;
+    --secondary: 216 16% 16%;
+    --secondary-foreground: 40 20% 96%;
+    --muted: 216 16% 15%;
+    --muted-foreground: 214 14% 64%;
+    --accent: 216 16% 17%;
+    --accent-foreground: 40 20% 96%;
+    --destructive: 0 70% 52%;
+    --destructive-foreground: 40 20% 96%;
+    --border: 216 14% 21%;
+    --input: 216 14% 18%;
+    --ring: 170 68% 52%;
+    --chart-1: 170 68% 52%;
+    --chart-2: 190 45% 55%;
+    --chart-3: 43 70% 62%;
+    --chart-4: 27 80% 62%;
+    --chart-5: 0 70% 52%;
+    --radius: 0.6rem;
+    --sidebar-background: 216 20% 9%;
+    --sidebar-foreground: 40 20% 96%;
+    --sidebar-primary: 170 68% 52%;
+    --sidebar-primary-foreground: 216 40% 6%;
+    --sidebar-accent: 216 16% 16%;
+    --sidebar-accent-foreground: 40 20% 96%;
+    --sidebar-border: 216 14% 21%;
+    --sidebar-ring: 170 68% 52%;
   }
   .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 98%;
-    --card: 222 40% 12%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 42% 11%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 167 76% 64%;
-    --primary-foreground: 222 47% 7%;
-    --secondary: 222 30% 16%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 222 30% 15%;
-    --muted-foreground: 215 25% 65%;
-    --accent: 222 30% 18%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 222 30% 20%;
-    --input: 222 30% 18%;
-    --ring: 167 76% 64%;
-    --sidebar-background: 222 40% 10%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 167 76% 64%;
-    --sidebar-primary-foreground: 222 47% 7%;
-    --sidebar-accent: 222 30% 16%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222 30% 20%;
-    --sidebar-ring: 167 76% 64%;
+    --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+    --font-heading: 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+
+    --background: 216 22% 6%;
+    --foreground: 40 20% 96%;
+    --card: 216 16% 11%;
+    --card-foreground: 40 20% 96%;
+    --popover: 216 18% 10%;
+    --popover-foreground: 40 20% 96%;
+    --primary: 170 68% 52%;
+    --primary-foreground: 216 40% 6%;
+    --secondary: 216 16% 16%;
+    --secondary-foreground: 40 20% 96%;
+    --muted: 216 16% 15%;
+    --muted-foreground: 214 14% 64%;
+    --accent: 216 16% 17%;
+    --accent-foreground: 40 20% 96%;
+    --destructive: 0 70% 52%;
+    --destructive-foreground: 40 20% 96%;
+    --border: 216 14% 21%;
+    --input: 216 14% 18%;
+    --ring: 170 68% 52%;
+    --sidebar-background: 216 20% 9%;
+    --sidebar-foreground: 40 20% 96%;
+    --sidebar-primary: 170 68% 52%;
+    --sidebar-primary-foreground: 216 40% 6%;
+    --sidebar-accent: 216 16% 16%;
+    --sidebar-accent-foreground: 40 20% 96%;
+    --sidebar-border: 216 14% 21%;
+    --sidebar-ring: 170 68% 52%;
   }
 }
 
@@ -77,19 +85,37 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
     font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
   h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
 }
 
 @layer components {
-  .app-gradient-bg {
-    background:
-      radial-gradient(120% 70% at 50% -10%, rgba(45, 212, 191, 0.10), transparent 60%),
-      linear-gradient(180deg, #0b0e14 0%, #161c24 100%);
+  /* Etiqueta pequeña de seccion */
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: hsl(var(--muted-foreground));
   }
+
+  .app-gradient-bg {
+    background: linear-gradient(180deg, #0e1319 0%, #0b0f14 55%, #0a0d11 100%);
+  }
+
+  /* Superficie plana de la zona publica: borde de linea fina, sin brillos */
+  .panel {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: calc(var(--radius) + 2px);
+  }
+
   .glow-card {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
     border: 1px solid rgba(45, 212, 191, 0.18);

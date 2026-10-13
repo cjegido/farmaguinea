@@ -7,16 +7,15 @@ const LABELS = {
 export default function TrustStats({ pharmacies = 0, medicines = 0, cities = 0 }) {
   const values = { pharmacies, medicines, cities };
   return (
-    <div className="grid grid-cols-3 gap-2.5 lg:gap-4 mt-5">
-      {Object.keys(LABELS).map((key) => (
-        <div
-          key={key}
-          className="rounded-2xl border border-border bg-card/50 px-3 py-3.5 text-center"
-        >
-          <p className="text-xl lg:text-3xl font-black text-gradient-teal leading-none">
+    <div className="mt-8 grid grid-cols-3 border-t border-border pt-5">
+      {Object.keys(LABELS).map((key, index) => (
+        <div key={key} className={index > 0 ? 'border-l border-border pl-4 lg:pl-5' : ''}>
+          <p className="font-display text-2xl font-medium tabular-nums tracking-[-0.01em] text-foreground lg:text-3xl">
             {Number(values[key] || 0).toLocaleString()}
           </p>
-          <p className="text-[10px] lg:text-xs text-muted-foreground mt-1.5">{LABELS[key]}</p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground lg:text-[11px]">
+            {LABELS[key]}
+          </p>
         </div>
       ))}
     </div>

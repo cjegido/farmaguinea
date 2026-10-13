@@ -14,8 +14,8 @@ export default function BottomNav() {
   const isActive = (path) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-xl border-t border-teal-400/15">
-      <div className="max-w-lg mx-auto flex items-center justify-around h-16 px-2">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-lg items-stretch px-4">
         {items.map((item) => {
           const active = isActive(item.path);
           const Icon = item.icon;
@@ -24,14 +24,15 @@ export default function BottomNav() {
               key={item.path}
               onClick={() => navigate(item.path)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 w-full h-full py-1 rounded-xl transition-colors',
-                active ? 'text-slate-900' : 'text-muted-foreground hover:text-foreground'
+                'relative flex w-full flex-col items-center justify-center gap-1 h-16 transition-colors',
+                active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <div className={cn('flex items-center justify-center w-12 h-8 rounded-lg transition-all', active ? 'bg-teal-400 glow-pill' : 'bg-transparent')}>
-                <Icon className={cn('h-5 w-5', active && 'scale-110 transition-transform')} />
-              </div>
-              <span className={cn('text-[10px] font-medium', active && 'font-semibold')}>{item.label}</span>
+              {active && <span className="absolute top-0 h-[2px] w-10 rounded-full bg-primary" />}
+              <Icon className="h-[18px] w-[18px]" />
+              <span className={cn('text-[10px] tracking-wide', active ? 'font-semibold' : 'font-medium')}>
+                {item.label}
+              </span>
             </button>
           );
         })}

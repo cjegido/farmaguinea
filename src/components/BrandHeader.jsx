@@ -3,14 +3,14 @@ import ProfileMenu from '@/components/ProfileMenu';
 
 export default function BrandHeader({ subtitle = 'Tu farmacia a un clic' }) {
   return (
-    <header className="flex items-center justify-between mb-6">
-      <div className="flex items-center gap-2.5">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-300 to-emerald-400 flex items-center justify-center glow-logo">
-          <Pill className="h-6 w-6 text-slate-900" />
+    <header className="flex items-center justify-between gap-4 pb-5 border-b border-border mb-8 lg:mb-14">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-md border border-primary/40 bg-primary/10 flex items-center justify-center">
+          <Pill className="h-4 w-4 text-primary" />
         </div>
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-gradient-teal">FarmaGuinea</h1>
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
+        <div className="leading-tight">
+          <p className="font-display text-lg font-semibold tracking-[-0.01em] text-foreground">FarmaGuinea</p>
+          <p className="text-[11px] text-muted-foreground">{subtitle}</p>
         </div>
       </div>
       <ProfileMenu />
