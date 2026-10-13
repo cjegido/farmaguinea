@@ -14,6 +14,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
     name: pharmacy?.name || '',
     address: pharmacy?.address || '',
     city: pharmacy?.city || '',
+    street: pharmacy?.street || '',
     phone: pharmacy?.phone || '',
     email: pharmacy?.email || '',
     opening_hours: pharmacy?.opening_hours || '',
@@ -35,6 +36,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
         name: form.name,
         address: form.address,
         city: form.city,
+        street: form.street,
         phone: form.phone,
         email: form.email || undefined,
         opening_hours: form.opening_hours,
@@ -62,6 +64,10 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
       <div>
         <Label>Direccion *</Label>
         <Input name="address" value={form.address} onChange={handle} className="mt-1" required />
+      </div>
+      <div>
+        <Label>Calle / Barrio</Label>
+        <Input name="street" value={form.street} onChange={handle} placeholder="Ej: Calle Mayor, Barrio El Carmen" className="mt-1" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>

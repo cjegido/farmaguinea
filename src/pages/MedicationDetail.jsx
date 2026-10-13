@@ -133,7 +133,7 @@ export default function MedicationDetail() {
                 ? `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`
                 : null;
               return (
-                <Link key={s.id} to={`/pharmacy/${p.id}`} className="block rounded-2xl p-4 glow-card glow-card-hover">
+                <Link key={s.id} to={`/pharmacy/${p.id}?med=${medicine.id}`} className="block rounded-2xl p-4 glow-card glow-card-hover">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400/20 to-emerald-400/10 border border-teal-400/25 flex items-center justify-center shrink-0">

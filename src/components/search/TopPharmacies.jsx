@@ -112,7 +112,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
         {top.map(({ p, covered, missing, totalPrice, dist, coverage, latestUpdate }) => (
           <button
             key={p.id}
-            onClick={() => navigate(`/pharmacy/${p.id}`)}
+            onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map(m => m.id).join(',')}`)}
             className="w-full text-left rounded-2xl p-4 glow-card glow-card-hover"
           >
             <div className="flex items-center justify-between gap-3">

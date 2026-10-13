@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Direcci\u00f3n completa"
     },
+    "street": {
+      "type": "string",
+      "description": "Calle / barrio de la farmacia"
+    },
     "city": {
       "type": "string",
       "description": "Ciudad donde se encuentra la farmacia"
