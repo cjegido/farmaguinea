@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Search, X, MapPin, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { consolidateMedicines } from '@/lib/medicineDedupe';
 
 export default function MedicineSearch({ medicines, stats = {}, totalPharmacies = 0, selectedIds = [], onAdd }) {
   const [query, setQuery] = useState('');
@@ -8,14 +9,15 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
   const ref = useRef(null);
 
   const q = query.trim().toLowerCase();
-  const results = q
+  const matches = q
     ? (medicines || []).filter(m =>
-        !selectedIds.includes(m.id) &&
-        (m.name?.toLowerCase().includes(q) ||
-         m.generic_name?.toLowerCase().includes(q) ||
-         m.active_ingredient?.toLowerCase().includes(q))
-      ).slice(0, 8)
+        m.name?.toLowerCase().includes(q) ||
+        m.generic_name?.toLowerCase().includes(q) ||
+        m.active_ingredient?.toLowerCase().includes(q)
+      )
     : [];
+
+  const results = consolidateMedicines(matches, stats, selectedIds).slice(0, 8);
 
   useEffect(() => {
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -44,12 +46,11 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
       </div>
       {open && results.length > 0 && (
         <div className="absolute z-30 mt-2 w-full bg-popover border border-border rounded-2xl shadow-xl shadow-black/40 max-h-80 overflow-y-auto">
-          {results.map(m => {
-            const st = stats[m.id];
+          {results.map(({ key, medicine: m, stats: st }) => {
             const hasStock = st && st.count > 0;
             return (
               <button
-                key={m.id}
+                key={key}
                 type="button"
                 onClick={() => handleAdd(m)}
                 className="w-full text-left px-4 py-3 hover:bg-accent border-b border-border last:border-0 flex items-start gap-2"
