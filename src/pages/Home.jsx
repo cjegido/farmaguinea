@@ -1,9 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
-import { store } from '@/lib/dataStore';
 import { Search } from 'lucide-react';
+import { store } from '@/lib/dataStore';
 import BrandHeader from '@/components/BrandHeader';
+import HeroSection from '@/components/home/HeroSection';
+import TrustStats from '@/components/home/TrustStats';
+import HowItWorks from '@/components/home/HowItWorks';
+import PharmacyCTA from '@/components/home/PharmacyCTA';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
 import TopPharmacies from '@/components/search/TopPharmacies';
@@ -55,55 +58,71 @@ export default function Home() {
     return map;
   }, [stockItems]);
 
+  const cityCount = useMemo(
+    () => new Set((pharmacies || []).map(p => p.city).filter(Boolean)).size,
+    [pharmacies]
+  );
+
   const addMed = (m) => setSelectedMeds(prev => prev.find(x => x.id === m.id) ? prev : [...prev, m]);
   const removeMed = (id) => setSelectedMeds(prev => prev.filter(x => x.id !== id));
   const openMed = (id) => navigate(`/medicamento/${id}`);
 
   return (
     <div className="app-gradient-bg min-h-screen">
-      <div className="max-w-lg mx-auto px-4 py-6">
+      <div className="mx-auto max-w-lg lg:max-w-6xl px-4 lg:px-8 py-6 lg:py-10">
         <BrandHeader subtitle="Encuentra tus medicamentos" />
         <OfflineBanner />
 
-        <section className="glow-card rounded-3xl p-5 mb-5">
-          <div className="flex items-center gap-2 mb-3">
-            <Search className="h-5 w-5 text-teal-400" />
-            <h2 className="font-semibold text-foreground">¿Qué medicamento buscas?</h2>
+        <HeroSection>
+          <div className="glow-card rounded-3xl p-5 lg:p-7">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-9 h-9 rounded-xl bg-teal-400/10 border border-teal-400/20 flex items-center justify-center">
+                <Search className="h-4 w-4 text-teal-300" />
+              </div>
+              <h2 className="font-semibold text-foreground">¿Qué medicamento buscas?</h2>
+            </div>
+
+            <MedicineSearch
+              medicines={medicines}
+              stats={stats}
+              totalPharmacies={pharmacies.length}
+              selectedIds={selectedMeds.map(m => m.id)}
+              onAdd={addMed}
+            />
+            <MedicineChips
+              selectedMeds={selectedMeds}
+              stats={stats}
+              totalPharmacies={pharmacies.length}
+              onRemove={removeMed}
+              onOpen={openMed}
+            />
+
+            {selectedMeds.length === 0 && (
+              <p className="text-xs text-muted-foreground mt-3">
+                Anade uno o varios medicamentos para ver las farmacias donde encontrarlos.
+              </p>
+            )}
           </div>
-          <MedicineSearch
-            medicines={medicines}
-            stats={stats}
-            totalPharmacies={pharmacies.length}
-            selectedIds={selectedMeds.map(m => m.id)}
-            onAdd={addMed}
+
+          <TrustStats
+            pharmacies={pharmacies.length}
+            medicines={medicines.length}
+            cities={cityCount}
           />
-          <MedicineChips
+        </HeroSection>
+
+        {selectedMeds.length > 0 && (
+          <TopPharmacies
             selectedMeds={selectedMeds}
-            stats={stats}
-            totalPharmacies={pharmacies.length}
-            onRemove={removeMed}
-            onOpen={openMed}
+            stockItems={stockItems}
+            pharmacies={pharmacies}
+            userLocation={userLocation}
+            locationStatus={locationStatus}
           />
-        </section>
-
-        <TopPharmacies
-          selectedMeds={selectedMeds}
-          stockItems={stockItems}
-          pharmacies={pharmacies}
-          userLocation={userLocation}
-          locationStatus={locationStatus}
-        />
-
-        {selectedMeds.length === 0 && (
-          <div className="text-center py-10">
-            <p className="text-muted-foreground text-sm">
-              Busca uno o varios medicamentos para ver las farmacias donde encontrarlos.
-            </p>
-            <p className="text-muted-foreground/70 text-xs mt-2">
-              Toca un medicamento añadido para ver todas las farmacias que lo tienen.
-            </p>
-          </div>
         )}
+
+        <HowItWorks />
+        <PharmacyCTA />
       </div>
     </div>
   );
