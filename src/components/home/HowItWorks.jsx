@@ -8,7 +8,7 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section className="border-t border-border py-14 lg:py-20">
+    <section className="py-14 lg:py-20">
       <div className="max-w-2xl">
         <p className="eyebrow">Cómo funciona</p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground lg:text-3xl">

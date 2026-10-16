@@ -39,6 +39,9 @@ export function parseGS1(text) {
   const result = { isGS1: false, gtin: null, lot: null, expiry: null, productionDate: null, serial: null, raw: text };
   if (!text || typeof text !== 'string') return result;
 
+  // GS1 Digital Link (QR de envases nuevos): https://dominio/01/<GTIN>/10/<lote>?17=<caducidad>
+  if (/^https?:\/\//i.test(text.trim())) return parseDigitalLink(text.trim(), result);
+
   // Normalize: replace common FNC1 representations with GS char
   let remaining = text.replace(/\]d2/gi, '').replace(/^\x1d/, '');
   remaining = remaining.replace(/\u001d/g, GS_CHAR);
@@ -147,4 +150,17 @@ export function gs1DateToISO(yyMMdd) {
 export function normalizeGTIN(gtin) {
   if (!gtin) return null;
   return gtin.replace(/^0+/, '');
+}
+// Los identificadores pueden ir como segmentos de ruta (/01/xxx/10/yyy) o como parametros (?17=yymmdd).
+function parseDigitalLink(text, result) {
+  let url;
+  try { url = new URL(text); } catch { return result; }
+  const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  const start = segments.findIndex(seg => seg === '01' || seg === '02');
+  if (start < 0) return result;
+  result.isGS1 = true;
+  for (let i = start; i + 1 < segments.length; i += 2) assignAI(result, segments[i], segments[i + 1]);
+  url.searchParams.forEach((value, key) => assignAI(result, key, value));
+  if (result.gtin) result.gtin = result.gtin.padStart(14, '0');
+  return result;
 }

@@ -62,7 +62,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
         <Input name="name" value={form.name} onChange={handle} className="mt-1" required />
       </div>
       <div>
-        <Label>Direccion *</Label>
+        <Label>Dirección *</Label>
         <Input name="address" value={form.address} onChange={handle} className="mt-1" required />
       </div>
       <div>
@@ -75,7 +75,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
           <Input name="city" value={form.city} onChange={handle} className="mt-1" />
         </div>
         <div>
-          <Label>Telefono</Label>
+          <Label>Teléfono</Label>
           <Input name="phone" value={form.phone} onChange={handle} className="mt-1" />
         </div>
       </div>
@@ -89,13 +89,13 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
       </div>
       <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5">
         <div>
-          <Label className="cursor-pointer">Guardia 24h</Label>
+          <Label className="cursor-pointer">Guardia 24 h</Label>
           <p className="text-xs text-muted-foreground">Farmacia de guardia abierta 24 horas</p>
         </div>
         <Switch checked={form.is_24h} onCheckedChange={handleSwitch} />
       </div>
       <div>
-        <Label>Descripcion</Label>
+        <Label>Descripción</Label>
         <Textarea name="description" value={form.description} onChange={handle} placeholder="Informacion sobre la farmacia" className="mt-1" rows={3} />
       </div>
       <div className="grid grid-cols-2 gap-3">

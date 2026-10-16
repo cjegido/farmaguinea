@@ -11,6 +11,7 @@ import MedicineProposalCard, { ConfidenceBadge } from '@/components/pharmacy/Med
 import { useToast } from '@/components/ui/use-toast';
 import * as offlineDb from '@/lib/offlineDb';
 import { parseGS1, gs1DateToISO, normalizeGTIN } from '@/lib/gs1Parser';
+import { sanitizeMedicine } from '@/lib/medicineSanitize';
 
 const emptyMed = () => ({
   name: '', generic_name: '', active_ingredient: '', concentration: '',
@@ -221,7 +222,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
   };
 
   const createMedicine = async () => {
-    const payload = { ...med, barcode: barcode || med.barcode || '' };
+    const payload = sanitizeMedicine({ ...med, barcode: barcode || med.barcode || '' });
     try {
       if (navigator.onLine) {
         // Backend crea el medicamento + aprende (sinónimo, source hit)
@@ -281,9 +282,16 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
       };
       const prevQty = editing?.id ? (editing.quantity ?? 0) : 0;
       const newQty = Number(lot.quantity);
+      // Mismo medicamento y mismo lote ya en inventario: se suman unidades en lugar de duplicar el lote
+      const sameLot = !editing?.id && lot.codigo_lote
+        ? (await store.StockItem.filter({ pharmacy_id: pharmacyId, medicine_id: medicineId, codigo_lote: lot.codigo_lote }).catch(() => []))[0]
+        : null;
       if (editing?.id) {
         await store.StockItem.update(editing.id, payload);
-        toast({ title: 'Producto actualizado' });
+        toast({ title: 'Lote actualizado' });
+      } else if (sameLot) {
+        await store.StockItem.update(sameLot.id, { ...payload, quantity: Number(sameLot.quantity || 0) + newQty });
+        toast({ title: 'Unidades añadidas al lote existente', description: `Lote ${lot.codigo_lote}: ${Number(sameLot.quantity || 0) + newQty} uds` });
       } else {
         await store.StockItem.create(payload);
         toast({ title: 'Producto añadido' });
@@ -326,7 +334,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
         <div className="surface rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-            <span className="text-xs font-semibold text-primary uppercase tracking-wide">Medicamento confirmado</span>
+            <span className="text-sm font-semibold text-foreground">Medicamento confirmado</span>
           </div>
           <p className="font-semibold text-foreground">{med.name || 'Medicamento'}</p>
           <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
@@ -338,7 +346,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
         </div>
 
         <div className="space-y-3 border-t border-border pt-3">
-          <div className="text-xs font-semibold text-primary uppercase tracking-wide">Datos del lote</div>
+          <div className="text-sm font-semibold text-foreground">Datos del lote</div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Precio (XAF) *</Label>

@@ -11,6 +11,7 @@ const FORMATS = [
   Html5QrcodeSupportedFormats.CODE_128,
   Html5QrcodeSupportedFormats.CODE_39,
   Html5QrcodeSupportedFormats.DATA_MATRIX,
+  Html5QrcodeSupportedFormats.QR_CODE,
 ];
 
 export default function BarcodeScanner({ onScan, onClose }) {
@@ -67,7 +68,7 @@ export default function BarcodeScanner({ onScan, onClose }) {
         }
       }
     } catch (err) {
-      setError('No se pudo acceder a la camara. Verifica los permisos.');
+      setError('No se pudo acceder a la cámara. Revisa los permisos del navegador.');
       setScanning(false);
     }
   };
@@ -107,21 +108,21 @@ export default function BarcodeScanner({ onScan, onClose }) {
 
         {!scanning && !error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 text-white gap-4">
-            <Camera className="h-12 w-12 text-emerald-700" />
-            <p className="text-sm text-center px-6">Apunta al codigo de barras del medicamento</p>
+            <Camera className="h-12 w-12 text-emerald-400" />
+            <p className="text-sm text-center px-6">Apunta al código de barras, DataMatrix o QR de la caja</p>
             <Button
               onClick={startScanner}
               className="bg-emerald-600 hover:bg-emerald-700"
             >
               <ScanLine className="h-4 w-4 mr-2" />
-              Activar Camara
+              Activar cámara
             </Button>
           </div>
         )}
 
         {scanning && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="border-2 border-emerald-400 rounded-lg shadow-[0_0_20px_rgba(45,212,191,0.5)] w-[80%] h-[30%] relative">
+            <div className="border-2 border-emerald-400 rounded-lg w-[80%] h-[30%] relative">
               <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-emerald-400 animate-pulse" />
             </div>
           </div>

@@ -51,20 +51,34 @@ async function getOrderedExternalSources(base44) {
     });
 }
 
+// El principio activo es la sustancia activa (DCI), no la composicion del envase.
+// Si llega la lista de ingredientes (pasa con complementos), se pasa a la descripcion.
+function looksLikeComposition(text) {
+  if (!text) return false;
+  const parts = text.split(/[,;]|\s+y\s+/i).map(p => p.trim()).filter(Boolean);
+  return text.length > 80 || parts.length > 3;
+}
+
 // Normaliza cualquier fuente al schema de Medicine. null = desconocido (no inventar).
 function normalizeMedicine(raw, barcode) {
   const val = (v) => (v === undefined || v === null || v === '') ? null : String(v).trim();
+  let activeIngredient = val(raw.active_ingredient);
+  let description = val(raw.description);
+  if (looksLikeComposition(activeIngredient)) {
+    description = [description, `Composición: ${activeIngredient}`].filter(Boolean).join('\n');
+    activeIngredient = null;
+  }
   return {
     name: val(raw.name),
     generic_name: val(raw.generic_name),
-    active_ingredient: val(raw.active_ingredient),
+    active_ingredient: activeIngredient,
     concentration: val(raw.concentration),
     forma_farmaceutica: val(raw.forma_farmaceutica) || 'otros',
     manufacturer: val(raw.manufacturer),
     pais_fabricacion: val(raw.pais_fabricacion),
     registro_sanitario: val(raw.registro_sanitario),
     codigo_nacional: val(raw.codigo_nacional),
-    description: val(raw.description),
+    description,
     requires_prescription: !!raw.requires_prescription,
     category: val(raw.category) || 'otros',
     barcode: val(barcode) || val(raw.barcode),
@@ -328,6 +342,7 @@ Busca el codigo exacto en estas bases de conocimiento autoritativas:
 - FDA openFDA: registros de medicamentos de EE.UU.
 - GS1 (https://www.gs1.org/industries/healthcare): estandar de codigos DataMatrix para productos sanitarios
 Si lo identificas con confianza razonable, devuelve los datos estructurados.
+Principio activo: SOLO la sustancia o sustancias activas por su nombre generico (DCI), como maximo 3, sin excipientes ni la lista de ingredientes del envase. Si es un complemento o producto sin principio activo claro, deja el campo vacio.
 NO inventes datos. Usa null o cadena vacia para los campos que no puedas verificar.
 Si no logras identificarlo, pon "found": false.`
       : `Eres un experto en farmacia. Interpreta esta descripcion de medicamento y extrae los datos estructurados: "${textQuery}".
@@ -337,6 +352,7 @@ Consulta estas bases de conocimiento para verificar la informacion:
 - WHO INN: nombres genericos internacionales de principios activos
 - AEMPS CIMA y FDA openFDA para registros sanitarios
 Identifica: nombre comercial, principio activo, concentracion, forma farmaceutica, laboratorio, pais de fabricacion, categoria, si requiere receta.
+Principio activo: SOLO la sustancia o sustancias activas por su nombre generico (DCI), como maximo 3, sin excipientes ni la lista de ingredientes del envase. Si es un complemento o producto sin principio activo claro, deja el campo vacio.
 NO inventas datos. Usa null o cadena vacia para lo que no aparezca en la descripcion.
 Si la descripcion no tiene sentido como medicamento, pon "found": false.`;
 

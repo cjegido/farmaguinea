@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, BadgeCheck, Check, X, Clock, ArrowUpDown } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
+import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';
 
 const SORT_OPTIONS = [
   { value: 'distancia', label: 'Distancia' },
   { value: 'precio', label: 'Precio' },
-  { value: 'volumen', label: 'Volumen' },
 ];
 
 function timeAgo(iso) {
@@ -32,7 +32,8 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
     (pharmacies || []).forEach(p => { pharmacyMap[p.id] = p; });
 
     const byPharmacy = {};
-    (stockItems || []).forEach(s => {
+    // Solo lotes disponibles (con unidades y sin caducar), ya sumados por farmacia
+    availabilityByPharmacy(stockItems).forEach(s => {
       if (!medIds.has(s.medicine_id)) return;
       const cur = byPharmacy[s.pharmacy_id]?.[s.medicine_id];
       const better = !cur || (s.quantity > 0 && (cur.quantity <= 0 || s.price < cur.price)) || (cur.quantity <= 0 && s.quantity > 0);
@@ -73,7 +74,6 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
     ranked.sort((a, b) => {
       if (b.coverage !== a.coverage) return b.coverage - a.coverage;
       if (sortBy === 'precio') return a.totalPrice - b.totalPrice;
-      if (sortBy === 'volumen') return b.totalVolume - a.totalVolume;
       // distancia (default)
       if (hasDist && a.dist !== b.dist) return a.dist - b.dist;
       return a.totalPrice - b.totalPrice;
@@ -85,7 +85,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
   if (!selectedMeds || selectedMeds.length === 0) return null;
 
   return (
-    <section className="mb-6 rounded-xl border border-border bg-card p-5 shadow-sm lg:p-8">
+    <section className="mt-10 rounded-xl border border-border bg-card p-5 shadow-sm lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
           <p className="eyebrow">Resultados</p>
@@ -164,7 +164,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
             </div>
 
             <div className="shrink-0 text-right">
-              <p className="font-semibold tabular-nums text-foreground">{Number(totalPrice).toLocaleString()} XAF</p>
+              <p className="font-semibold tabular-nums text-foreground">{formatXAF(totalPrice)}</p>
               <span className="mt-1 block text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
                 Ver farmacia →
               </span>

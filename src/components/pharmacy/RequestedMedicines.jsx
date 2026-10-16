@@ -1,72 +1,60 @@
-import { Package, Clock } from 'lucide-react';
+import { Clock, X, CheckCircle2, XCircle, FileText } from 'lucide-react';
+import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
+import { medicineSubtitle } from '@/lib/medicineSanitize';
 
-function timeAgo(iso) {
-  if (!iso) return '—';
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return 'ahora';
-  if (mins < 60) return `hace ${mins} min`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `hace ${hrs} h`;
-  return `hace ${Math.floor(hrs / 24)} d`;
-}
-
-// Solo se muestra el medicamento que el visitante ha solicitado; nunca el inventario completo.
-export default function RequestedMedicines({ requestedIds = [], stocks = [], medicines = {} }) {
+// Solo se muestra lo que el visitante ha preguntado; nunca el inventario completo.
+// Los lotes caducados o sin unidades no cuentan como disponibles.
+export default function RequestedMedicines({ requestedIds = [], stocks = [], medicines = {}, onRemove }) {
   if (requestedIds.length === 0) return null;
 
-  const ordered = [...stocks].sort(
-    (a, b) => requestedIds.indexOf(a.medicine_id) - requestedIds.indexOf(b.medicine_id)
-  );
+  const available = {};
+  availabilityByPharmacy(stocks).forEach(a => { available[a.medicine_id] = a; });
 
   return (
-    <section>
-      <p className="eyebrow">Disponibilidad</p>
-      <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground">
-        {requestedIds.length > 1 ? 'Medicamentos solicitados' : 'Medicamento solicitado'}
-      </h2>
-
-      {ordered.length === 0 ? (
-        <p className="mt-5 border-t border-border pt-5 text-sm text-muted-foreground">
-          Esta farmacia no tiene registrado el medicamento que has solicitado.
-        </p>
-      ) : (
-        <div className="mt-5 border-t border-border">
-          {ordered.map(s => {
-            const m = medicines[s.medicine_id];
-            const available = s.quantity > 0;
-            const detail = [m?.active_ingredient, m?.concentration].filter(Boolean).join(' · ');
-            return (
-              <div key={s.id} className="flex items-start justify-between gap-6 border-b border-border py-4">
-                <div className="min-w-0">
-                  <p className="font-medium text-foreground">{m?.name || 'Medicamento'}</p>
-                  {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {m?.requires_prescription && (
-                      <span className="rounded border border-amber-200 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 bg-amber-50">
-                        Receta
-                      </span>
-                    )}
-                    {s.ubicacion_interna && (
-                      <span className="text-[11px] text-muted-foreground">Ubicación: {s.ubicacion_interna}</span>
-                    )}
-                    {s.last_updated_by_pharmacy && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                        <Clock className="h-3 w-3" /> Actualizado {timeAgo(s.last_updated_by_pharmacy)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="font-medium tabular-nums text-foreground">{Number(s.price).toLocaleString()} XAF</p>
-                  <p className={`mt-1 inline-flex items-center gap-1 text-xs ${available ? 'text-primary' : 'text-destructive'}`}>
-                    <Package className="h-3 w-3" /> {available ? `${s.quantity} en stock` : 'Agotado'}
-                  </p>
-                </div>
+    <ul className="mt-5 divide-y divide-border rounded-lg border border-border">
+      {requestedIds.map(mid => {
+        const m = medicines[mid];
+        const a = available[mid];
+        const detail = medicineSubtitle(m);
+        return (
+          <li key={mid} className="flex items-start gap-3 p-4">
+            {a
+              ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />}
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-foreground">{m?.name || 'Medicamento'}</p>
+              {detail && <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                {a
+                  ? <span className="font-medium text-emerald-700">Disponible</span>
+                  : <span className="font-medium text-red-600">No disponible ahora mismo</span>}
+                {m?.requires_prescription && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">
+                    <FileText className="h-3 w-3" /> Requiere receta
+                  </span>
+                )}
+                {a?.last_updated_by_pharmacy && (
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
+                    <Clock className="h-3 w-3" /> Actualizado {timeAgo(a.last_updated_by_pharmacy)}
+                  </span>
+                )}
               </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+            </div>
+            <div className="flex shrink-0 items-start gap-2">
+              {a && <p className="text-base font-semibold tabular-nums text-foreground">{formatXAF(a.price)}</p>}
+              {onRemove && (
+                <button
+                  onClick={() => onRemove(mid)}
+                  aria-label="Quitar"
+                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

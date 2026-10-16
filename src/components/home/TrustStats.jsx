@@ -11,7 +11,7 @@ export default function TrustStats({ pharmacies = 0, medicines = 0, cities = 0 }
       {Object.keys(LABELS).map((key) => (
         <div key={key} className="px-4 py-3 text-center">
           <dd className="text-xl font-semibold tabular-nums text-foreground">
-            {Number(values[key] || 0).toLocaleString('es-ES')}
+            {Number(values[key] || 0).toLocaleString('es-ES', { useGrouping: 'always' })}
           </dd>
           <dt className="mt-0.5 text-xs text-muted-foreground">{LABELS[key]}</dt>
         </div>

@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Store, Package, AlertTriangle, History, ScanLine, Info } from 'lucide-react';
+import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDashboard, Settings } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import PharmacyQR from '@/components/pharmacy/PharmacyQR';
+import { alertCounts } from '@/lib/stockStatus';
 import StockManager from '@/components/pharmacy/StockManager';
 import PharmacyProfileForm from '@/components/pharmacy/PharmacyProfileForm';
 import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
@@ -22,6 +26,18 @@ export default function PharmacyDashboard() {
   const [items, setItems] = useState([]);
   const [medicines, setMedicines] = useState({});
   const [loading, setLoading] = useState(true);
+  // ?tab=alertas permite enlazar directamente a una pestaña (p. ej. desde un aviso)
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get('tab') || 'resumen');
+  const [stockFilter, setStockFilter] = useState('all');
+  const alerts = useMemo(() => alertCounts(items), [items]);
+
+  // Desde un KPI: los avisos van a su pestaña y el resto al inventario filtrado
+  const openFromKpi = (key) => {
+    if (['low', 'expiring', 'out', 'expired'].includes(key)) { setTab('alertas'); return; }
+    setStockFilter(key === 'ok' ? 'ok' : 'all');
+    setTab('stock');
+  };
 
   const loadDashboard = () => {
     if (!pharmacyId) {
@@ -81,68 +97,84 @@ export default function PharmacyDashboard() {
   }
 
   return (
-    <div className="min-h-[60vh]">
-      <div className="max-w-3xl mx-auto px-4 py-8 lg:px-8">
-        {isDemo && (
-          <div className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-lg p-3 mb-5">
-            <Info className="h-4 w-4 text-sky-700 shrink-0 mt-0.5" />
-            <p className="text-sm text-sky-900">
-              Estás viendo una <span className="font-semibold">demo</span> del panel de farmacéutico. Inicia sesión para guardar cambios reales en tu inventario.
-            </p>
-          </div>
+    <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
+      {isDemo && (
+        <div className="mb-5 flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+          <p className="text-sm text-sky-900">
+            Estás viendo una <span className="font-semibold">demo</span> del panel de farmacéutico. Inicia sesión para guardar cambios reales en tu inventario.
+          </p>
+        </div>
+      )}
+
+      <header className="mb-6 flex flex-wrap items-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <Store className="h-6 w-6" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{pharmacy?.name || 'Mi Farmacia'}</h1>
+          <p className="text-sm text-muted-foreground">Panel de la farmacia{isDemo ? ' · Demo' : ''}</p>
+        </div>
+        {alerts.total > 0 && (
+          <button
+            onClick={() => setTab('alertas')}
+            className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100"
+          >
+            <Bell className="h-4 w-4" /> {alerts.total} aviso{alerts.total === 1 ? '' : 's'}
+          </button>
         )}
+        <QuickScanDialog
+          pharmacyId={pharmacyId}
+          medicines={Object.values(medicines)}
+          onSaved={loadDashboard}
+          trigger={<Button><ScanLine className="h-4 w-4" /> Escanear caja</Button>}
+        />
+      </header>
 
-        <header className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Store className="h-5 w-5 text-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-bold text-foreground truncate">{pharmacy?.name || 'Mi Farmacia'}</h1>
-            <p className="text-xs text-muted-foreground">Panel de control{isDemo ? ' · Demo' : ''}</p>
-          </div>
-          <QuickScanDialog
-            pharmacyId={pharmacyId}
-            medicines={Object.values(medicines)}
-            onSaved={loadDashboard}
-            trigger={
-              <button className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm px-4 py-2.5 rounded-md transition shrink-0">
-                <ScanLine className="h-4 w-4" /> Escanear
-              </button>
-            }
-          />
-        </header>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="mb-5 h-auto w-full justify-start gap-1 overflow-x-auto bg-muted p-1 sm:w-auto">
+          <TabsTrigger value="resumen" className="gap-1.5 px-3 py-1.5"><LayoutDashboard className="h-4 w-4" /> Resumen</TabsTrigger>
+          <TabsTrigger value="stock" className="gap-1.5 px-3 py-1.5"><Package className="h-4 w-4" /> Inventario</TabsTrigger>
+          <TabsTrigger value="alertas" className="gap-1.5 px-3 py-1.5">
+            <AlertTriangle className="h-4 w-4" /> Avisos
+            {alerts.total > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-semibold leading-4 text-white">{alerts.total}</span>}
+          </TabsTrigger>
+          <TabsTrigger value="historial" className="gap-1.5 px-3 py-1.5"><History className="h-4 w-4" /> Historial</TabsTrigger>
+          <TabsTrigger value="perfil" className="gap-1.5 px-3 py-1.5"><Settings className="h-4 w-4" /> Perfil y QR</TabsTrigger>
+        </TabsList>
 
-        <Tabs defaultValue="resumen">
-          <TabsList className="grid grid-cols-4 w-full mb-4">
-            <TabsTrigger value="resumen"><Store className="h-4 w-4" /></TabsTrigger>
-            <TabsTrigger value="stock"><Package className="h-4 w-4" /></TabsTrigger>
-            <TabsTrigger value="alertas"><AlertTriangle className="h-4 w-4" /></TabsTrigger>
-            <TabsTrigger value="historial"><History className="h-4 w-4" /></TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="resumen" className="mt-2 space-y-5">
-            <PharmacyKPIs items={items} />
+        <TabsContent value="resumen" className="mt-0 space-y-6">
+          <PharmacyKPIs items={items} onSelect={openFromKpi} />
+          {alerts.total > 0 && (
             <div>
-              <h2 className="font-semibold text-foreground mb-3">Perfil de la farmacia</h2>
-              <PharmacyProfileForm pharmacy={pharmacy} onSaved={setPharmacy} />
+              <h2 className="mb-3 text-base font-semibold text-foreground">Lo que requiere atención</h2>
+              <StockAlerts items={items} medicines={medicines} />
             </div>
-          </TabsContent>
+          )}
+        </TabsContent>
 
-          <TabsContent value="stock" className="mt-2">
-            <StockManager pharmacyId={pharmacyId} items={items} medicines={medicines} onMutated={loadDashboard} />
-          </TabsContent>
+        <TabsContent value="stock" className="mt-0">
+          <StockManager pharmacyId={pharmacyId} items={items} medicines={medicines} onMutated={loadDashboard} initialFilter={stockFilter} />
+        </TabsContent>
 
-          <TabsContent value="alertas" className="mt-2">
-            <h2 className="font-semibold text-foreground mb-3">Alertas de inventario</h2>
-            <StockAlerts items={items} medicines={medicines} />
-          </TabsContent>
+        <TabsContent value="alertas" className="mt-0">
+          <StockAlerts items={items} medicines={medicines} />
+        </TabsContent>
 
-          <TabsContent value="historial" className="mt-2">
-            <h2 className="font-semibold text-foreground mb-3">Historial de movimientos</h2>
-            <StockHistory pharmacyId={pharmacyId} />
-          </TabsContent>
-        </Tabs>
-      </div>
+        <TabsContent value="historial" className="mt-0">
+          <StockHistory pharmacyId={pharmacyId} />
+        </TabsContent>
+
+        <TabsContent value="perfil" className="mt-0 grid gap-6 lg:grid-cols-[1fr_380px]">
+          <div>
+            <h2 className="mb-3 text-base font-semibold text-foreground">Perfil público</h2>
+            <PharmacyProfileForm pharmacy={pharmacy} onSaved={setPharmacy} />
+          </div>
+          <div className="lg:pt-9">
+            <PharmacyQR pharmacy={pharmacy} />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

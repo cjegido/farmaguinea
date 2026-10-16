@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
+import { medicineStats } from '@/lib/stockStatus';
 import HeroSection from '@/components/home/HeroSection';
 import TrustStats from '@/components/home/TrustStats';
 import HowItWorks from '@/components/home/HowItWorks';
@@ -41,20 +42,7 @@ export default function Home() {
     }
   }, []);
 
-  const stats = useMemo(() => {
-    const map = {};
-    (stockItems || []).forEach((s) => {
-      if (!map[s.medicine_id]) map[s.medicine_id] = { count: 0, min: Infinity, max: 0 };
-      const entry = map[s.medicine_id];
-      entry.count += 1;
-      if (s.price < entry.min) entry.min = s.price;
-      if (s.price > entry.max) entry.max = s.price;
-    });
-    Object.keys(map).forEach((k) => {
-      if (!isFinite(map[k].min)) { map[k].min = 0; map[k].max = 0; }
-    });
-    return map;
-  }, [stockItems]);
+  const stats = useMemo(() => medicineStats(stockItems), [stockItems]);
 
   const cityCount = useMemo(
     () => new Set((pharmacies || []).map(p => p.city).filter(Boolean)).size,
@@ -67,11 +55,12 @@ export default function Home() {
 
   return (
     <div className="min-h-[60vh]">
+      <div className="border-b border-border bg-gradient-to-b from-emerald-50/80 via-emerald-50/30 to-background">
       <div className="mx-auto max-w-6xl px-4 pt-4 lg:px-8">
         <OfflineBanner />
 
         <HeroSection>
-          <div className="panel p-5 shadow-md shadow-slate-200/60 lg:p-7">
+          <div className="panel p-5 shadow-lg shadow-emerald-900/5 lg:p-7">
             <h2 className="text-lg font-semibold text-foreground">
               ¿Qué medicamento buscas?
             </h2>
@@ -105,6 +94,10 @@ export default function Home() {
             cities={cityCount}
           />
         </HeroSection>
+      </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 lg:px-8">
 
         {selectedMeds.length > 0 && (
           <TopPharmacies

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
+import { medicineStats } from '@/lib/stockStatus';
 import { useToast } from '@/components/ui/use-toast';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
@@ -45,20 +46,7 @@ export default function Medicamentos() {
       .catch(() => setSavedLists([]));
   }, []);
 
-  const stats = useMemo(() => {
-    const map = {};
-    (stockItems || []).forEach((s) => {
-      if (!map[s.medicine_id]) map[s.medicine_id] = { count: 0, min: Infinity, max: 0 };
-      const entry = map[s.medicine_id];
-      entry.count += 1;
-      if (s.price < entry.min) entry.min = s.price;
-      if (s.price > entry.max) entry.max = s.price;
-    });
-    Object.keys(map).forEach((k) => {
-      if (!isFinite(map[k].min)) { map[k].min = 0; map[k].max = 0; }
-    });
-    return map;
-  }, [stockItems]);
+  const stats = useMemo(() => medicineStats(stockItems), [stockItems]);
 
   const addMed = (m) => setSelectedMeds(prev => prev.find(x => x.id === m.id) ? prev : [...prev, m]);
   const removeMed = (id) => setSelectedMeds(prev => prev.filter(x => x.id !== id));

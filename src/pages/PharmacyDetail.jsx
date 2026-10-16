@@ -1,14 +1,29 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
-import { ArrowLeft, BadgeCheck } from 'lucide-react';
+import {
+  ArrowLeft, BadgeCheck, MapPin, Phone, Clock, Navigation, Share2, MessageCircle, Check, Moon,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import PharmacyMap from '@/components/pharmacy/PharmacyMap';
 import RequestedMedicines from '@/components/pharmacy/RequestedMedicines';
+import PharmacyMedicineLookup from '@/components/pharmacy/PharmacyMedicineLookup';
+import { haversineKm, formatDistance } from '@/lib/geo';
+
+function initials(name = '') {
+  return name.replace(/^farmacia\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'F';
+}
+
+function whatsappNumber(phone = '') {
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return null;
+  return digits.startsWith('240') ? digits : `240${digits}`;
+}
 
 export default function PharmacyDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // Medicamento(s) solicitados por el visitante; sin solicitud no se muestra ningun inventario.
   const requestedKey = searchParams.get('meds') || searchParams.get('med') || '';
   const requestedIds = useMemo(
@@ -18,8 +33,10 @@ export default function PharmacyDetail() {
   const [pharmacy, setPharmacy] = useState(null);
   const [stocks, setStocks] = useState([]);
   const [medicines, setMedicines] = useState({});
+  const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [userLocation, setUserLocation] = useState(null);
+  const [shared, setShared] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -32,10 +49,9 @@ export default function PharmacyDetail() {
     ]).then(async ([p, s]) => {
       setPharmacy(p);
       setStocks(s);
-      const ids = [...new Set(s.map(x => x.medicine_id))];
       const meds = {};
-      await Promise.all(ids.map(mid =>
-        store.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
+      await Promise.all(requestedIds.map(mid =>
+        store.Medicine.get(mid).then(m => { if (m) meds[mid] = m; }).catch(() => {})
       ));
       setMedicines(meds);
       setLoading(false);
@@ -43,6 +59,7 @@ export default function PharmacyDetail() {
   }, [id, requestedIds]);
 
   useEffect(() => {
+    store.Medicine.list().then(setCatalog).catch(() => setCatalog([]));
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
@@ -54,67 +71,170 @@ export default function PharmacyDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh]">
-        <div className="mx-auto max-w-lg px-4 py-12 text-sm text-muted-foreground lg:max-w-5xl lg:px-8">Cargando...</div>
+      <div className="mx-auto max-w-6xl px-4 py-10 lg:px-8">
+        <div className="h-40 animate-pulse rounded-xl bg-muted" />
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {[0, 1, 2].map(i => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />)}
+        </div>
       </div>
     );
   }
   if (!pharmacy) {
     return (
-      <div className="min-h-[60vh]">
-        <div className="mx-auto max-w-lg px-4 py-12 text-sm text-muted-foreground lg:max-w-5xl lg:px-8">Farmacia no encontrada.</div>
+      <div className="mx-auto max-w-6xl px-4 py-16 text-center lg:px-8">
+        <p className="font-semibold text-foreground">Farmacia no encontrada</p>
+        <p className="mt-1 text-sm text-muted-foreground">Puede que el enlace no sea correcto o que la farmacia ya no esté publicada.</p>
+        <Button variant="outline" className="mt-5" onClick={() => navigate('/')}>Ir al inicio</Button>
       </div>
     );
   }
 
-  const rows = [
-    ['Calle / barrio', pharmacy.street],
-    ['Ciudad', pharmacy.city],
-    ['Teléfono', pharmacy.phone],
-    ['Horario', pharmacy.opening_hours],
-  ].filter(([, value]) => Boolean(value));
+  const hasCoords = typeof pharmacy.latitude === 'number' && typeof pharmacy.longitude === 'number';
+  const distance = hasCoords && userLocation
+    ? haversineKm(userLocation.lat, userLocation.lon, pharmacy.latitude, pharmacy.longitude)
+    : null;
+  const routeUrl = hasCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitude},${pharmacy.longitude}`
+    : null;
+  const wa = whatsappNumber(pharmacy.phone);
+  const fullAddress = [pharmacy.address, pharmacy.street, pharmacy.city].filter(Boolean).join(', ');
+
+  const share = async () => {
+    const url = `${window.location.origin}/pharmacy/${pharmacy.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: pharmacy.name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+        setTimeout(() => setShared(false), 1800);
+      }
+    } catch { /* cancelado */ }
+  };
+
+  const addRequested = (medId) => {
+    const ids = [...new Set([...requestedIds, medId])];
+    setSearchParams({ meds: ids.join(',') }, { replace: true });
+  };
+  const removeRequested = (medId) => {
+    const ids = requestedIds.filter(x => x !== medId);
+    setSearchParams(ids.length ? { meds: ids.join(',') } : {}, { replace: true });
+  };
+
+  const facts = [
+    { icon: MapPin, label: 'Dirección', value: fullAddress },
+    { icon: Clock, label: 'Horario', value: pharmacy.is_24h ? 'Abierta 24 horas' : pharmacy.opening_hours },
+    { icon: Phone, label: 'Teléfono', value: pharmacy.phone, href: pharmacy.phone ? `tel:${pharmacy.phone}` : null },
+  ].filter(f => f.value);
 
   return (
-    <div className="min-h-[60vh]">
-      <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-5xl lg:px-8 lg:py-10">
-        <button
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Volver
-        </button>
+    <div>
+      {/* Cabecera de la farmacia */}
+      <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-6 lg:px-8 lg:pb-10">
+          <button
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" /> Volver
+          </button>
 
-        <div className="mt-7 grid gap-10 lg:mt-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-          <div>
-            <p className="eyebrow">{pharmacy.city || 'Ficha de farmacia'}</p>
-            <div className="mt-3 flex items-start gap-2">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
-                {pharmacy.name}
-              </h1>
-              {pharmacy.verified && <BadgeCheck className="mt-1.5 h-5 w-5 shrink-0 text-primary" />}
+          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary text-xl font-bold text-primary-foreground shadow-sm lg:h-20 lg:w-20 lg:text-2xl">
+                {initials(pharmacy.name)}
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-4xl">{pharmacy.name}</h1>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {pharmacy.verified && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                      <BadgeCheck className="h-3.5 w-3.5" /> Verificada
+                    </span>
+                  )}
+                  {pharmacy.is_24h && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-800">
+                      <Moon className="h-3.5 w-3.5" /> De guardia 24 h
+                    </span>
+                  )}
+                  {pharmacy.city && (
+                    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5" /> {pharmacy.city}
+                      {distance != null && <span className="font-medium text-foreground"> · a {formatDistance(distance)}</span>}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">{pharmacy.address}</p>
 
-            {rows.length > 0 && (
-              <dl className="mt-8 border-t border-border">
-                {rows.map(([label, value]) => (
-                  <div key={label} className="flex items-baseline justify-between gap-6 border-b border-border py-3.5">
-                    <dt className="text-sm text-muted-foreground">{label}</dt>
-                    <dd className="text-right text-sm text-foreground">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </div>
-
-          <div>
-            <PharmacyMap pharmacy={pharmacy} userLocation={userLocation} />
+            <div className="flex flex-wrap gap-2">
+              {pharmacy.phone && (
+                <Button asChild>
+                  <a href={`tel:${pharmacy.phone}`}><Phone className="h-4 w-4" /> Llamar</a>
+                </Button>
+              )}
+              {wa && (
+                <Button asChild variant="outline">
+                  <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+                </Button>
+              )}
+              {routeUrl && (
+                <Button asChild variant="outline">
+                  <a href={routeUrl} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" /> Cómo llegar</a>
+                </Button>
+              )}
+              <Button variant="ghost" onClick={share}>
+                {shared ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />} {shared ? 'Enlace copiado' : 'Compartir'}
+              </Button>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="mt-10 lg:mt-16">
-          <RequestedMedicines requestedIds={requestedIds} stocks={stocks} medicines={medicines} />
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_400px] lg:gap-10 lg:px-8 lg:py-10">
+        <div className="space-y-8">
+          {/* Disponibilidad: solo lo que el visitante pregunta */}
+          <section className="surface p-5 lg:p-6">
+            <h2 className="text-lg font-semibold text-foreground">¿Tienen tu medicamento?</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Busca un medicamento para comprobar si esta farmacia lo tiene ahora mismo.
+            </p>
+            <div className="mt-4">
+              <PharmacyMedicineLookup catalog={catalog} selectedIds={requestedIds} onAdd={addRequested} />
+            </div>
+            <RequestedMedicines
+              requestedIds={requestedIds}
+              stocks={stocks}
+              medicines={medicines}
+              onRemove={removeRequested}
+            />
+          </section>
+
+          {pharmacy.description && (
+            <section>
+              <h2 className="text-lg font-semibold text-foreground">Sobre la farmacia</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{pharmacy.description}</p>
+            </section>
+          )}
         </div>
+
+        <aside className="space-y-4">
+          <div className="surface divide-y divide-border">
+            {facts.map(f => (
+              <div key={f.label} className="flex gap-3 p-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                  <f.icon className="h-4 w-4 text-primary" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{f.label}</p>
+                  {f.href
+                    ? <a href={f.href} className="text-sm font-medium text-foreground hover:text-primary">{f.value}</a>
+                    : <p className="text-sm font-medium text-foreground">{f.value}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+          <PharmacyMap pharmacy={pharmacy} userLocation={userLocation} />
+        </aside>
       </div>
     </div>
   );

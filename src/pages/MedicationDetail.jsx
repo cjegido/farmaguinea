@@ -1,24 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
-import { ArrowLeft, MapPin, Package, BadgeCheck, Navigation, Clock, Pill } from 'lucide-react';
+import { ArrowLeft, MapPin, BadgeCheck, Navigation, Clock, Pill, FileText, ChevronRight, Store } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
-
-function timeAgo(iso) {
-  if (!iso) return '—';
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'ahora';
-  if (mins < 60) return `hace ${mins} min`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `hace ${hrs} h`;
-  return `hace ${Math.floor(hrs / 24)} d`;
-}
+import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
+import { medicineSubtitle, looksLikeComposition } from '@/lib/medicineSanitize';
 
 const FORMA_LABEL = {
   comprimidos: 'Comprimidos', capsulas: 'Cápsulas', jarabe: 'Jarabe',
   crema: 'Crema', inyectable: 'Inyectable', otros: 'Otros',
+};
+
+const CATEGORY_LABEL = {
+  analgesico: 'Analgésico', antibiotico: 'Antibiótico', antihistaminico: 'Antihistamínico',
+  cardiovascular: 'Cardiovascular', digestivo: 'Digestivo', respiratorio: 'Respiratorio',
+  dermatologico: 'Dermatológico', antiparasitario: 'Antiparasitario', antimalarico: 'Antimalárico',
+  vacuna: 'Vacuna', otros: 'Otros',
 };
 
 export default function MedicationDetail() {
@@ -55,128 +52,184 @@ export default function MedicationDetail() {
     }
   }, [id]);
 
-  if (loading) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
-  if (!medicine) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Medicamento no encontrado.</div></div>;
+  // Una fila por farmacia (lotes sumados); las que solo tienen lotes agotados o caducados van aparte.
+  const { rows, withoutStock } = useMemo(() => {
+    const avail = availabilityByPharmacy(stocks)
+      .map(a => {
+        const p = pharmacies[a.pharmacy_id];
+        if (!p) return null;
+        const dist = userLocation && p.latitude && p.longitude
+          ? haversineKm(userLocation.lat, userLocation.lon, p.latitude, p.longitude)
+          : null;
+        return { a, p, dist };
+      })
+      .filter(Boolean)
+      .sort((x, y) => (x.dist != null && y.dist != null ? x.dist - y.dist : x.a.price - y.a.price));
+    const withStock = new Set(avail.map(r => r.p.id));
+    const others = [...new Set(stocks.map(s => s.pharmacy_id))]
+      .filter(pid => !withStock.has(pid) && pharmacies[pid])
+      .map(pid => pharmacies[pid]);
+    return { rows: avail, withoutStock: others };
+  }, [stocks, pharmacies, userLocation]);
 
-  const rows = stocks
-    .map(s => {
-      const p = pharmacies[s.pharmacy_id];
-      if (!p) return null;
-      const dist = userLocation && p.latitude && p.longitude
-        ? haversineKm(userLocation.lat, userLocation.lon, p.latitude, p.longitude)
-        : null;
-      return { s, p, dist };
-    })
-    .filter(Boolean)
-    .sort((a, b) => {
-      const aAv = a.s.quantity > 0 ? 0 : 1;
-      const bAv = b.s.quantity > 0 ? 0 : 1;
-      if (aAv !== bAv) return aAv - bAv;
-      if (a.dist != null && b.dist != null) return a.dist - b.dist;
-      return a.s.price - b.s.price;
-    });
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10 lg:px-8">
+        <div className="h-36 animate-pulse rounded-xl bg-muted" />
+        <div className="mt-6 space-y-3">{[0, 1, 2].map(i => <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />)}</div>
+      </div>
+    );
+  }
+  if (!medicine) {
+    return <div className="mx-auto max-w-4xl px-4 py-16 text-center text-muted-foreground">Medicamento no encontrado.</div>;
+  }
 
-  const availableCount = rows.filter(r => r.s.quantity > 0).length;
+  // Registros antiguos guardaron la composicion en el principio activo
+  const composition = looksLikeComposition(medicine.active_ingredient)
+    ? medicine.active_ingredient
+    : (medicine.description || '').match(/Composición:\s*([\s\S]+)/)?.[1];
+  const prices = rows.map(r => r.a.price);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const maxPrice = prices.length ? Math.max(...prices) : null;
 
   return (
-    <div className="min-h-[60vh]">
-      <div className="max-w-3xl mx-auto px-4 py-6 lg:px-8">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground mb-4 text-sm hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Volver
-        </button>
+    <div>
+      <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
+        <div className="mx-auto max-w-4xl px-4 pb-8 pt-6 lg:px-8">
+          <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> Volver
+          </button>
 
-        <div className="surface p-5 mb-6">
-          <div className="flex items-start gap-3">
-            <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-              <Pill className="h-6 w-6 text-primary" />
+          <div className="mt-6 flex items-start gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white shadow-sm">
+              <Pill className="h-7 w-7 text-primary" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">{medicine.name}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-3xl">{medicine.name}</h1>
               {medicine.active_ingredient && (
-                <p className="text-sm text-muted-foreground">{medicine.active_ingredient}{medicine.concentration ? ` · ${medicine.concentration}` : ''}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {medicineSubtitle(medicine)}
+                </p>
               )}
-              <div className="flex flex-wrap gap-1.5 mt-2">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {medicine.forma_farmaceutica && (
-                  <span className="text-[11px] bg-primary/10 text-primary rounded-full px-2 py-0.5">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-foreground ring-1 ring-border">
                     {FORMA_LABEL[medicine.forma_farmaceutica] || medicine.forma_farmaceutica}
                   </span>
                 )}
-                {medicine.category && (
-                  <span className="text-[11px] bg-card border border-border text-muted-foreground rounded-full px-2 py-0.5">{medicine.category}</span>
+                {medicine.category && medicine.category !== 'otros' && (
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-foreground ring-1 ring-border">
+                    {CATEGORY_LABEL[medicine.category] || medicine.category}
+                  </span>
                 )}
                 {medicine.requires_prescription && (
-                  <span className="text-[11px] bg-amber-50 text-amber-700 rounded-full px-2 py-0.5">Receta médica</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
+                    <FileText className="h-3 w-3" /> Requiere receta
+                  </span>
                 )}
               </div>
             </div>
           </div>
-          {medicine.manufacturer && (
-            <p className="text-xs text-muted-foreground/70 mt-3">Laboratorio: {medicine.manufacturer}{medicine.pais_fabricacion ? ` · ${medicine.pais_fabricacion}` : ''}</p>
+
+          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-border bg-white px-4 py-3">
+              <dt className="text-xs text-muted-foreground">Farmacias con stock</dt>
+              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{rows.length}</dd>
+            </div>
+            <div className="rounded-lg border border-border bg-white px-4 py-3">
+              <dt className="text-xs text-muted-foreground">Precio orientativo</dt>
+              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
+                {minPrice == null ? '—' : minPrice === maxPrice ? formatXAF(minPrice) : `${minPrice.toLocaleString('es-ES', { useGrouping: 'always' })}–${formatXAF(maxPrice)}`}
+              </dd>
+            </div>
+            {medicine.manufacturer && (
+              <div className="col-span-2 rounded-lg border border-border bg-white px-4 py-3 sm:col-span-1">
+                <dt className="text-xs text-muted-foreground">Laboratorio</dt>
+                <dd className="mt-0.5 truncate text-sm font-semibold text-foreground">
+                  {medicine.manufacturer}{medicine.pais_fabricacion ? ` · ${medicine.pais_fabricacion}` : ''}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {composition && (
+            <details className="mt-4 rounded-lg border border-border bg-white px-4 py-3">
+              <summary className="cursor-pointer text-sm font-medium text-foreground">Composición</summary>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{composition}</p>
+            </details>
           )}
         </div>
+      </section>
 
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-foreground">Dónde comprarlo</h2>
-          <span className="text-xs text-muted-foreground">{availableCount} farmacia(s) con stock</span>
+      <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <h2 className="text-lg font-semibold text-foreground">Dónde comprarlo</h2>
+          <span className="text-xs text-muted-foreground">{userLocation ? 'Ordenado por distancia' : 'Ordenado por precio'}</span>
         </div>
 
         {rows.length === 0 ? (
-          <div className="text-center py-10">
-            <Package className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">Ninguna farmacia tiene este medicamento registrado.</p>
+          <div className="surface px-6 py-10 text-center">
+            <Store className="mx-auto h-8 w-8 text-muted-foreground/50" />
+            <p className="mt-2 font-medium text-foreground">Ahora mismo ninguna farmacia lo tiene disponible</p>
+            <p className="mt-1 text-sm text-muted-foreground">Vuelve a consultarlo más tarde o busca un medicamento equivalente.</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {rows.map(({ s, p, dist }) => {
-              const available = s.quantity > 0;
+            {rows.map(({ a, p, dist }, i) => {
               const routeUrl = p.latitude && p.longitude
                 ? `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`
                 : null;
               return (
-                <Link key={s.id} to={`/pharmacy/${p.id}?med=${medicine.id}`} className="block p-4 surface surface-hover">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <span className="text-primary font-bold">{p.name?.[0]?.toUpperCase()}</span>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1">
-                          <p className="font-semibold text-foreground truncate">{p.name}</p>
-                          {p.verified && <BadgeCheck className="h-4 w-4 text-primary shrink-0" />}
-                        </div>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-primary" />
-                          {p.city || p.address}
-                          {dist != null && <span className="text-primary"> · {formatDistance(dist)}</span>}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-semibold tabular-nums text-foreground">{Number(s.price).toLocaleString()} XAF</p>
-                      <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-emerald-700' : 'text-red-600'}`}>
-                        <Package className="h-3 w-3" /> {available ? `${s.quantity} en stock` : 'Agotado'}
-                      </p>
-                    </div>
+                <Link
+                  key={p.id}
+                  to={`/pharmacy/${p.id}?med=${medicine.id}`}
+                  className="surface surface-hover group flex items-center gap-4 p-4"
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
+                    {p.name?.replace(/^farmacia\s+/i, '')[0]?.toUpperCase() || 'F'}
                   </div>
-                  <div className="flex items-center justify-between mt-3">
-                    {s.last_updated_by_pharmacy && (
-                      <p className="text-[11px] text-muted-foreground/70 flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> Actualizado {timeAgo(s.last_updated_by_pharmacy)}
-                      </p>
-                    )}
-                    {routeUrl && (
-                      <span
-                        onClick={(e) => { e.preventDefault(); window.open(routeUrl, '_blank'); }}
-                        className="text-[11px] text-primary flex items-center gap-1 hover:underline"
-                      >
-                        <Navigation className="h-3 w-3" /> Cómo llegar
-                      </span>
-                    )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate font-semibold text-foreground">{p.name}</p>
+                      {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
+                      {i === 0 && rows.length > 1 && (
+                        <span className="ml-1 shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200">
+                          {dist != null ? 'Más cercana' : 'Mejor precio'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.city || p.address}</span>
+                      {dist != null && <span className="font-medium text-foreground">{formatDistance(dist)}</span>}
+                      {a.last_updated_by_pharmacy && (
+                        <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {timeAgo(a.last_updated_by_pharmacy)}</span>
+                      )}
+                      {routeUrl && (
+                        <span
+                          role="link"
+                          onClick={(e) => { e.preventDefault(); window.open(routeUrl, '_blank'); }}
+                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          <Navigation className="h-3 w-3" /> Cómo llegar
+                        </span>
+                      )}
+                    </p>
                   </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-semibold tabular-nums text-foreground">{formatXAF(a.price)}</p>
+                    <p className="mt-0.5 text-xs font-medium text-emerald-700">Disponible</p>
+                  </div>
+                  <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" />
                 </Link>
               );
             })}
           </div>
+        )}
+
+        {withoutStock.length > 0 && (
+          <p className="mt-5 text-xs text-muted-foreground">
+            También lo trabajan, pero sin unidades disponibles ahora: {withoutStock.map(p => p.name).join(', ')}.
+          </p>
         )}
       </div>
     </div>
