@@ -85,11 +85,11 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
   if (!selectedMeds || selectedMeds.length === 0) return null;
 
   return (
-    <section className="mt-12 border-t border-border pt-8 lg:mt-20 lg:pt-10">
+    <section className="mb-6 rounded-xl border border-border bg-card p-5 shadow-sm lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
           <p className="eyebrow">Resultados</p>
-          <h2 className="font-display mt-2 text-xl font-medium tracking-[-0.01em] text-foreground lg:text-[1.6rem]">
+          <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground lg:text-2xl">
             Farmacias con disponibilidad
           </h2>
         </div>
@@ -124,10 +124,10 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
           <button
             key={p.id}
             onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map(m => m.id).join(',')}`)}
-            className="group flex w-full items-start gap-4 border-b border-border py-5 text-left transition-colors hover:bg-accent/40 lg:gap-6"
+            className="group flex w-full items-start gap-4 border-b border-border py-5 last:border-b-0 text-left transition-colors hover:bg-muted/50 lg:gap-6"
           >
-            <span className="w-6 shrink-0 pt-0.5 font-display text-lg tabular-nums text-muted-foreground lg:w-8 lg:text-xl">
-              {String(index + 1).padStart(2, '0')}
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold tabular-nums text-primary">
+              {index + 1}
             </span>
 
             <div className="min-w-0 flex-1">
@@ -164,7 +164,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
             </div>
 
             <div className="shrink-0 text-right">
-              <p className="font-medium tabular-nums text-foreground">{Number(totalPrice).toLocaleString()} XAF</p>
+              <p className="font-semibold tabular-nums text-foreground">{Number(totalPrice).toLocaleString()} XAF</p>
               <span className="mt-1 block text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
                 Ver farmacia →
               </span>

@@ -5,10 +5,10 @@ import { Inbox, CheckCircle2, XCircle, Loader2, Mail, MapPin, Clock } from 'luci
 import LeadDetailModal from '@/components/admin/LeadDetailModal';
 
 const statusConfig = {
-  nuevo: { label: 'Nueva', dot: 'bg-blue-400', text: 'text-blue-300' },
-  contactado: { label: 'Contactada', dot: 'bg-amber-400', text: 'text-amber-300' },
-  convertido: { label: 'Aprobada', dot: 'bg-emerald-400', text: 'text-emerald-300' },
-  rechazado: { label: 'Rechazada', dot: 'bg-red-400', text: 'text-red-300' },
+  nuevo: { label: 'Nueva', dot: 'bg-blue-400', text: 'text-blue-700' },
+  contactado: { label: 'Contactada', dot: 'bg-amber-400', text: 'text-amber-700' },
+  convertido: { label: 'Aprobada', dot: 'bg-emerald-400', text: 'text-emerald-700' },
+  rechazado: { label: 'Rechazada', dot: 'bg-red-400', text: 'text-red-600' },
 };
 
 export default function LeadsPanel() {
@@ -81,7 +81,7 @@ export default function LeadsPanel() {
   if (loading) {
     return (
       <div className="text-center py-10">
-        <Loader2 className="h-6 w-6 text-teal-400 animate-spin mx-auto mb-2" />
+        <Loader2 className="h-6 w-6 text-primary animate-spin mx-auto mb-2" />
         <p className="text-sm text-muted-foreground">Cargando solicitudes...</p>
       </div>
     );
@@ -99,8 +99,8 @@ export default function LeadsPanel() {
   return (
     <>
       {pendingCount > 0 && (
-        <div className="mb-3 text-xs text-teal-300 flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
+        <div className="mb-3 text-xs text-primary flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           {pendingCount} solicitud{pendingCount !== 1 ? 'es' : ''} pendiente{pendingCount !== 1 ? 's' : ''}
         </div>
       )}
@@ -111,11 +111,11 @@ export default function LeadsPanel() {
             <button
               key={lead.id}
               onClick={() => setSelected(lead)}
-              className="w-full text-left bg-card rounded-2xl border border-border p-4 hover:border-teal-400/40 transition-colors"
+              className="w-full text-left bg-card rounded-xl border border-border p-4 hover:border-primary/25 transition-colors"
             >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center shrink-0">
-                  <span className="text-teal-300 font-bold text-sm">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <span className="text-primary font-bold text-sm">
                     {lead.pharmacy_name?.[0]?.toUpperCase() || '?'}
                   </span>
                 </div>

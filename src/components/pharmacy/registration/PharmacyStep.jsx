@@ -12,7 +12,7 @@ export default function PharmacyStep({ form, errors, onChange, duplicate, onDete
     <div className="space-y-4">
       <div>
         <Label className={LABEL_CLASS}>
-          <MapPin className="h-3.5 w-3.5 text-teal-400" /> Ciudad *
+          <MapPin className="h-3.5 w-3.5 text-primary" /> Ciudad *
         </Label>
         <div className="flex gap-2 mt-1">
           <select
@@ -29,7 +29,7 @@ export default function PharmacyStep({ form, errors, onChange, duplicate, onDete
             type="button"
             onClick={onDetectCity}
             disabled={detectingCity}
-            className="shrink-0 h-9 px-3 rounded-md border border-border bg-card text-muted-foreground hover:text-teal-300 hover:border-teal-400/50 transition flex items-center gap-1.5 text-xs font-medium disabled:opacity-60"
+            className="shrink-0 h-9 px-3 rounded-md border border-border bg-card text-muted-foreground hover:text-primary hover:border-primary/25 transition flex items-center gap-1.5 text-xs font-medium disabled:opacity-60"
           >
             {detectingCity
               ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -47,7 +47,7 @@ export default function PharmacyStep({ form, errors, onChange, duplicate, onDete
 
       <div>
         <Label className={LABEL_CLASS}>
-          <ShieldCheck className="h-3.5 w-3.5 text-teal-400" /> Nº Registro Ministerio de Sanidad
+          <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Nº Registro Ministerio de Sanidad
         </Label>
         <Input
           placeholder="Ej: MS-2024-00123"
@@ -59,9 +59,9 @@ export default function PharmacyStep({ form, errors, onChange, duplicate, onDete
       </div>
 
       {duplicate && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
-          <Info className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-100 leading-relaxed">
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <Info className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-700 leading-relaxed">
             Ya esta registrada una farmacia con un nombre muy parecido
             <strong className="font-semibold"> ({duplicate.name}{duplicate.city ? `, ${duplicate.city}` : ''})</strong>.
             Si se trata de tu farmacia, continua con el registro y la vinculemos a tu cuenta.

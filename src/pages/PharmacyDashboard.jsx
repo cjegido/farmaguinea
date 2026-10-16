@@ -66,11 +66,11 @@ export default function PharmacyDashboard() {
 
   useEffect(() => { loadDashboard(); }, [pharmacyId]);
 
-  if (loading) return <div className="app-gradient-bg min-h-screen"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
+  if (loading) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
 
   if (!pharmacyId) {
     return (
-      <div className="app-gradient-bg min-h-screen">
+      <div className="min-h-[60vh]">
         <div className="max-w-lg mx-auto px-4 py-10 text-center">
           <Store className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
           <p className="text-foreground font-medium">No hay farmacias para mostrar</p>
@@ -81,23 +81,23 @@ export default function PharmacyDashboard() {
   }
 
   return (
-    <div className="app-gradient-bg min-h-screen">
-      <div className="max-w-lg mx-auto px-4 py-6">
+    <div className="min-h-[60vh]">
+      <div className="max-w-3xl mx-auto px-4 py-8 lg:px-8">
         {isDemo && (
-          <div className="flex items-start gap-2 bg-teal-400/10 border border-teal-400/30 rounded-xl p-3 mb-4">
-            <Info className="h-4 w-4 text-teal-300 shrink-0 mt-0.5" />
-            <p className="text-xs text-teal-200">
+          <div className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-lg p-3 mb-5">
+            <Info className="h-4 w-4 text-sky-700 shrink-0 mt-0.5" />
+            <p className="text-sm text-sky-900">
               Estás viendo una <span className="font-semibold">demo</span> del panel de farmacéutico. Inicia sesión para guardar cambios reales en tu inventario.
             </p>
           </div>
         )}
 
         <header className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-300 to-emerald-400 flex items-center justify-center glow-logo">
-            <Store className="h-6 w-6 text-slate-900" />
+          <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Store className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-bold text-gradient-teal truncate">{pharmacy?.name || 'Mi Farmacia'}</h1>
+            <h1 className="text-xl font-bold text-foreground truncate">{pharmacy?.name || 'Mi Farmacia'}</h1>
             <p className="text-xs text-muted-foreground">Panel de control{isDemo ? ' · Demo' : ''}</p>
           </div>
           <QuickScanDialog
@@ -105,7 +105,7 @@ export default function PharmacyDashboard() {
             medicines={Object.values(medicines)}
             onSaved={loadDashboard}
             trigger={
-              <button className="flex items-center gap-2 bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold text-sm px-4 py-2.5 rounded-xl glow-pill transition shrink-0">
+              <button className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm px-4 py-2.5 rounded-md transition shrink-0">
                 <ScanLine className="h-4 w-4" /> Escanear
               </button>
             }

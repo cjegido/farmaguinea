@@ -14,7 +14,7 @@ export default function ProfileMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center hover:border-teal-400/60 transition shrink-0">
+        <button className="w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-slate-200 transition shrink-0">
           <User className="h-5 w-5 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
@@ -28,21 +28,21 @@ export default function ProfileMenu() {
           </>
         )}
         <DropdownMenuItem onClick={() => navigate('/mi-farmacia')} className="text-foreground">
-          <Store className="h-4 w-4 text-teal-400" /> {isAuthenticated ? 'Mi Farmacia' : 'Mi Farmacia (demo)'}
+          <Store className="h-4 w-4 text-muted-foreground" /> {isAuthenticated ? 'Mi Farmacia' : 'Mi Farmacia (demo)'}
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem onClick={() => navigate('/admin/farmacias')} className="text-foreground">
-            <Shield className="h-4 w-4 text-teal-400" /> Administración
+            <Shield className="h-4 w-4 text-muted-foreground" /> Administración
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => navigate('/publica')} className="text-foreground">
-          <Plus className="h-4 w-4 text-teal-400" /> Publicar farmacia
+          <Plus className="h-4 w-4 text-muted-foreground" /> Publicar farmacia
         </DropdownMenuItem>
         {!isAuthenticated && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={navigateToLogin} className="text-foreground">
-              <LogIn className="h-4 w-4 text-teal-400" /> Iniciar sesión
+              <LogIn className="h-4 w-4 text-muted-foreground" /> Iniciar sesión
             </DropdownMenuItem>
           </>
         )}

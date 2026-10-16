@@ -323,10 +323,10 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
   if (phase === 'stock') {
     return (
       <form onSubmit={handleSaveStock} className="space-y-4 max-h-[70vh] overflow-y-auto">
-        <div className="glow-card rounded-xl p-4">
+        <div className="surface rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-semibold text-teal-300 uppercase tracking-wide">Medicamento confirmado</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+            <span className="text-xs font-semibold text-primary uppercase tracking-wide">Medicamento confirmado</span>
           </div>
           <p className="font-semibold text-foreground">{med.name || 'Medicamento'}</p>
           <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
@@ -338,7 +338,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
         </div>
 
         <div className="space-y-3 border-t border-border pt-3">
-          <div className="text-xs font-semibold text-teal-300 uppercase tracking-wide">Datos del lote</div>
+          <div className="text-xs font-semibold text-primary uppercase tracking-wide">Datos del lote</div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Precio (XAF) *</Label>
@@ -375,7 +375,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
               <ArrowLeft className="h-4 w-4 mr-1" /> Atrás
             </Button>
           )}
-          <Button type="submit" disabled={saving} className="flex-1 bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
+          <Button type="submit" disabled={saving} className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Guardar stock
           </Button>
           <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
@@ -394,9 +394,9 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
           <button
             type="button"
             onClick={() => { setMode('scan'); setScanning(true); }}
-            className="w-full glow-card glow-card-hover rounded-xl p-4 flex items-center gap-3 text-left"
+            className="w-full surface surface-hover rounded-xl p-4 flex items-center gap-3 text-left"
           >
-            <ScanLine className="h-6 w-6 text-teal-400" />
+            <ScanLine className="h-6 w-6 text-primary" />
             <div>
               <p className="font-semibold text-foreground">Escanear código de barras</p>
               <p className="text-xs text-muted-foreground">Usa la cámara del dispositivo</p>
@@ -405,9 +405,9 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
           <button
             type="button"
             onClick={() => setMode('nl')}
-            className="w-full glow-card glow-card-hover rounded-xl p-4 flex items-center gap-3 text-left"
+            className="w-full surface surface-hover rounded-xl p-4 flex items-center gap-3 text-left"
           >
-            <Sparkles className="h-6 w-6 text-teal-400" />
+            <Sparkles className="h-6 w-6 text-primary" />
             <div>
               <p className="font-semibold text-foreground">Describir con IA</p>
               <p className="text-xs text-muted-foreground">Ej: "Paracetamol Cinfa 500 mg comprimidos"</p>
@@ -416,9 +416,9 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
           <button
             type="button"
             onClick={() => { setMode('manual'); setProposal({ confidence: 0, source: 'manual' }); }}
-            className="w-full glow-card glow-card-hover rounded-xl p-4 flex items-center gap-3 text-left"
+            className="w-full surface surface-hover rounded-xl p-4 flex items-center gap-3 text-left"
           >
-            <Keyboard className="h-6 w-6 text-teal-400" />
+            <Keyboard className="h-6 w-6 text-primary" />
             <div>
               <p className="font-semibold text-foreground">Introducir manualmente</p>
               <p className="text-xs text-muted-foreground">Rellena los datos tú mismo</p>
@@ -439,17 +439,17 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
 
       {/* Estado de búsqueda */}
       {lookingUp && (
-        <div className="flex items-center gap-2 text-sm text-teal-300 bg-teal-400/10 border border-teal-400/25 rounded-lg px-3 py-3">
+        <div className="flex items-center gap-2 text-sm text-primary bg-primary/10 border border-primary/25 rounded-lg px-3 py-3">
           <Loader2 className="h-4 w-4 animate-spin" /> Buscando medicamento...
         </div>
       )}
 
       {/* Error de lookup */}
       {lookupError && !lookingUp && (
-        <div className="space-y-3 bg-amber-400/10 border border-amber-400/25 rounded-lg p-3">
+        <div className="space-y-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="h-5 w-5 text-amber-400 mt-0.5 shrink-0" />
-            <p className="text-sm text-amber-200">{lookupErrorMessages[lookupError]}</p>
+            <AlertTriangle className="h-5 w-5 text-amber-700 mt-0.5 shrink-0" />
+            <p className="text-sm text-amber-700">{lookupErrorMessages[lookupError]}</p>
           </div>
           <div className="flex gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => { setMode('manual'); setProposal({ confidence: 0, source: 'manual' }); setLookupError(null); }}>
@@ -472,7 +472,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
             <ScanLine className="h-4 w-4" />
           </Button>
           {barcode && !proposal && (
-            <Button type="button" variant="link" size="sm" className="text-teal-400" onClick={() => lookupBarcode(barcode)}>Buscar código</Button>
+            <Button type="button" variant="link" size="sm" className="text-primary" onClick={() => lookupBarcode(barcode)}>Buscar código</Button>
           )}
         </div>
       )}
@@ -489,11 +489,11 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
 
           {/* Duplicado detectado */}
           {duplicate && (
-            <div className="glow-card rounded-xl p-4 border-amber-400/40">
+            <div className="surface rounded-xl p-4 border-amber-200">
               <div className="flex items-start gap-2 mb-3">
-                <AlertTriangle className="h-5 w-5 text-amber-400 mt-0.5 shrink-0" />
+                <AlertTriangle className="h-5 w-5 text-amber-700 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-semibold text-amber-200">
+                  <p className="text-sm font-semibold text-amber-700">
                     {duplicate.type === 'exact' ? 'Este medicamento ya existe en Farmaguinea' : 'Posible medicamento existente'}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -502,7 +502,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button type="button" size="sm" onClick={useExistingDuplicate} className="bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
+                <Button type="button" size="sm" onClick={useExistingDuplicate} className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
                   Usar existente
                 </Button>
                 {duplicate.type === 'possible' && (
@@ -517,7 +517,7 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
           {/* Botones de confirmación */}
           {!duplicate && (
             <div className="flex gap-2">
-              <Button onClick={confirmMedicine} disabled={saving || !med.name?.trim()} className="flex-1 bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
+              <Button onClick={confirmMedicine} disabled={saving || !med.name?.trim()} className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
                 {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
                 Confirmar medicamento
               </Button>

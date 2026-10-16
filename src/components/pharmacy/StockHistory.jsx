@@ -18,7 +18,7 @@ export default function StockHistory({ pharmacyId }) {
   if (loading) return <p className="text-sm text-muted-foreground text-center py-4">Cargando historial…</p>;
   if (movements.length === 0) {
     return (
-      <div className="glow-card rounded-2xl p-4 text-center">
+      <div className="surface p-4 text-center">
         <History className="h-6 w-6 text-muted-foreground/40 mx-auto mb-1" />
         <p className="text-sm text-muted-foreground">Sin movimientos registrados.</p>
       </div>
@@ -30,11 +30,11 @@ export default function StockHistory({ pharmacyId }) {
       {movements.map(m => {
         const entrada = m.type === 'entrada';
         return (
-          <div key={m.id} className="glow-card rounded-xl p-3 flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${entrada ? 'bg-teal-400/15' : 'bg-red-400/15'}`}>
+          <div key={m.id} className="surface rounded-xl p-3 flex items-center gap-2.5">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${entrada ? 'bg-primary/10' : 'bg-red-50'}`}>
               {entrada
-                ? <ArrowDownToLine className="h-4 w-4 text-teal-300" />
-                : <ArrowUpFromLine className="h-4 w-4 text-red-300" />}
+                ? <ArrowDownToLine className="h-4 w-4 text-primary" />
+                : <ArrowUpFromLine className="h-4 w-4 text-red-600" />}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-foreground truncate">{m.medicine_name || 'Medicamento'}</p>

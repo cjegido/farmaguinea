@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,82 +6,53 @@
 
 @layer base {
   :root {
-    --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+    --font-display: 'Inter', system-ui, sans-serif;
     --font-heading: 'Inter', system-ui, sans-serif;
     --font-body: 'Inter', system-ui, sans-serif;
 
-    --background: 216 22% 6%;
-    --foreground: 40 20% 96%;
-    --card: 216 16% 11%;
-    --card-foreground: 40 20% 96%;
-    --popover: 216 18% 10%;
-    --popover-foreground: 40 20% 96%;
-    --primary: 170 68% 52%;
-    --primary-foreground: 216 40% 6%;
-    --secondary: 216 16% 16%;
-    --secondary-foreground: 40 20% 96%;
-    --muted: 216 16% 15%;
-    --muted-foreground: 214 14% 64%;
-    --accent: 216 16% 17%;
-    --accent-foreground: 40 20% 96%;
-    --destructive: 0 70% 52%;
-    --destructive-foreground: 40 20% 96%;
-    --border: 216 14% 21%;
-    --input: 216 14% 18%;
-    --ring: 170 68% 52%;
-    --chart-1: 170 68% 52%;
-    --chart-2: 190 45% 55%;
-    --chart-3: 43 70% 62%;
-    --chart-4: 27 80% 62%;
-    --chart-5: 0 70% 52%;
-    --radius: 0.6rem;
-    --sidebar-background: 216 20% 9%;
-    --sidebar-foreground: 40 20% 96%;
-    --sidebar-primary: 170 68% 52%;
-    --sidebar-primary-foreground: 216 40% 6%;
-    --sidebar-accent: 216 16% 16%;
-    --sidebar-accent-foreground: 40 20% 96%;
-    --sidebar-border: 216 14% 21%;
-    --sidebar-ring: 170 68% 52%;
-  }
-  .dark {
-    --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-    --font-heading: 'Inter', system-ui, sans-serif;
-    --font-body: 'Inter', system-ui, sans-serif;
-
-    --background: 216 22% 6%;
-    --foreground: 40 20% 96%;
-    --card: 216 16% 11%;
-    --card-foreground: 40 20% 96%;
-    --popover: 216 18% 10%;
-    --popover-foreground: 40 20% 96%;
-    --primary: 170 68% 52%;
-    --primary-foreground: 216 40% 6%;
-    --secondary: 216 16% 16%;
-    --secondary-foreground: 40 20% 96%;
-    --muted: 216 16% 15%;
-    --muted-foreground: 214 14% 64%;
-    --accent: 216 16% 17%;
-    --accent-foreground: 40 20% 96%;
-    --destructive: 0 70% 52%;
-    --destructive-foreground: 40 20% 96%;
-    --border: 216 14% 21%;
-    --input: 216 14% 18%;
-    --ring: 170 68% 52%;
-    --sidebar-background: 216 20% 9%;
-    --sidebar-foreground: 40 20% 96%;
-    --sidebar-primary: 170 68% 52%;
-    --sidebar-primary-foreground: 216 40% 6%;
-    --sidebar-accent: 216 16% 16%;
-    --sidebar-accent-foreground: 40 20% 96%;
-    --sidebar-border: 216 14% 21%;
-    --sidebar-ring: 170 68% 52%;
+    /* Tema claro: fondo blanco, texto pizarra, verde farmacia como color principal */
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 161 84% 25%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 90%;
+    --input: 214 32% 84%;
+    --ring: 161 84% 25%;
+    --chart-1: 161 84% 25%;
+    --chart-2: 199 89% 38%;
+    --chart-3: 38 92% 45%;
+    --chart-4: 25 90% 48%;
+    --chart-5: 0 72% 45%;
+    --radius: 0.5rem;
+    --sidebar-background: 210 40% 98%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 161 84% 25%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 214 32% 90%;
+    --sidebar-ring: 161 84% 25%;
   }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
   }
   body {
     @apply bg-background text-foreground;
@@ -95,55 +66,26 @@
 }
 
 @layer components {
-  /* Etiqueta pequeña de seccion */
+  /* Etiqueta corta encima de un titulo de seccion */
   .eyebrow {
-    font-family: var(--font-body);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: hsl(var(--muted-foreground));
+    color: hsl(var(--primary));
   }
 
-  .app-gradient-bg {
-    background: linear-gradient(180deg, #0e1319 0%, #0b0f14 55%, #0a0d11 100%);
-  }
-
-  /* Superficie plana de la zona publica: borde de linea fina, sin brillos */
-  .panel {
+  /* Contenedor con borde fino y sombra discreta */
+  .panel,
+  .surface {
     background-color: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     border-radius: calc(var(--radius) + 2px);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
   }
-
-  .glow-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
-    border: 1px solid rgba(45, 212, 191, 0.18);
-    box-shadow:
-      0 0 0 1px rgba(45, 212, 191, 0.05),
-      0 10px 30px -14px rgba(45, 212, 191, 0.22),
-      0 2px 10px rgba(0, 0, 0, 0.45);
+  .surface-hover {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .glow-card-hover {
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-  }
-  .glow-card-hover:hover {
-    border-color: rgba(45, 212, 191, 0.5);
-    box-shadow:
-      0 0 24px -4px rgba(45, 212, 191, 0.32),
-      0 10px 30px -12px rgba(45, 212, 191, 0.28);
-    transform: translateY(-1px);
-  }
-  .glow-pill {
-    box-shadow: 0 0 18px -2px rgba(45, 212, 191, 0.6);
-  }
-  .glow-logo {
-    box-shadow: 0 0 22px -4px rgba(45, 212, 191, 0.55), 0 4px 14px -2px rgba(16, 185, 129, 0.4);
-  }
-  .text-gradient-teal {
-    background: linear-gradient(90deg, #10b981, #2dd4bf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  .surface-hover:hover {
+    border-color: hsl(var(--primary) / 0.35);
+    box-shadow: 0 2px 8px rgb(15 23 42 / 0.06);
   }
 }

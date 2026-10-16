@@ -33,9 +33,9 @@ export default function NaturalLanguageAssistant({ onResult }) {
   };
 
   return (
-    <div className="glow-card rounded-2xl p-4">
+    <div className="surface p-4">
       <div className="flex items-center gap-2 mb-2">
-        <Wand2 className="h-4 w-4 text-teal-300" />
+        <Wand2 className="h-4 w-4 text-primary" />
         <p className="text-sm font-semibold text-foreground">Identificar con IA</p>
       </div>
       <p className="text-xs text-muted-foreground mb-3">
@@ -47,14 +47,14 @@ export default function NaturalLanguageAssistant({ onResult }) {
           onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !loading) { e.preventDefault(); handleInterpret(); } }}
           placeholder="Describe el medicamento…"
-          className="flex-1 h-10 rounded-lg bg-background/60 border border-teal-400/20 px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-teal-400/50"
+          className="flex-1 h-10 rounded-lg bg-background/60 border border-primary/25 px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/25"
         />
         <Button
           type="button"
           size="sm"
           onClick={handleInterpret}
           disabled={loading || !text.trim()}
-          className="bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
         </Button>

@@ -22,9 +22,9 @@ export default function PharmacyKPIs({ items }) {
   ];
 
   const toneClass = {
-    teal: 'text-teal-300 border-teal-400/30 bg-teal-400/5',
-    amber: 'text-amber-300 border-amber-400/30 bg-amber-400/5',
-    red: 'text-red-300 border-red-400/30 bg-red-400/5',
+    teal: 'text-foreground',
+    amber: 'text-amber-700',
+    red: 'text-red-600',
   };
 
   return (
@@ -32,12 +32,12 @@ export default function PharmacyKPIs({ items }) {
       {cards.map(c => {
         const Icon = c.icon;
         return (
-          <div key={c.label} className={`rounded-xl border p-3 ${toneClass[c.tone]}`}>
+          <div key={c.label} className={`rounded-lg border border-border bg-card p-3 shadow-sm ${toneClass[c.tone]}`}>
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">{c.label}</span>
               <Icon className="h-4 w-4 opacity-70" />
             </div>
-            <p className="text-2xl font-bold mt-1">{c.value}</p>
+            <p className="text-2xl font-semibold tabular-nums mt-1">{c.value}</p>
           </div>
         );
       })}

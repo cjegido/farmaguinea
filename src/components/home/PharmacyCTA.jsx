@@ -1,38 +1,42 @@
 import { Link } from 'react-router-dom';
-import { TrendingUp, Clock, ShieldCheck } from 'lucide-react';
+import { TrendingUp, Clock, ShieldCheck, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const BENEFITS = [
-  { icon: TrendingUp, title: 'Mas clientes', text: 'Aparece ante quienes buscan tus medicamentos en tu ciudad.' },
-  { icon: Clock, title: 'Inventario en minutos', text: 'Actualiza tu stock desde el movil, incluso sin conexion.' },
-  { icon: ShieldCheck, title: 'Sello de verificacion', text: 'Tras validar tu permiso sanitario del Ministerio.' },
+  { icon: TrendingUp, title: 'Más clientes', text: 'Aparece ante quienes buscan tus medicamentos en tu ciudad.' },
+  { icon: Clock, title: 'Inventario en minutos', text: 'Actualiza tu stock desde el móvil, incluso sin conexión.' },
+  { icon: ShieldCheck, title: 'Sello de verificación', text: 'Tras validar tu permiso sanitario del Ministerio.' },
 ];
 
 export default function PharmacyCTA() {
   return (
-    <section className="border-t border-border pt-10 pb-4 lg:pt-14">
+    <section className="rounded-xl border border-border bg-muted/40 p-6 lg:p-10">
       <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div>
           <p className="eyebrow">Para farmacias</p>
-          <h2 className="font-display mt-3 text-xl font-medium tracking-[-0.01em] text-foreground lg:text-[1.75rem]">
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground lg:text-3xl">
             Lleva tu farmacia a los ciudadanos
           </h2>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground lg:text-[15px]">
-            Unete gratis a la red Farmaguinea, gestiona tu inventario y deja que tus
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground lg:text-base">
+            Únete gratis a la red FarmaGuinea, gestiona tu inventario y deja que tus
             clientes te encuentren antes de salir de casa.
           </p>
-          <Button asChild size="lg" className="mt-7 font-semibold">
-            <Link to="/publica">Publicar mi farmacia</Link>
+          <Button asChild size="lg" className="mt-7">
+            <Link to="/publica">
+              Registrar mi farmacia <ArrowRight className="h-4 w-4" />
+            </Link>
           </Button>
         </div>
 
-        <dl className="border-t border-border lg:border-t-0 lg:border-l lg:pl-10">
+        <dl className="grid gap-3">
           {BENEFITS.map((b) => (
-            <div key={b.title} className="flex gap-4 border-b border-border py-4 last:border-b-0">
-              <b.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div key={b.title} className="flex gap-4 rounded-lg border border-border bg-card p-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                <b.icon className="h-4 w-4 text-primary" />
+              </span>
               <div>
-                <dt className="text-sm font-medium text-foreground">{b.title}</dt>
-                <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">{b.text}</dd>
+                <dt className="text-sm font-semibold text-foreground">{b.title}</dt>
+                <dd className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{b.text}</dd>
               </div>
             </div>
           ))}

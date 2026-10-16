@@ -14,7 +14,7 @@ export default function VerifyStep({ form, file, submitting, onPickFile, onRemov
     <div className="space-y-5">
       <div>
         <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-          <Check className="h-4 w-4 text-teal-400" /> Revisa tus datos
+          <Check className="h-4 w-4 text-primary" /> Revisa tus datos
         </p>
         <div className="mt-3 rounded-xl border border-border bg-card/50 divide-y divide-border">
           {ROWS.map(([label, key]) => (
@@ -30,20 +30,20 @@ export default function VerifyStep({ form, file, submitting, onPickFile, onRemov
 
       <div>
         <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-          <ShieldCheck className="h-4 w-4 text-teal-400" /> Certificado / Permiso sanitario
+          <ShieldCheck className="h-4 w-4 text-primary" /> Certificado / Permiso sanitario
         </p>
         <p className="text-xs text-muted-foreground mt-1">
           Sube una foto o PDF del permiso del Ministerio de Sanidad (max 10 MB). Acelera la verificacion.
         </p>
 
         {file ? (
-          <div className="flex items-center justify-between bg-teal-500/10 border border-teal-500/20 rounded-lg p-3 mt-3">
+          <div className="flex items-center justify-between bg-primary/10 border border-primary/25 rounded-lg p-3 mt-3">
             <div className="flex items-center gap-2 min-w-0">
-              <FileText className="h-4 w-4 text-teal-300 shrink-0" />
-              <span className="text-sm text-teal-200 truncate">{file.name}</span>
+              <FileText className="h-4 w-4 text-primary shrink-0" />
+              <span className="text-sm text-primary truncate">{file.name}</span>
               <span className="text-[10px] text-muted-foreground">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
             </div>
-            <button type="button" onClick={onRemoveFile} className="text-muted-foreground hover:text-red-400 shrink-0">
+            <button type="button" onClick={onRemoveFile} className="text-muted-foreground hover:text-red-600 shrink-0">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -52,7 +52,7 @@ export default function VerifyStep({ form, file, submitting, onPickFile, onRemov
             type="button"
             variant="outline"
             onClick={onPickFile}
-            className="w-full h-20 mt-3 border-dashed border-2 border-border hover:border-teal-400/60 hover:bg-teal-500/5 flex flex-col gap-1 bg-transparent"
+            className="w-full h-20 mt-3 border-dashed border-2 border-border hover:border-primary/40 hover:bg-primary/10 flex flex-col gap-1 bg-transparent"
           >
             <Upload className="h-5 w-5 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Haz clic para subir</span>
@@ -65,7 +65,7 @@ export default function VerifyStep({ form, file, submitting, onPickFile, onRemov
         type="button"
         onClick={onSubmit}
         disabled={submitting}
-        className="w-full bg-teal-400 hover:bg-teal-300 text-slate-900 h-11 text-base font-semibold"
+        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-11 text-base font-semibold"
       >
         {submitting
           ? (<><Loader2 className="h-5 w-5 animate-spin mr-2" /> Enviando registro...</>)

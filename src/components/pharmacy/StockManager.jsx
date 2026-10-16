@@ -32,7 +32,7 @@ export default function StockManager({ pharmacyId, items = [], medicines = {}, o
     <div>
       <div className="flex items-center justify-between mb-3">
         <p className="text-sm text-muted-foreground">{items.length} producto(s)</p>
-        <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }} className="bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
+        <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }} className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
           <Plus className="h-4 w-4 mr-1" /> Añadir
         </Button>
       </div>
@@ -47,7 +47,7 @@ export default function StockManager({ pharmacyId, items = [], medicines = {}, o
           {items.map(item => {
             const m = medicines[item.medicine_id];
             return (
-              <div key={item.id} className="glow-card rounded-xl p-4">
+              <div key={item.id} className="surface rounded-xl p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground truncate">{m?.name || 'Medicamento'}</p>
@@ -55,10 +55,10 @@ export default function StockManager({ pharmacyId, items = [], medicines = {}, o
                     <p className="text-xs text-muted-foreground/70 mt-0.5">Cad: {item.expiry_date}{item.ubicacion_interna ? ` · ${item.ubicacion_interna}` : ''}</p>
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => { setEditing({ ...item, medicine: m }); setOpen(true); }} className="p-2 text-muted-foreground hover:text-teal-300">
+                    <button onClick={() => { setEditing({ ...item, medicine: m }); setOpen(true); }} className="p-2 text-muted-foreground hover:text-primary">
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button onClick={() => handleDelete(item)} className="p-2 text-muted-foreground hover:text-red-400">
+                    <button onClick={() => handleDelete(item)} className="p-2 text-muted-foreground hover:text-red-600">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

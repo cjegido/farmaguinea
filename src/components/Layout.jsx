@@ -1,12 +1,18 @@
 import { Outlet } from 'react-router-dom';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
 import BottomNav from '@/components/BottomNav';
 
 export default function Layout() {
   return (
-    <div className="min-h-screen bg-background">
-      <main className="pb-24">
+    <div className="flex min-h-screen flex-col bg-background">
+      <SiteHeader />
+      <main className="flex-1">
         <Outlet />
       </main>
+      <SiteFooter />
+      {/* Espacio para la barra inferior en movil */}
+      <div className="h-16 md:hidden" />
       <BottomNav />
     </div>
   );

@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
-import BrandHeader from '@/components/BrandHeader';
 import HeroSection from '@/components/home/HeroSection';
 import TrustStats from '@/components/home/TrustStats';
 import HowItWorks from '@/components/home/HowItWorks';
@@ -67,17 +66,18 @@ export default function Home() {
   const openMed = (id) => navigate(`/medicamento/${id}`);
 
   return (
-    <div className="app-gradient-bg min-h-screen">
-      <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-6xl lg:px-8 lg:py-10">
-        <BrandHeader subtitle="Encuentra tus medicamentos" />
+    <div className="min-h-[60vh]">
+      <div className="mx-auto max-w-6xl px-4 pt-4 lg:px-8">
         <OfflineBanner />
 
         <HeroSection>
-          <div className="panel p-5 lg:p-7">
-            <p className="eyebrow">Buscar disponibilidad</p>
-            <h2 className="font-display mt-2 text-lg font-medium tracking-[-0.01em] text-foreground">
+          <div className="panel p-5 shadow-md shadow-slate-200/60 lg:p-7">
+            <h2 className="text-lg font-semibold text-foreground">
               ¿Qué medicamento buscas?
             </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Puedes añadir varios y ver qué farmacia los tiene todos.
+            </p>
 
             <div className="mt-4">
               <MedicineSearch
@@ -97,11 +97,6 @@ export default function Home() {
               onOpen={openMed}
             />
 
-            {selectedMeds.length === 0 && (
-              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Anade uno o varios medicamentos para ver las farmacias donde encontrarlos.
-              </p>
-            )}
           </div>
 
           <TrustStats

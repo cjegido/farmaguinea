@@ -44,7 +44,7 @@ export default function SavedListsPanel({ savedLists, canSave, onSave, onLoad, o
                   <Check className="h-4 w-4 text-primary" /> Cargar
                 </Button>
                 <Button onClick={() => onDelete(l)} size="sm" variant="ghost" className="h-8">
-                  <Trash2 className="h-4 w-4 text-red-400" />
+                  <Trash2 className="h-4 w-4 text-red-600" />
                 </Button>
               </div>
             </div>

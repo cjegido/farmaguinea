@@ -23,7 +23,7 @@ export default function StockAlerts({ items, medicines }) {
   const total = criticos.length + agotados.length + porVencer.length;
   if (total === 0) {
     return (
-      <div className="glow-card rounded-2xl p-4">
+      <div className="surface p-4">
         <p className="text-sm text-muted-foreground text-center">Sin alertas. Todo el inventario en buen estado.</p>
       </div>
     );
@@ -32,31 +32,31 @@ export default function StockAlerts({ items, medicines }) {
   return (
     <div className="space-y-2.5">
       {agotados.map(i => (
-        <div key={i.id} className="glow-card rounded-xl p-3 border-red-400/30 flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
+        <div key={i.id} className="surface rounded-xl p-3 border-red-200 flex items-center gap-2.5">
+          <AlertTriangle className="h-4 w-4 text-red-600 shrink-0" />
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground truncate">{i.med?.name || 'Medicamento'}</p>
-            <p className="text-xs text-red-400">Agotado</p>
+            <p className="text-xs text-red-600">Agotado</p>
           </div>
         </div>
       ))}
       {criticos.map(i => (
-        <div key={i.id} className="glow-card rounded-xl p-3 border-amber-400/30 flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+        <div key={i.id} className="surface rounded-xl p-3 border-amber-200 flex items-center gap-2.5">
+          <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground truncate">{i.med?.name || 'Medicamento'}</p>
-            <p className="text-xs text-amber-400">Stock crítico · {i.quantity} uds</p>
+            <p className="text-xs text-amber-700">Stock crítico · {i.quantity} uds</p>
           </div>
         </div>
       ))}
       {porVencer.map(i => {
         const days = Math.round((new Date(i.expiry_date) - today) / (1000 * 60 * 60 * 24));
         return (
-          <div key={i.id} className="glow-card rounded-xl p-3 border-amber-400/30 flex items-center gap-2.5">
-            <CalendarClock className="h-4 w-4 text-amber-400 shrink-0" />
+          <div key={i.id} className="surface rounded-xl p-3 border-amber-200 flex items-center gap-2.5">
+            <CalendarClock className="h-4 w-4 text-amber-700 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-foreground truncate">{i.med?.name || 'Medicamento'}</p>
-              <p className="text-xs text-amber-400">Vence en {days} días · {i.expiry_date}</p>
+              <p className="text-xs text-amber-700">Vence en {days} días · {i.expiry_date}</p>
             </div>
           </div>
         );

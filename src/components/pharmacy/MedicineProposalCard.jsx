@@ -16,9 +16,9 @@ const SOURCE_LABELS = {
 export function ConfidenceBadge({ confidence, source }) {
   const level = confidence >= 0.9 ? 'high' : confidence >= 0.7 ? 'medium' : 'low';
   const config = {
-    high: { icon: ShieldCheck, color: 'text-emerald-300', bg: 'bg-emerald-400/10', border: 'border-emerald-400/30', label: 'Alta confianza' },
-    medium: { icon: AlertTriangle, color: 'text-amber-300', bg: 'bg-amber-400/10', border: 'border-amber-400/30', label: 'Confianza media' },
-    low: { icon: CircleAlert, color: 'text-red-300', bg: 'bg-red-400/10', border: 'border-red-400/30', label: 'Confianza baja' },
+    high: { icon: ShieldCheck, color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200', label: 'Alta confianza' },
+    medium: { icon: AlertTriangle, color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200', label: 'Confianza media' },
+    low: { icon: CircleAlert, color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200', label: 'Confianza baja' },
   }[level];
   const Icon = config.icon;
   return (
@@ -34,9 +34,9 @@ export default function MedicineProposalCard({ med, setMed, confidence, source, 
   const update = (field, value) => setMed(prev => ({ ...prev, [field]: value }));
 
   return (
-    <div className="glow-card rounded-xl p-4 space-y-3">
+    <div className="surface rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-teal-300 uppercase tracking-wide">Medicamento identificado</span>
+        <span className="text-xs font-semibold text-primary uppercase tracking-wide">Medicamento identificado</span>
         <ConfidenceBadge confidence={confidence} source={source} />
       </div>
 
@@ -102,7 +102,7 @@ export default function MedicineProposalCard({ med, setMed, confidence, source, 
           checked={!!med.requires_prescription}
           onChange={(e) => update('requires_prescription', e.target.checked)}
           disabled={!editable}
-          className="accent-teal-400"
+          className="accent-emerald-700"
         />
         <Label htmlFor="rx">Requiere receta médica</Label>
       </div>

@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { useToast } from '@/components/ui/use-toast';
-import BrandHeader from '@/components/BrandHeader';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
@@ -97,13 +96,12 @@ export default function Medicamentos() {
   };
 
   return (
-    <div className="app-gradient-bg min-h-screen">
+    <div className="min-h-[60vh]">
       <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-4xl lg:px-8 lg:py-10">
-      <BrandHeader subtitle="Busca tus medicamentos" />
       <OfflineBanner />
 
-      <p className="eyebrow">Catalogo</p>
-      <h1 className="font-display mt-3 mb-6 text-2xl font-medium tracking-[-0.02em] lg:text-3xl">
+      <p className="eyebrow">Catálogo</p>
+      <h1 className="mt-2 mb-6 text-2xl font-bold tracking-tight lg:text-3xl">
         Busca y compara medicamentos
       </h1>
 

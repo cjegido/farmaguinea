@@ -56,7 +56,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 bg-card rounded-2xl border border-border p-5">
+    <form onSubmit={submit} className="space-y-4 bg-card rounded-xl border border-border p-5">
       <div>
         <Label>Nombre *</Label>
         <Input name="name" value={form.name} onChange={handle} className="mt-1" required />
@@ -108,7 +108,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
           <Input name="longitude" type="number" step="any" value={form.longitude} onChange={handle} className="mt-1" />
         </div>
       </div>
-      <Button type="submit" disabled={saving} className="w-full bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold">
+      <Button type="submit" disabled={saving} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
         {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Guardar cambios
       </Button>
     </form>

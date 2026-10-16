@@ -11,7 +11,7 @@ export default function OwnerStep({ form, errors, onChange }) {
     <div className="space-y-4">
       <div>
         <Label className={LABEL_CLASS}>
-          <User className="h-3.5 w-3.5 text-teal-400" /> Nombre del propietario *
+          <User className="h-3.5 w-3.5 text-primary" /> Nombre del propietario *
         </Label>
         <Input
           placeholder="Ej: Juan Garcia Nzang"
@@ -24,7 +24,7 @@ export default function OwnerStep({ form, errors, onChange }) {
 
       <div>
         <Label className={LABEL_CLASS}>
-          <Store className="h-3.5 w-3.5 text-teal-400" /> Nombre de la farmacia *
+          <Store className="h-3.5 w-3.5 text-primary" /> Nombre de la farmacia *
         </Label>
         <Input
           placeholder="Ej: Farmacia San Jose"
@@ -37,7 +37,7 @@ export default function OwnerStep({ form, errors, onChange }) {
 
       <div>
         <Label className={LABEL_CLASS}>
-          <Phone className="h-3.5 w-3.5 text-teal-400" /> Telefono de contacto *
+          <Phone className="h-3.5 w-3.5 text-primary" /> Telefono de contacto *
         </Label>
         <Input
           type="tel"
@@ -55,7 +55,7 @@ export default function OwnerStep({ form, errors, onChange }) {
 
       <div>
         <Label className={LABEL_CLASS}>
-          <Mail className="h-3.5 w-3.5 text-teal-400" /> Correo electronico *
+          <Mail className="h-3.5 w-3.5 text-primary" /> Correo electronico *
         </Label>
         <Input
           type="email"

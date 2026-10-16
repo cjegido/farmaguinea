@@ -55,8 +55,8 @@ export default function MedicationDetail() {
     }
   }, [id]);
 
-  if (loading) return <div className="app-gradient-bg min-h-screen"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
-  if (!medicine) return <div className="app-gradient-bg min-h-screen"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Medicamento no encontrado.</div></div>;
+  if (loading) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
+  if (!medicine) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Medicamento no encontrado.</div></div>;
 
   const rows = stocks
     .map(s => {
@@ -79,25 +79,25 @@ export default function MedicationDetail() {
   const availableCount = rows.filter(r => r.s.quantity > 0).length;
 
   return (
-    <div className="app-gradient-bg min-h-screen">
-      <div className="max-w-lg mx-auto px-4 py-4">
+    <div className="min-h-[60vh]">
+      <div className="max-w-3xl mx-auto px-4 py-6 lg:px-8">
         <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground mb-4 text-sm hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Volver
         </button>
 
-        <div className="glow-card rounded-2xl p-5 mb-5">
+        <div className="surface p-5 mb-6">
           <div className="flex items-start gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-400/20 to-emerald-400/10 border border-teal-400/25 flex items-center justify-center shrink-0">
-              <Pill className="h-7 w-7 text-teal-300" />
+            <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <Pill className="h-6 w-6 text-primary" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold text-foreground">{medicine.name}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">{medicine.name}</h1>
               {medicine.active_ingredient && (
                 <p className="text-sm text-muted-foreground">{medicine.active_ingredient}{medicine.concentration ? ` · ${medicine.concentration}` : ''}</p>
               )}
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {medicine.forma_farmaceutica && (
-                  <span className="text-[11px] bg-teal-400/10 text-teal-300 rounded-full px-2 py-0.5">
+                  <span className="text-[11px] bg-primary/10 text-primary rounded-full px-2 py-0.5">
                     {FORMA_LABEL[medicine.forma_farmaceutica] || medicine.forma_farmaceutica}
                   </span>
                 )}
@@ -105,7 +105,7 @@ export default function MedicationDetail() {
                   <span className="text-[11px] bg-card border border-border text-muted-foreground rounded-full px-2 py-0.5">{medicine.category}</span>
                 )}
                 {medicine.requires_prescription && (
-                  <span className="text-[11px] bg-amber-500/15 text-amber-400 rounded-full px-2 py-0.5">Receta médica</span>
+                  <span className="text-[11px] bg-amber-50 text-amber-700 rounded-full px-2 py-0.5">Receta médica</span>
                 )}
               </div>
             </div>
@@ -133,27 +133,27 @@ export default function MedicationDetail() {
                 ? `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`
                 : null;
               return (
-                <Link key={s.id} to={`/pharmacy/${p.id}?med=${medicine.id}`} className="block rounded-2xl p-4 glow-card glow-card-hover">
+                <Link key={s.id} to={`/pharmacy/${p.id}?med=${medicine.id}`} className="block p-4 surface surface-hover">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400/20 to-emerald-400/10 border border-teal-400/25 flex items-center justify-center shrink-0">
-                        <span className="text-teal-300 font-bold">{p.name?.[0]?.toUpperCase()}</span>
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                        <span className="text-primary font-bold">{p.name?.[0]?.toUpperCase()}</span>
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
                           <p className="font-semibold text-foreground truncate">{p.name}</p>
-                          {p.verified && <BadgeCheck className="h-4 w-4 text-teal-400 shrink-0" />}
+                          {p.verified && <BadgeCheck className="h-4 w-4 text-primary shrink-0" />}
                         </div>
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-teal-400/70" />
+                          <MapPin className="h-3 w-3 text-primary" />
                           {p.city || p.address}
-                          {dist != null && <span className="text-teal-400/80"> · {formatDistance(dist)}</span>}
+                          {dist != null && <span className="text-primary"> · {formatDistance(dist)}</span>}
                         </p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-bold text-teal-300">{Number(s.price).toLocaleString()} XAF</p>
-                      <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-teal-400' : 'text-red-400'}`}>
+                      <p className="font-semibold tabular-nums text-foreground">{Number(s.price).toLocaleString()} XAF</p>
+                      <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-emerald-700' : 'text-red-600'}`}>
                         <Package className="h-3 w-3" /> {available ? `${s.quantity} en stock` : 'Agotado'}
                       </p>
                     </div>
@@ -167,7 +167,7 @@ export default function MedicationDetail() {
                     {routeUrl && (
                       <span
                         onClick={(e) => { e.preventDefault(); window.open(routeUrl, '_blank'); }}
-                        className="text-[11px] text-teal-300 flex items-center gap-1 hover:underline"
+                        className="text-[11px] text-primary flex items-center gap-1 hover:underline"
                       >
                         <Navigation className="h-3 w-3" /> Cómo llegar
                       </span>

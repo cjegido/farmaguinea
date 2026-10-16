@@ -3,7 +3,7 @@ import { Check, AlertCircle } from 'lucide-react';
 export default function FieldStatus({ error, valid, hint, validLabel = 'Correcto' }) {
   if (error) {
     return (
-      <p className="text-xs text-red-400 mt-1.5 flex items-center gap-1.5">
+      <p className="text-xs text-red-600 mt-1.5 flex items-center gap-1.5">
         <AlertCircle className="h-3 w-3 shrink-0" />
         {error}
       </p>
@@ -11,7 +11,7 @@ export default function FieldStatus({ error, valid, hint, validLabel = 'Correcto
   }
   if (valid) {
     return (
-      <p className="text-xs text-teal-400 mt-1.5 flex items-center gap-1.5">
+      <p className="text-xs text-primary mt-1.5 flex items-center gap-1.5">
         <Check className="h-3 w-3 shrink-0" />
         {validLabel}
       </p>

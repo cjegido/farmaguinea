@@ -30,7 +30,7 @@ export default function AdminPanel() {
   const toggleVerify = async (p) => {
     try {
       await store.Pharmacy.update(p.id, { verified: !p.verified });
-      toast({ title: p.verified ? 'Verificacion retirada' : 'Farmacia verificada' });
+      toast({ title: p.verified ? 'Verificación retirada' : 'Farmacia verificada' });
       load();
     } catch (err) {
       toast({ title: 'Error', variant: 'destructive' });
@@ -59,14 +59,14 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6">
+    <div className="max-w-3xl mx-auto px-4 py-8 lg:px-8">
       <header className="flex items-center gap-3 mb-6">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-300 to-emerald-400 flex items-center justify-center shadow-lg shadow-teal-500/20">
-          <Shield className="h-6 w-6 text-slate-900" />
+        <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Shield className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-foreground">Administracion</h1>
-          <p className="text-xs text-muted-foreground">Gestion de farmacias y aprendizaje</p>
+          <h1 className="text-xl font-bold text-foreground">Administración</h1>
+          <p className="text-xs text-muted-foreground">Gestión de farmacias y aprendizaje</p>
         </div>
       </header>
 
@@ -98,15 +98,15 @@ export default function AdminPanel() {
           ) : (
             <div className="space-y-3">
               {pharmacies.map(p => (
-                <div key={p.id} className="bg-card rounded-2xl border border-border p-4">
+                <div key={p.id} className="surface p-4">
                   <button onClick={() => navigate(`/pharmacy/${p.id}`)} className="w-full text-left flex items-start gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-teal-500/10 flex items-center justify-center shrink-0">
-                      <span className="text-teal-300 font-bold">{p.name?.[0]?.toUpperCase()}</span>
+                    <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <span className="text-primary font-bold">{p.name?.[0]?.toUpperCase()}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <h3 className="font-semibold text-foreground truncate">{p.name}</h3>
-                        {p.verified && <BadgeCheck className="h-4 w-4 text-teal-400 shrink-0" />}
+                        {p.verified && <BadgeCheck className="h-4 w-4 text-primary shrink-0" />}
                       </div>
                       <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                         <MapPin className="h-3 w-3" /> {p.city || p.address}
@@ -117,10 +117,10 @@ export default function AdminPanel() {
                     <div className="flex items-center gap-2">
                       <Switch checked={!!p.verified} onCheckedChange={() => toggleVerify(p)} />
                       <span className="text-sm text-muted-foreground flex items-center gap-1">
-                        <BadgeCheck className="h-4 w-4 text-teal-400" /> Verificada
+                        <BadgeCheck className="h-4 w-4 text-primary" /> Verificada
                       </span>
                     </div>
-                    <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300 hover:bg-red-500/10" onClick={() => handleDelete(p)}>
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(p)}>
                       <Trash2 className="h-4 w-4 mr-1" /> Eliminar
                     </Button>
                   </div>

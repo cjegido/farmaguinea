@@ -148,9 +148,9 @@ export default function PublicaForm({ onSuccess }) {
 
   if (submitted) {
     return (
-      <div className="bg-card border border-border rounded-2xl p-8 text-center">
-        <div className="w-16 h-16 bg-teal-500/15 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 className="h-8 w-8 text-teal-300" />
+      <div className="bg-card border border-border rounded-xl p-8 text-center">
+        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+          <CheckCircle2 className="h-8 w-8 text-primary" />
         </div>
         <h2 className="text-xl font-bold text-foreground mb-2">¡Registro enviado con exito!</h2>
         <p className="text-muted-foreground text-sm mb-4">
@@ -158,7 +158,7 @@ export default function PublicaForm({ onSuccess }) {
           Nuestro equipo la revisara y te contactara pronto para activar tu cuenta.
         </p>
         <div className="bg-muted/50 rounded-lg p-3 text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4 inline mr-1 text-teal-400" />
+          <ShieldCheck className="h-4 w-4 inline mr-1 text-primary" />
           Recibiras el enlace de activacion en <strong className="text-foreground">{form.email}</strong>
         </div>
       </div>
@@ -166,7 +166,7 @@ export default function PublicaForm({ onSuccess }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-6">
+    <div className="bg-card border border-border rounded-xl p-6 shadow-md shadow-slate-200/60">
       <RegistrationStepper steps={STEPS} current={step} />
 
       {step === 0 && <OwnerStep form={form} errors={errors} onChange={update} />}
@@ -214,7 +214,7 @@ export default function PublicaForm({ onSuccess }) {
           <Button
             type="button"
             onClick={goNext}
-            className="flex-1 h-11 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-900 font-semibold"
+            className="flex-1 h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
           >
             {step === 1 ? 'Revisar y enviar' : 'Continuar'}
             <ArrowRight className="h-4 w-4" />

@@ -45,7 +45,7 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
         )}
       </div>
       {open && results.length > 0 && (
-        <div className="absolute z-30 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border border-border bg-popover shadow-2xl shadow-black/60">
+        <div className="absolute z-30 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border border-border bg-popover shadow-lg">
           {results.map(({ key, medicine: m, stats: st }) => {
             const hasStock = st && st.count > 0;
             return (

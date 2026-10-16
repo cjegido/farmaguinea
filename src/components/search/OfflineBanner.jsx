@@ -31,7 +31,7 @@ export default function OfflineBanner() {
   if (isOnline && pendingCount > 0) {
     return (
       <div className={SHELL}>
-        <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+        <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
         <p className="text-xs leading-relaxed text-muted-foreground">Subiendo {pendingCount} cambio(s) pendiente(s)…</p>
       </div>
     );
@@ -41,7 +41,7 @@ export default function OfflineBanner() {
   if (isStale) {
     return (
       <div className={SHELL}>
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
         <p className="text-xs leading-relaxed text-muted-foreground">
           Sin conexión · Datos de hace más de 72h (desactualizados). Reconecta para refrescar. Última actualización: {formatted}.
         </p>
@@ -51,7 +51,7 @@ export default function OfflineBanner() {
 
   return (
     <div className={SHELL}>
-      <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+      <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
       <p className="text-xs leading-relaxed text-muted-foreground">
         Sin conexión · Datos guardados localmente. Última actualización: {formatted}.
       </p>

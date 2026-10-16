@@ -107,7 +107,7 @@ export default function BarcodeScanner({ onScan, onClose }) {
 
         {!scanning && !error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 text-white gap-4">
-            <Camera className="h-12 w-12 text-emerald-400" />
+            <Camera className="h-12 w-12 text-emerald-700" />
             <p className="text-sm text-center px-6">Apunta al codigo de barras del medicamento</p>
             <Button
               onClick={startScanner}

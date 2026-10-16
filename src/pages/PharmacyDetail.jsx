@@ -54,14 +54,14 @@ export default function PharmacyDetail() {
 
   if (loading) {
     return (
-      <div className="app-gradient-bg min-h-screen">
+      <div className="min-h-[60vh]">
         <div className="mx-auto max-w-lg px-4 py-12 text-sm text-muted-foreground lg:max-w-5xl lg:px-8">Cargando...</div>
       </div>
     );
   }
   if (!pharmacy) {
     return (
-      <div className="app-gradient-bg min-h-screen">
+      <div className="min-h-[60vh]">
         <div className="mx-auto max-w-lg px-4 py-12 text-sm text-muted-foreground lg:max-w-5xl lg:px-8">Farmacia no encontrada.</div>
       </div>
     );
@@ -70,12 +70,12 @@ export default function PharmacyDetail() {
   const rows = [
     ['Calle / barrio', pharmacy.street],
     ['Ciudad', pharmacy.city],
-    ['Telefono', pharmacy.phone],
+    ['Teléfono', pharmacy.phone],
     ['Horario', pharmacy.opening_hours],
   ].filter(([, value]) => Boolean(value));
 
   return (
-    <div className="app-gradient-bg min-h-screen">
+    <div className="min-h-[60vh]">
       <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-5xl lg:px-8 lg:py-10">
         <button
           onClick={() => navigate(-1)}
@@ -88,7 +88,7 @@ export default function PharmacyDetail() {
           <div>
             <p className="eyebrow">{pharmacy.city || 'Ficha de farmacia'}</p>
             <div className="mt-3 flex items-start gap-2">
-              <h1 className="font-display text-[2rem] font-medium leading-[1.08] tracking-[-0.02em] text-foreground lg:text-[2.5rem]">
+              <h1 className="text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
                 {pharmacy.name}
               </h1>
               {pharmacy.verified && <BadgeCheck className="mt-1.5 h-5 w-5 shrink-0 text-primary" />}
@@ -99,7 +99,7 @@ export default function PharmacyDetail() {
               <dl className="mt-8 border-t border-border">
                 {rows.map(([label, value]) => (
                   <div key={label} className="flex items-baseline justify-between gap-6 border-b border-border py-3.5">
-                    <dt className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{label}</dt>
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
                     <dd className="text-right text-sm text-foreground">{value}</dd>
                   </div>
                 ))}

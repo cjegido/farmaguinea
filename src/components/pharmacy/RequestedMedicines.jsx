@@ -21,7 +21,7 @@ export default function RequestedMedicines({ requestedIds = [], stocks = [], med
   return (
     <section>
       <p className="eyebrow">Disponibilidad</p>
-      <h2 className="font-display mt-2 text-lg font-medium tracking-[-0.01em] text-foreground lg:text-xl">
+      <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground">
         {requestedIds.length > 1 ? 'Medicamentos solicitados' : 'Medicamento solicitado'}
       </h2>
 
@@ -42,7 +42,7 @@ export default function RequestedMedicines({ requestedIds = [], stocks = [], med
                   {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                     {m?.requires_prescription && (
-                      <span className="rounded border border-amber-400/40 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-amber-400">
+                      <span className="rounded border border-amber-200 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 bg-amber-50">
                         Receta
                       </span>
                     )}
