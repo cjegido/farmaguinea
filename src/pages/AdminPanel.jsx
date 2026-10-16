@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import LearningPanel from '@/components/admin/LearningPanel';
+import SeedTestDataCard from '@/components/admin/SeedTestDataCard';
 
 export default function AdminPanel() {
   const { user } = useAuth();
@@ -130,8 +131,9 @@ export default function AdminPanel() {
           )}
         </TabsContent>
 
-        <TabsContent value="aprendizaje">
+        <TabsContent value="aprendizaje" className="space-y-5">
           <LearningPanel />
+          <SeedTestDataCard onDone={load} />
         </TabsContent>
       </Tabs>
     </div>
