@@ -295,6 +295,15 @@ export default function StockForm({ pharmacyId, editing, onSaved, onCancel, medi
       } else {
         await store.StockItem.create(payload);
         toast({ title: 'Producto añadido' });
+        // Medicamento nuevo para la farmacia: avisar a sus suscriptores (el servidor comprueba que sea nuevo)
+        if (newQty > 0 && navigator.onLine) {
+          base44.functions.invoke('notifySubscribers', { medicine_id: medicineId, pharmacy_id: pharmacyId })
+            .then((res) => {
+              const n = (res?.data || res)?.notified;
+              if (n > 0) toast({ title: `Avisados ${n} suscriptor${n === 1 ? '' : 'es'}` });
+            })
+            .catch(() => {});
+        }
       }
       // Registrar movimiento de stock
       try {

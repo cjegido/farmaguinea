@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import Logo from '@/components/Logo';
 import ProfileMenu from '@/components/ProfileMenu';
+import NotificationsBell from '@/components/NotificationsBell';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
@@ -35,7 +36,10 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <ProfileMenu />
+        <div className="flex items-center gap-1.5">
+          <NotificationsBell />
+          <ProfileMenu />
+        </div>
       </div>
     </header>
   );

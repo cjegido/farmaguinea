@@ -1,0 +1,72 @@
+{
+  "name": "PharmacySubscription",
+  "type": "object",
+  "properties": {
+    "pharmacy_id": {
+      "type": "string",
+      "description": "Farmacia a la que se suscribe el usuario"
+    },
+    "user_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Correo del usuario suscrito"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nombre del usuario suscrito (para el panel de la farmacia)"
+    },
+    "notify_new_medicines": {
+      "type": "boolean",
+      "default": true,
+      "description": "Recibir aviso cuando la farmacia anade un medicamento nuevo"
+    }
+  },
+  "required": [
+    "pharmacy_id",
+    "user_email"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "data.pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

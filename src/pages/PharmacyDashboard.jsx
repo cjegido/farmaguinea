@@ -8,6 +8,7 @@ import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDas
 import { Button } from '@/components/ui/button';
 import PharmacyQR from '@/components/pharmacy/PharmacyQR';
 import { alertCounts } from '@/lib/stockStatus';
+import { countSubscribers } from '@/lib/subscriptions';
 import StockManager from '@/components/pharmacy/StockManager';
 import PharmacyProfileForm from '@/components/pharmacy/PharmacyProfileForm';
 import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
@@ -31,6 +32,12 @@ export default function PharmacyDashboard() {
   const [tab, setTab] = useState(searchParams.get('tab') || 'resumen');
   const [stockFilter, setStockFilter] = useState('all');
   const alerts = useMemo(() => alertCounts(items), [items]);
+  const [subscribers, setSubscribers] = useState(null);
+
+  useEffect(() => {
+    if (!pharmacyId || isDemo) return;
+    countSubscribers(pharmacyId).then(setSubscribers).catch(() => setSubscribers(null));
+  }, [pharmacyId, isDemo]);
 
   // Desde un KPI: los avisos van a su pestaña y el resto al inventario filtrado
   const openFromKpi = (key) => {
@@ -113,7 +120,10 @@ export default function PharmacyDashboard() {
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{pharmacy?.name || 'Mi Farmacia'}</h1>
-          <p className="text-sm text-muted-foreground">Panel de la farmacia{isDemo ? ' · Demo' : ''}</p>
+          <p className="text-sm text-muted-foreground">
+            Panel de la farmacia{isDemo ? ' · Demo' : ''}
+            {subscribers != null && <> · <span className="font-medium text-foreground">{subscribers}</span> suscriptor{subscribers === 1 ? '' : 'es'}</>}
+          </p>
         </div>
         {alerts.total > 0 && (
           <button

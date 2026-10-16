@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
-import { Shield, BadgeCheck, Store, MapPin, Trash2, Brain, Inbox } from 'lucide-react';
+import { Shield, BadgeCheck, Store, MapPin, Trash2, Brain, Inbox, UserCheck } from 'lucide-react';
+import AssignOwnerDialog from '@/components/admin/AssignOwnerDialog';
 import LeadsPanel from '@/components/admin/LeadsPanel';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -16,6 +17,7 @@ export default function AdminPanel() {
   const { user } = useAuth();
   const [pharmacies, setPharmacies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [assigning, setAssigning] = useState(null);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -121,9 +123,14 @@ export default function AdminPanel() {
                         <BadgeCheck className="h-4 w-4 text-primary" /> Verificada
                       </span>
                     </div>
-                    <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(p)}>
-                      <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => setAssigning(p)}>
+                        <UserCheck className="h-4 w-4 mr-1" /> Responsable
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(p)}>
+                        <Trash2 className="h-4 w-4 mr-1" /> Eliminar
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -136,6 +143,16 @@ export default function AdminPanel() {
           <SeedTestDataCard onDone={load} />
         </TabsContent>
       </Tabs>
+
+      {assigning && (
+        <AssignOwnerDialog
+          key={assigning.id}
+          pharmacy={assigning}
+          open={!!assigning}
+          onOpenChange={(v) => { if (!v) setAssigning(null); }}
+          onDone={load}
+        />
+      )}
     </div>
   );
 }

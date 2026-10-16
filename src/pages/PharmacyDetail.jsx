@@ -1,16 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
 import {
-  ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Moon, Landmark,
+  ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Landmark, Lock, BellRing,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PharmacyMap from '@/components/pharmacy/PharmacyMap';
 import RequestedMedicines from '@/components/pharmacy/RequestedMedicines';
-import PharmacyMedicineLookup from '@/components/pharmacy/PharmacyMedicineLookup';
+import PharmacyInventory from '@/components/pharmacy/PharmacyInventory';
+import SubscribeButton from '@/components/pharmacy/SubscribeButton';
+import { useSubscription } from '@/lib/subscriptions';
 import PharmacyHours from '@/components/pharmacy/PharmacyHours';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
-import { currentDuty } from '@/lib/openingHours';
 import { haversineKm, formatDistance } from '@/lib/geo';
 
 function initials(name = '') {
@@ -36,10 +37,10 @@ export default function PharmacyDetail() {
   const [pharmacy, setPharmacy] = useState(null);
   const [stocks, setStocks] = useState([]);
   const [medicines, setMedicines] = useState({});
-  const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [userLocation, setUserLocation] = useState(null);
   const [shared, setShared] = useState(false);
+  const sub = useSubscription(id);
 
   useEffect(() => {
     if (!id) return;
@@ -62,7 +63,6 @@ export default function PharmacyDetail() {
   }, [id, requestedIds]);
 
   useEffect(() => {
-    store.Medicine.list().then(setCatalog).catch(() => setCatalog([]));
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
@@ -114,10 +114,6 @@ export default function PharmacyDetail() {
     } catch { /* cancelado */ }
   };
 
-  const addRequested = (medId) => {
-    const ids = [...new Set([...requestedIds, medId])];
-    setSearchParams({ meds: ids.join(',') }, { replace: true });
-  };
   const removeRequested = (medId) => {
     const ids = requestedIds.filter(x => x !== medId);
     setSearchParams(ids.length ? { meds: ids.join(',') } : {}, { replace: true });
@@ -155,11 +151,6 @@ export default function PharmacyDetail() {
                     </span>
                   )}
                   <OpenStatusBadge pharmacy={pharmacy} />
-                  {currentDuty(pharmacy) && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-800">
-                      <Moon className="h-3.5 w-3.5" /> De guardia hoy
-                    </span>
-                  )}
                   {pharmacy.city && (
                     <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
                       <MapPin className="h-3.5 w-3.5" /> {pharmacy.city}
@@ -186,6 +177,7 @@ export default function PharmacyDetail() {
                   <a href={routeUrl} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" /> Cómo llegar</a>
                 </Button>
               )}
+              {sub.isSubscribed && <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />}
               <Button variant="ghost" onClick={share}>
                 {shared ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />} {shared ? 'Enlace copiado' : 'Compartir'}
               </Button>
@@ -196,22 +188,64 @@ export default function PharmacyDetail() {
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_400px] lg:gap-10 lg:px-8 lg:py-10">
         <div className="space-y-8">
-          {/* Disponibilidad: solo lo que el visitante pregunta */}
-          <section className="surface p-5 lg:p-6">
-            <h2 className="text-lg font-semibold text-foreground">¿Tienen tu medicamento?</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Busca un medicamento para comprobar si esta farmacia lo tiene ahora mismo.
-            </p>
-            <div className="mt-4">
-              <PharmacyMedicineLookup catalog={catalog} selectedIds={requestedIds} onAdd={addRequested} />
-            </div>
-            <RequestedMedicines
-              requestedIds={requestedIds}
-              stocks={stocks}
-              medicines={medicines}
-              onRemove={removeRequested}
-            />
-          </section>
+          {/* Lo que el visitante busco en el buscador publico */}
+          {requestedIds.length > 0 && (
+            <section className="surface p-5 lg:p-6">
+              <h2 className="text-lg font-semibold text-foreground">
+                {requestedIds.length > 1 ? 'Los medicamentos que buscas' : 'El medicamento que buscas'}
+              </h2>
+              <RequestedMedicines
+                requestedIds={requestedIds}
+                stocks={stocks}
+                medicines={medicines}
+                onRemove={removeRequested}
+              />
+            </section>
+          )}
+
+          {/* Inventario disponible: solo suscriptores (y la propia farmacia) */}
+          {sub.hasAccess ? (
+            <section className="surface p-5 lg:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground">Medicamentos disponibles</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Lo que tiene ahora mismo {pharmacy.name}. Precios orientativos.</p>
+                </div>
+                {sub.isSubscribed && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+                    <BellRing className="h-3 w-3" /> Suscrito
+                  </span>
+                )}
+              </div>
+              <PharmacyInventory pharmacyId={pharmacy.id} />
+            </section>
+          ) : !sub.loading && (
+            <section className="overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 lg:p-6">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <Lock className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold text-foreground">Consulta todo lo que tiene esta farmacia</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Suscríbete a {pharmacy.name} para buscar entre todos sus medicamentos disponibles y recibir
+                    un aviso cada vez que incorpore uno nuevo. Es gratis.
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-sm text-foreground">
+                    <li className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Buscador propio de la farmacia</li>
+                    <li className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Avisos de medicamentos nuevos</li>
+                  </ul>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />
+                    <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">o usa el buscador general</Link>
+                  </div>
+                  {!sub.isAuthenticated && (
+                    <p className="mt-2 text-xs text-muted-foreground">Necesitas iniciar sesión para suscribirte.</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
 
           {pharmacy.description && (
             <section>

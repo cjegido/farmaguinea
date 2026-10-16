@@ -3,8 +3,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // Carga de datos de prueba (solo administradores):
 // 1) Catalogo: los 100 medicamentos del "Formulario Farmaceutico" de Guinea Ecuatorial
 //    (sin precio: el precio lo fija cada farmacia). No duplica los que ya existan.
-// 2) Farmacia de prueba "Farmacia Annobón" con stock de los 50 primeros, usando los
-//    precios del formulario como precios de prueba.
+// 2) "Farmacia Annobón" con stock inicial de los 50 primeros, usando los precios del
+//    formulario como precios iniciales (la farmacia los ajusta desde su panel).
 // Se puede ejecutar varias veces: no crea duplicados.
 
 const PHARMACY_NAME = 'Farmacia Annobón';
@@ -184,7 +184,7 @@ export default async function(req: Request): Promise<Response> {
         city: 'San Antonio de Palé',
         reference_point: 'Junto a la iglesia, frente a la plaza',
         phone: '222000000',
-        description: 'Farmacia de prueba creada para validar la plataforma. No es una farmacia real.',
+        description: 'Farmacia de San Antonio de Palé, en la isla de Annobón.',
         latitude: -1.4069,
         longitude: 5.6326,
         verified: false,
