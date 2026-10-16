@@ -2,12 +2,15 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
 import {
-  ArrowLeft, BadgeCheck, MapPin, Phone, Clock, Navigation, Share2, MessageCircle, Check, Moon,
+  ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Moon, Landmark,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PharmacyMap from '@/components/pharmacy/PharmacyMap';
 import RequestedMedicines from '@/components/pharmacy/RequestedMedicines';
 import PharmacyMedicineLookup from '@/components/pharmacy/PharmacyMedicineLookup';
+import PharmacyHours from '@/components/pharmacy/PharmacyHours';
+import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
+import { currentDuty } from '@/lib/openingHours';
 import { haversineKm, formatDistance } from '@/lib/geo';
 
 function initials(name = '') {
@@ -122,7 +125,7 @@ export default function PharmacyDetail() {
 
   const facts = [
     { icon: MapPin, label: 'Dirección', value: fullAddress },
-    { icon: Clock, label: 'Horario', value: pharmacy.is_24h ? 'Abierta 24 horas' : pharmacy.opening_hours },
+    { icon: Landmark, label: 'Referencia cercana', value: pharmacy.reference_point },
     { icon: Phone, label: 'Teléfono', value: pharmacy.phone, href: pharmacy.phone ? `tel:${pharmacy.phone}` : null },
   ].filter(f => f.value);
 
@@ -151,9 +154,10 @@ export default function PharmacyDetail() {
                       <BadgeCheck className="h-3.5 w-3.5" /> Verificada
                     </span>
                   )}
-                  {pharmacy.is_24h && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-800">
-                      <Moon className="h-3.5 w-3.5" /> De guardia 24 h
+                  <OpenStatusBadge pharmacy={pharmacy} />
+                  {currentDuty(pharmacy) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-800">
+                      <Moon className="h-3.5 w-3.5" /> De guardia hoy
                     </span>
                   )}
                   {pharmacy.city && (
@@ -233,6 +237,7 @@ export default function PharmacyDetail() {
               </div>
             ))}
           </div>
+          <PharmacyHours pharmacy={pharmacy} />
           <PharmacyMap pharmacy={pharmacy} userLocation={userLocation} />
         </aside>
       </div>

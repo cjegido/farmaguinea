@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, BadgeCheck, Navigation, Clock, Pill, FileText, Chevr
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
 import { medicineSubtitle, looksLikeComposition } from '@/lib/medicineSanitize';
+import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 
 const FORMA_LABEL = {
   comprimidos: 'Comprimidos', capsulas: 'Cápsulas', jarabe: 'Jarabe',
@@ -192,6 +193,7 @@ export default function MedicationDetail() {
                     <div className="flex items-center gap-1.5">
                       <p className="truncate font-semibold text-foreground">{p.name}</p>
                       {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
+                      <span className="shrink-0"><OpenStatusBadge pharmacy={p} showDetail={false} size="sm" /></span>
                       {i === 0 && rows.length > 1 && (
                         <span className="ml-1 shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200">
                           {dist != null ? 'Más cercana' : 'Mejor precio'}

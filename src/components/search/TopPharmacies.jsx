@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { MapPin, BadgeCheck, Check, X, Clock, ArrowUpDown } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';
+import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 
 const SORT_OPTIONS = [
   { value: 'distancia', label: 'Distancia' },
@@ -134,6 +135,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
               <div className="flex items-center gap-2">
                 <p className="truncate font-medium text-foreground">{p.name}</p>
                 {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
+                      <span className="shrink-0"><OpenStatusBadge pharmacy={p} showDetail={false} size="sm" /></span>
               </div>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
