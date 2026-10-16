@@ -28,6 +28,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
   const { toast } = useToast();
   const [form, setForm] = useState({
     name: pharmacy?.name || '',
+    owner_name: pharmacy?.owner_name || '',
     address: pharmacy?.address || '',
     city: pharmacy?.city || '',
     street: pharmacy?.street || '',
@@ -65,6 +66,7 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
     try {
       const payload = {
         name: form.name,
+        owner_name: form.owner_name.trim() || undefined,
         address: form.address,
         city: form.city,
         street: form.street,
@@ -100,6 +102,10 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
         <div>
           <Label>Nombre *</Label>
           <Input name="name" value={form.name} onChange={handle} className="mt-1" required />
+        </div>
+        <div>
+          <Label>Nombre del propietario</Label>
+          <Input name="owner_name" value={form.owner_name} onChange={handle} placeholder="Farmacéutico titular" className="mt-1" />
         </div>
         <div>
           <Label>Dirección *</Label>

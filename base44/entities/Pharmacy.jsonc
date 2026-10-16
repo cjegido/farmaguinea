@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Nombre de la farmacia"
     },
+    "owner_name": {
+      "type": "string",
+      "description": "Nombre del propietario o farmaceutico titular (el del formulario de registro)"
+    },
     "address": {
       "type": "string",
       "description": "Direcci\u00f3n completa"

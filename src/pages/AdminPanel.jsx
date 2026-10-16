@@ -114,6 +114,9 @@ export default function AdminPanel() {
                       <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                         <MapPin className="h-3 w-3" /> {p.city || p.address}
                       </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Propietario: {p.owner_name || <span className="italic">sin indicar</span>}
+                      </p>
                     </div>
                   </button>
                   <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
@@ -125,7 +128,7 @@ export default function AdminPanel() {
                     </div>
                     <div className="flex gap-1">
                       <Button variant="ghost" size="sm" onClick={() => setAssigning(p)}>
-                        <UserCheck className="h-4 w-4 mr-1" /> Responsable
+                        <UserCheck className="h-4 w-4 mr-1" /> Propietario
                       </Button>
                       <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(p)}>
                         <Trash2 className="h-4 w-4 mr-1" /> Eliminar

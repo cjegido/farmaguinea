@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
 import {
-  ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Landmark, Lock, BellRing,
+  ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Landmark, Lock, BellRing, UserRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PharmacyMap from '@/components/pharmacy/PharmacyMap';
@@ -123,6 +123,7 @@ export default function PharmacyDetail() {
     { icon: MapPin, label: 'Dirección', value: fullAddress },
     { icon: Landmark, label: 'Referencia cercana', value: pharmacy.reference_point },
     { icon: Phone, label: 'Teléfono', value: pharmacy.phone, href: pharmacy.phone ? `tel:${pharmacy.phone}` : null },
+    { icon: UserRound, label: 'Farmacéutico titular', value: pharmacy.owner_name },
   ].filter(f => f.value);
 
   return (

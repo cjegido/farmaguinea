@@ -10,8 +10,8 @@ const POINTS = [
 
 export default function HeroSection({ children }) {
   return (
-    <section className="grid items-start gap-10 py-10 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:py-16">
-      <div className="lg:pt-6">
+    <section className="grid items-start gap-8 py-6 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:py-16">
+      <div className="order-2 lg:order-1 lg:pt-6">
         <p className="eyebrow">Red farmacéutica de Guinea Ecuatorial</p>
 
         <h1 className="mt-4 text-[2.1rem] font-bold leading-[1.1] tracking-tight text-foreground lg:text-5xl lg:leading-[1.08]">
@@ -43,7 +43,7 @@ export default function HeroSection({ children }) {
         </div>
       </div>
 
-      <div>{children}</div>
+      <div className="order-1 lg:order-2">{children}</div>
     </section>
   );
 }

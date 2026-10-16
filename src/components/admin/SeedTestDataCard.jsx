@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Database, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { apiErrorMessage } from '@/lib/apiError';
 
 // Carga el catalogo de 100 medicamentos y la farmacia de prueba "Farmacia Annobón" con 50 en stock.
 // La funcion del servidor no duplica nada si se ejecuta otra vez.
@@ -22,7 +23,7 @@ export default function SeedTestDataCard({ onDone }) {
       setResult(data);
       onDone?.();
     } catch (e) {
-      setError(e?.message || 'No se pudo completar la carga');
+      setError(apiErrorMessage(e, 'No se pudo completar la carga'));
     } finally {
       setRunning(false);
     }

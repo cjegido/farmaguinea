@@ -14,9 +14,11 @@ import AdminPanel from './pages/AdminPanel';
 import Medicamentos from './pages/Medicamentos';
 import MedicationDetail from './pages/MedicationDetail';
 import PublicaTuFarmacia from './pages/PublicaTuFarmacia';
+import Acceder from './pages/Acceder';
+import { base44 } from '@/api/base44Client';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
@@ -27,8 +29,9 @@ const AuthenticatedApp = () => {
   }
 
   if (authError) {
+    // La app entera exige sesion (configuracion de Base44): pagina de acceso de la plataforma
     if (authError.type === 'auth_required') {
-      navigateToLogin();
+      if (window.location.pathname !== '/acceder') base44.auth.redirectToLogin(window.location.href);
       return null;
     }
     return (
@@ -51,6 +54,7 @@ const AuthenticatedApp = () => {
         <Route path="/medicamento/:id" element={<MedicationDetail />} />
         <Route path="/publica" element={<PublicaTuFarmacia />} />
       </Route>
+      <Route path="/acceder" element={<Acceder />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

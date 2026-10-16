@@ -5,70 +5,94 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, UserCheck } from 'lucide-react';
+import { Loader2, UserCheck, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { apiErrorData, apiErrorMessage } from '@/lib/apiError';
 
-// Asigna la cuenta que gestionara una farmacia. Al iniciar sesion con ese correo y entrar
-// en "Mi farmacia", la cuenta queda vinculada automaticamente.
+// Propietario de la farmacia (el nombre del formulario de registro) y, opcionalmente,
+// la cuenta que la gestionara desde "Mi farmacia".
 export default function AssignOwnerDialog({ pharmacy, open, onOpenChange, onDone }) {
   const { toast } = useToast();
-  const [email, setEmail] = useState(pharmacy?.email || '');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(pharmacy?.owner_name || '');
+  const [email, setEmail] = useState('');
   const [sendEmail, setSendEmail] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [conflict, setConflict] = useState(null); // nombre de la farmacia que ya gestiona ese correo
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const save = async (move = false) => {
     setSaving(true);
     try {
       const res = await base44.functions.invoke('assignPharmacyOwner', {
-        pharmacy_id: pharmacy.id, email, full_name: name, send_email: sendEmail,
+        pharmacy_id: pharmacy.id,
+        owner_name: name,
+        email: email.trim() || undefined,
+        send_email: sendEmail,
+        move,
       });
       const data = res?.data || res;
-      if (data?.error) throw new Error(data.error);
-      toast({
-        title: 'Responsable asignado',
-        description: sendEmail
-          ? (data.emailSent ? `Enviado el correo de activación a ${data.email}.` : `Asignado, pero el correo no se pudo enviar: ${data.emailError || 'error desconocido'}`)
-          : `${data.email} podrá gestionar la farmacia al iniciar sesión.`,
-      });
+      if (data?.error) throw Object.assign(new Error(data.error), { data });
+      const parts = [`Propietario: ${data.owner_name}.`];
+      if (data.linked_email) parts.push(data.moved ? `${data.linked_email} pasa a gestionar esta farmacia.` : `${data.linked_email} podrá gestionarla al iniciar sesión.`);
+      if (data.linked_email && sendEmail) parts.push(data.emailSent ? 'Correo de activación enviado.' : `No se pudo enviar el correo (${data.emailError || 'error desconocido'}).`);
+      toast({ title: 'Farmacia actualizada', description: parts.join(' ') });
       onOpenChange(false);
       onDone?.();
     } catch (err) {
-      toast({ title: 'No se pudo asignar', description: err?.message, variant: 'destructive' });
+      const data = apiErrorData(err);
+      if (data?.conflict) {
+        setConflict(data.conflict_pharmacy_name || 'otra farmacia');
+      } else {
+        toast({ title: 'No se pudo guardar', description: apiErrorMessage(err), variant: 'destructive' });
+      }
     } finally {
       setSaving(false);
     }
   };
 
+  const submit = (e) => { e.preventDefault(); setConflict(null); save(false); };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><UserCheck className="h-5 w-5 text-primary" /> Asignar responsable</DialogTitle>
-          <DialogDescription>
-            {pharmacy?.name}: la persona que gestionará el inventario y el perfil. Al iniciar sesión con este
-            correo y abrir «Mi farmacia», su cuenta quedará vinculada.
-          </DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><UserCheck className="h-5 w-5 text-primary" /> Propietario</DialogTitle>
+          <DialogDescription>{pharmacy?.name}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <Label>Nombre del responsable *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" required />
+            <Label>Nombre del propietario *</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" placeholder="Como en el formulario de registro" required />
           </div>
-          <div>
-            <Label>Correo electrónico *</Label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1" required />
+
+          <div className="rounded-lg border border-border p-3">
+            <Label>Cuenta de acceso (opcional)</Label>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Correo con el que el propietario gestionará la farmacia desde «Mi farmacia». Déjalo vacío para guardar solo el nombre.
+            </p>
+            <Input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setConflict(null); }} className="mt-2" placeholder="correo@ejemplo.com" />
+            {email.trim() && (
+              <div className="mt-3 flex items-center justify-between">
+                <Label className="cursor-pointer text-sm font-normal">Enviar correo de activación</Label>
+                <Switch checked={sendEmail} onCheckedChange={setSendEmail} />
+              </div>
+            )}
           </div>
-          <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
-            <div>
-              <Label className="cursor-pointer">Enviar correo de activación</Label>
-              <p className="text-xs text-muted-foreground">Con el enlace para crear la cuenta</p>
+
+          {conflict && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Ese correo ya gestiona <strong>{conflict}</strong>. Una cuenta solo puede gestionar una farmacia.</span>
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" size="sm" onClick={() => save(true)} disabled={saving}>Pasarla a {pharmacy?.name}</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setConflict(null)}>Usar otro correo</Button>
+              </div>
             </div>
-            <Switch checked={sendEmail} onCheckedChange={setSendEmail} />
-          </div>
+          )}
+
           <Button type="submit" disabled={saving} className="w-full">
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Asignar
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Guardar
           </Button>
         </form>
       </DialogContent>

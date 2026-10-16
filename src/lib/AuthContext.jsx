@@ -100,12 +100,14 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(false);
       setIsAuthenticated(false);
       
-      // If user auth fails, it might be an expired token
+      // Sesion caducada o token no valido: se descarta y se sigue como visitante,
+      // sin obligar a iniciar sesion para consultar la parte publica
       if (error.status === 401 || error.status === 403) {
-        setAuthError({
-          type: 'auth_required',
-          message: 'Authentication required'
-        });
+        try {
+          window.localStorage.removeItem('base44_access_token');
+          window.localStorage.removeItem('token');
+        } catch { /* sin almacenamiento */ }
+        setUser(null);
       }
     }
   };
@@ -115,17 +117,20 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     
     if (shouldRedirect) {
-      // Use the SDK's logout method which handles token cleanup and redirect
-      base44.auth.logout(window.location.href);
+      // Cierra la sesion en el servidor y vuelve al inicio
+      base44.auth.logout(`${window.location.origin}/`);
     } else {
       // Just remove the token without redirect
       base44.auth.logout();
     }
   };
 
-  const navigateToLogin = () => {
-    // Use the SDK's redirectToLogin method
-    base44.auth.redirectToLogin(window.location.href);
+  // Pagina de acceso propia; al terminar vuelve a donde estaba el usuario
+  const navigateToLogin = (mode) => {
+    const next = `${window.location.pathname}${window.location.search}`;
+    const params = new URLSearchParams({ next });
+    if (mode === 'registro') params.set('modo', 'registro');
+    window.location.assign(`/acceder?${params}`);
   };
 
   return (

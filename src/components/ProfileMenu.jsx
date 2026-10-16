@@ -7,10 +7,17 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
-import { User, Store, Shield, Plus, LogIn } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Store, Shield, Plus, LogOut } from 'lucide-react';
+
+function initials(user) {
+  const base = (user?.full_name || user?.email || '?').trim();
+  const parts = base.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
+}
 
 export default function ProfileMenu() {
-  const { user, isAuthenticated, navigateToLogin } = useAuth();
+  const { user, isAuthenticated, navigateToLogin, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdmin = user?.role === 'admin';
@@ -25,14 +32,23 @@ export default function ProfileMenu() {
       .catch(() => {});
   }, [pharmacyId, location.pathname]);
 
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={() => navigateToLogin()}>Iniciar sesión</Button>
+        <Button size="sm" className="hidden sm:inline-flex" onClick={() => navigateToLogin('registro')}>Crear cuenta</Button>
+      </div>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="relative w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-slate-200 transition shrink-0"
+          className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90"
           aria-label={alerts ? `Cuenta, ${alerts} avisos de inventario` : 'Cuenta'}
         >
-          <User className="h-5 w-5 text-muted-foreground" />
+          {initials(user)}
           {alerts > 0 && (
             <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold leading-[18px] text-white ring-2 ring-background">
               {alerts > 9 ? '9+' : alerts}
@@ -40,35 +56,31 @@ export default function ProfileMenu() {
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 bg-popover border-border">
-        {isAuthenticated && user && (
-          <>
-            <DropdownMenuLabel className="text-muted-foreground font-normal truncate">
-              {user.email || user.full_name || 'Cuenta'}
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-          </>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="font-normal">
+          {user?.full_name && <p className="truncate text-sm font-semibold text-foreground">{user.full_name}</p>}
+          <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {pharmacyId || isAdmin ? (
+          <DropdownMenuItem onClick={() => navigate('/mi-farmacia')}>
+            <Store className="h-4 w-4 text-muted-foreground" /> Mi farmacia
+            {alerts > 0 && <span className="ml-auto rounded-full bg-red-50 px-1.5 text-[11px] font-semibold text-red-700">{alerts}</span>}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onClick={() => navigate('/publica')}>
+            <Plus className="h-4 w-4 text-muted-foreground" /> Registrar mi farmacia
+          </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={() => navigate('/mi-farmacia')} className="text-foreground">
-          <Store className="h-4 w-4 text-muted-foreground" /> {isAuthenticated ? 'Mi farmacia' : 'Mi farmacia (demo)'}
-          {alerts > 0 && <span className="ml-auto rounded-full bg-red-50 px-1.5 text-[11px] font-semibold text-red-700">{alerts}</span>}
-        </DropdownMenuItem>
         {isAdmin && (
-          <DropdownMenuItem onClick={() => navigate('/admin/farmacias')} className="text-foreground">
+          <DropdownMenuItem onClick={() => navigate('/admin/farmacias')}>
             <Shield className="h-4 w-4 text-muted-foreground" /> Administración
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={() => navigate('/publica')} className="text-foreground">
-          <Plus className="h-4 w-4 text-muted-foreground" /> Publicar farmacia
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => logout()} className="text-red-700 focus:text-red-700">
+          <LogOut className="h-4 w-4" /> Cerrar sesión
         </DropdownMenuItem>
-        {!isAuthenticated && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={navigateToLogin} className="text-foreground">
-              <LogIn className="h-4 w-4 text-muted-foreground" /> Iniciar sesión
-            </DropdownMenuItem>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

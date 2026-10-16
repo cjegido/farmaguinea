@@ -112,6 +112,7 @@ export default async function(req: Request): Promise<Response> {
     // Crear el perfil publico de la farmacia
     const pharmacy = await base44.asServiceRole.entities.Pharmacy.create({
       name: lead.pharmacy_name,
+      owner_name: lead.full_name || '',
       address: lead.city || 'Direccion por completar',
       city: lead.city,
       phone: lead.phone,

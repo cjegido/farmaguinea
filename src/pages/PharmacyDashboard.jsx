@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
@@ -17,8 +17,11 @@ import StockHistory from '@/components/pharmacy/StockHistory';
 import QuickScanDialog from '@/components/pharmacy/QuickScanDialog';
 
 export default function PharmacyDashboard() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, navigateToLogin } = useAuth();
   const userPharmacyId = user?.data?.pharmacy_id || user?.pharmacy_id;
+  // Una cuenta normal sin farmacia no ve la demo de otra farmacia: se le explica que hacer
+  const isPlainAccount = isAuthenticated && !userPharmacyId && user?.role !== 'admin';
+  const [linkState, setLinkState] = useState(isPlainAccount ? 'checking' : 'idle'); // checking | none
   const [demoPharmacyId, setDemoPharmacyId] = useState(null);
   const pharmacyId = userPharmacyId || demoPharmacyId;
   const isDemo = !userPharmacyId;
@@ -47,6 +50,7 @@ export default function PharmacyDashboard() {
   };
 
   const loadDashboard = () => {
+    if (isPlainAccount) { setLoading(false); return; }
     if (!pharmacyId) {
       // Modo demo: usar la primera farmacia disponible
       store.Pharmacy.list()
@@ -81,13 +85,40 @@ export default function PharmacyDashboard() {
           const data = res?.data || res;
           if (data?.linked && data.pharmacy_id && !data.already) {
             window.location.reload();
+            return;
           }
+          setLinkState('none');
         })
-        .catch(() => {});
+        .catch(() => setLinkState('none'));
     }
   }, [isAuthenticated, userPharmacyId, user?.email]);
 
   useEffect(() => { loadDashboard(); }, [pharmacyId]);
+
+  if (isPlainAccount) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <Store className="h-6 w-6 text-primary" />
+        </div>
+        {linkState === 'checking' ? (
+          <p className="mt-4 text-sm text-muted-foreground">Comprobando si tu cuenta tiene una farmacia…</p>
+        ) : (
+          <>
+            <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground">Tu cuenta no tiene una farmacia vinculada</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Si ya registraste tu farmacia, se vinculará sola cuando la solicitud esté aprobada. Entra con el
+              mismo correo que pusiste en el registro ({user?.email}).
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <Button asChild><Link to="/publica">Registrar mi farmacia</Link></Button>
+              <Button variant="outline" onClick={() => window.location.reload()}>Volver a comprobar</Button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (loading) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
 
@@ -109,7 +140,8 @@ export default function PharmacyDashboard() {
         <div className="mb-5 flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
           <p className="text-sm text-sky-900">
-            Estás viendo una <span className="font-semibold">demo</span> del panel de farmacéutico. Inicia sesión para guardar cambios reales en tu inventario.
+            Estás viendo una <span className="font-semibold">demo</span> del panel de farmacéutico con datos de ejemplo.{' '}
+            <button onClick={() => navigateToLogin()} className="font-semibold underline underline-offset-2">Inicia sesión</button> para gestionar tu farmacia.
           </p>
         </div>
       )}
