@@ -57,14 +57,15 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
   return (
     <div ref={ref} className="relative w-full">
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-primary" />
         <Input
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Ej.: paracetamol, amoxicilina…"
-          className="h-14 rounded-lg border-input bg-background pl-12 pr-10 text-base shadow-sm focus-visible:ring-2 focus-visible:ring-primary/30"
+          aria-label="Buscar medicamento"
+          className="h-16 rounded-xl border-2 border-input bg-background pl-12 pr-12 text-base shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 lg:h-[4.5rem] lg:pl-14 lg:text-lg"
           role="combobox"
           aria-expanded={open && results.length > 0}
         />

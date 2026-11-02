@@ -10,40 +10,40 @@ const POINTS = [
 
 export default function HeroSection({ children }) {
   return (
-    <section className="grid items-start gap-8 py-6 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:py-16">
-      <div className="order-2 lg:order-1 lg:pt-6">
+    <section className="py-5 lg:py-14">
+      <div className="mx-auto max-w-3xl text-center">
         <p className="eyebrow">Red farmacéutica de Guinea Ecuatorial</p>
 
-        <h1 className="mt-4 text-[2.1rem] font-bold leading-[1.1] tracking-tight text-foreground lg:text-5xl lg:leading-[1.08]">
+        <h1 className="mx-auto mt-2 max-w-2xl text-[1.7rem] font-bold leading-[1.15] tracking-tight text-foreground lg:mt-3 lg:text-[2.9rem] lg:leading-[1.08]">
           Encuentra tus medicamentos en la farmacia más cercana
         </h1>
 
-        <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground lg:mt-4 lg:text-base">
           Consulta qué farmacias tienen lo que necesitas, compara precios y contacta
           directamente. Gratis y sin registro.
         </p>
-
-        <ul className="mt-6 hidden flex-wrap gap-x-6 gap-y-2 sm:flex">
-          {POINTS.map((p) => (
-            <li key={p.text} className="flex items-center gap-2 text-sm text-foreground">
-              <p.icon className="h-4 w-4 text-primary" /> {p.text}
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-8 hidden flex-wrap items-center gap-3 lg:flex">
-          <Button asChild size="lg" variant="outline">
-            <Link to="/medicamentos">Ver catálogo</Link>
-          </Button>
-          <Button asChild size="lg" variant="ghost" className="text-primary hover:text-primary">
-            <Link to="/publica">
-              Soy farmacia <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
       </div>
 
-      <div className="order-1 lg:order-2">{children}</div>
+      <div className="mx-auto mt-5 max-w-3xl lg:mt-9">{children}</div>
+
+      <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        {POINTS.map((p) => (
+          <li key={p.text} className="flex items-center gap-2 text-sm text-foreground">
+            <p.icon className="h-4 w-4 text-primary" /> {p.text}
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-7 hidden flex-wrap items-center justify-center gap-3 lg:flex">
+        <Button asChild size="lg" variant="outline">
+          <Link to="/medicamentos">Ver catálogo</Link>
+        </Button>
+        <Button asChild size="lg" variant="ghost" className="text-primary hover:text-primary">
+          <Link to="/publica">
+            Soy farmacia <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      </div>
     </section>
   );
 }

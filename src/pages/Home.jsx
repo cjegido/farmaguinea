@@ -60,11 +60,11 @@ export default function Home() {
         <OfflineBanner />
 
         <HeroSection>
-          <div className="panel p-5 shadow-lg shadow-emerald-900/5 lg:p-7">
-            <h2 className="text-lg font-semibold text-foreground">
+          <div className="panel rounded-2xl border-primary/15 p-4 shadow-xl shadow-emerald-900/10 lg:p-6">
+            <h2 className="text-center text-lg font-semibold text-foreground lg:text-xl">
               ¿Qué medicamento buscas?
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-center text-sm text-muted-foreground">
               Puedes añadir varios y ver qué farmacia los tiene todos.
             </p>
 
