@@ -133,11 +133,12 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <p className="truncate font-medium text-foreground">{p.name}</p>
+                <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-foreground lg:text-base">
+                  {p.name}
+                </p>
                 {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
-                      <span className="shrink-0"><OpenStatusBadge pharmacy={p} showDetail={false} size="sm" /></span>
               </div>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> {p.city || p.address}
                 </span>
@@ -163,13 +164,16 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
                   </span>
                 ))}
               </div>
-            </div>
 
-            <div className="shrink-0 text-right">
-              <p className="font-semibold tabular-nums text-foreground">{formatXAF(totalPrice)}</p>
-              <span className="mt-1 block text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
-                Ver farmacia →
-              </span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 pt-2.5">
+                <OpenStatusBadge pharmacy={p} showDetail={false} size="sm" />
+                <div className="flex items-baseline gap-3">
+                  <span className="text-sm font-semibold tabular-nums text-foreground">{formatXAF(totalPrice)}</span>
+                  <span className="text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
+                    Ver farmacia →
+                  </span>
+                </div>
+              </div>
             </div>
           </button>
         ))}
