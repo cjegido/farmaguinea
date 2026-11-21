@@ -15,7 +15,9 @@ import LocationBar from '@/components/search/LocationBar';
 import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
 import ServicioResultados from '@/components/servicios/ServicioResultados';
+import DolenciasFrecuentes from '@/components/dolencias/DolenciasFrecuentes';
 import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
+import { cargarDolencias } from '@/lib/dolencias';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 
@@ -27,6 +29,7 @@ export default function Home() {
   const [sintomas, setSintomas] = useState(null);
   const [servicios, setServicios] = useState([]);
   const [serviciosFarmacias, setServiciosFarmacias] = useState([]);
+  const [dolencias, setDolencias] = useState([]);
   const [textoBusqueda, setTextoBusqueda] = useState('');
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -49,6 +52,7 @@ export default function Home() {
   useEffect(() => {
     cargarServicios().then(setServicios).catch(() => {});
     cargarServiciosFarmacias().then(setServiciosFarmacias).catch(() => {});
+    cargarDolencias().then(setDolencias).catch(() => {});
   }, []);
 
   const ciudades = useMemo(
@@ -106,6 +110,7 @@ export default function Home() {
               sintomas={sintomas}
               onQuery={setTextoBusqueda}
               servicios={servicios}
+              dolencias={dolencias}
             />
           </div>
 
@@ -130,6 +135,7 @@ export default function Home() {
 
       <div className="mx-auto max-w-6xl px-4 pb-4 lg:px-8">
         <QuickAccess servicios={servicios} />
+        <DolenciasFrecuentes dolencias={dolencias} />
 
         {!cargando && farmaciasZona.length < 3 && (
           <InvitaFarmacia ciudad={zona.city} />

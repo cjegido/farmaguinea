@@ -63,6 +63,10 @@ export default function Unete() {
         ))}
       </ul>
 
+      <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+        ¿Eres un laboratorio? También puedes unirte para que te encuentren quienes necesitan un análisis.
+      </p>
+
       {info?.busquedas_mes >= 20 && (
         <p className="mt-5 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground">
           {info.busquedas_mes} personas buscaron medicamentos en {ciudad} este mes

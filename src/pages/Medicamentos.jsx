@@ -6,6 +6,7 @@ import { CATEGORIAS, etiqueta, loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
 import { useToast } from '@/components/ui/use-toast';
 import MedicineSearch from '@/components/search/MedicineSearch';
+import { cargarDolencias } from '@/lib/dolencias';
 import MedicineChips from '@/components/search/MedicineChips';
 import CategoryList from '@/components/search/CategoryList';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
@@ -26,12 +27,17 @@ export default function Medicamentos() {
   const [sintomas, setSintomas] = useState(null);
   const [servicios, setServicios] = useState([]);
   const [serviciosFarmacias, setServiciosFarmacias] = useState([]);
+  const [dolencias, setDolencias] = useState([]);
   const [textoBusqueda, setTextoBusqueda] = useState('');
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [savedLists, setSavedLists] = useState([]);
   const [cargando, setCargando] = useState(true);
   const { toast } = useToast();
   const { zona, setZona, location, source, gpsStatus, useMyLocation } = useZona(pharmacies);
+
+  useEffect(() => {
+    cargarDolencias().then(setDolencias).catch(() => {});
+  }, []);
 
   useEffect(() => {
     loadPublicData()
@@ -173,6 +179,7 @@ export default function Medicamentos() {
               sintomas={sintomas}
               onQuery={setTextoBusqueda}
               servicios={servicios}
+              dolencias={dolencias}
             />
           </div>
 

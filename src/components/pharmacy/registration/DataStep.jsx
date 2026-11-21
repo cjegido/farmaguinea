@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Store, UserRound, Phone, MessageCircle, Mail } from 'lucide-react';
+import { Store, UserRound, Phone, MessageCircle, Mail, Building2 } from 'lucide-react';
 import FieldStatus from './FieldStatus';
 import { isEmail, isPhone, localPhone } from './registrationUtils';
 
@@ -46,6 +46,25 @@ export default function DataStep({ form, errors, onChange }) {
           className={`mt-1 h-10 ${errors.name ? 'border-destructive' : ''}`}
         />
         <FieldStatus error={errors.name} hint="Es el nombre que verán los clientes en el buscador." />
+      </div>
+
+      <div>
+        <Label htmlFor="reg-tipo" className={LABEL_CLASS}>
+          <Building2 className="h-3.5 w-3.5 text-primary" /> Tipo de establecimiento
+        </Label>
+        <select
+          id="reg-tipo"
+          value={form.tipo_establecimiento || 'farmacia'}
+          onChange={(e) => onChange('tipo_establecimiento', e.target.value)}
+          className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        >
+          <option value="farmacia">Farmacia</option>
+          <option value="laboratorio">Laboratorio de análisis</option>
+          <option value="centro_salud">Centro de salud</option>
+        </select>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          ¿Eres un laboratorio? También puedes unirte para que te encuentren quienes necesitan un análisis.
+        </p>
       </div>
 
       <div>

@@ -54,11 +54,14 @@ export default async function (req: Request): Promise<Response> {
       );
     }
 
+    const tipos = ['farmacia', 'laboratorio', 'centro_salud'];
+    const tipoEstablecimiento = tipos.includes(body.tipo_establecimiento) ? body.tipo_establecimiento : 'farmacia';
     const servicios = Array.isArray(body.servicios) ? body.servicios.slice(0, 40) : [];
     const invitacionCodigo = (body.invitacion_codigo || '').toString().trim().toLowerCase().slice(0, 12);
     const now = new Date().toISOString();
     const pharmacy = await base44.asServiceRole.entities.Pharmacy.create({
       name,
+      tipo_establecimiento: tipoEstablecimiento,
       owner_name: ownerName,
       phone,
       whatsapp: (body.whatsapp || phone).trim(),

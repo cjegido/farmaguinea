@@ -18,6 +18,7 @@ const STEPS = ['Datos', 'Ubicación', 'Horario', 'Servicios', 'Documentos'];
 
 const EMPTY_FORM = {
   name: '',
+  tipo_establecimiento: 'farmacia',
   owner_name: '',
   phone: '',
   whatsapp: '',
@@ -125,6 +126,7 @@ export default function PublicaForm({ onSuccess }) {
 
       const res = await base44.functions.invoke('registrarFarmacia', {
         name: form.name.trim(),
+        tipo_establecimiento: form.tipo_establecimiento || 'farmacia',
         owner_name: form.owner_name.trim(),
         phone: normalizePhone(form.phone),
         whatsapp: normalizePhone(form.whatsapp),

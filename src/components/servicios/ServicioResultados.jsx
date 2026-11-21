@@ -79,9 +79,17 @@ export default function ServicioResultados({
             return (
               <li key={p.id} className="flex items-start gap-2 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <Link to={`/pharmacy/${p.id}`} className="block truncate text-sm font-semibold text-foreground">
-                    {p.name}
-                  </Link>
+                  <div className="flex items-center gap-1.5">
+                    <Link to={`/pharmacy/${p.id}`} className="min-w-0 truncate text-sm font-semibold text-foreground">
+                      {p.name}
+                    </Link>
+                    {p.tipo_establecimiento === 'laboratorio' && (
+                      <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">Laboratorio</span>
+                    )}
+                    {p.tipo_establecimiento === 'centro_salud' && (
+                      <span className="shrink-0 rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">Centro de salud</span>
+                    )}
+                  </div>
                   <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
                     <MapPin className="h-3 w-3 shrink-0" />
                     {[p.street, p.city].filter(Boolean).join(', ') || p.address}

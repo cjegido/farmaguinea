@@ -73,6 +73,31 @@ export default function EstadisticasServicios() {
           </p>
         </div>
       )}
+
+      {(datos.dolencias || []).length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">Dolencias buscadas esta semana</h2>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {datos.dolencias.map((d) => (
+              <li key={d.dolencia_id} className="flex items-center gap-2 text-sm">
+                <span className="min-w-0 flex-1 text-foreground">
+                  {d.busquedas} persona{d.busquedas === 1 ? '' : 's'} buscaron sobre {d.nombre.toLowerCase()}
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                    d.ofrece_test ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {d.ofrece_test ? 'Ofreces el test' : 'No ofreces el test'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Search, X, Plus, Pill, MessageCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { consolidateMedicines } from '@/lib/medicineDedupe';
@@ -12,6 +13,8 @@ import { base44 } from '@/api/base44Client';
 import RecetaBadge from '@/components/search/RecetaBadge';
 import TestPaludismoCard from '@/components/search/TestPaludismoCard';
 import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
+import DolenciaCard from '@/components/dolencias/DolenciaCard';
+import { buscarDolencia, medicamentosPorPrincipio, registrarEventoDolencia } from '@/lib/dolencias';
 import { registrarBusquedaCiudad } from '@/lib/metricas';
 
 const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
@@ -21,7 +24,7 @@ function rango(st) {
   return st.min === st.max ? `${xaf(st.min)} XAF` : `${xaf(st.min)}–${xaf(st.max)} XAF`;
 }
 
-export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null, onQuery, servicios = [] }) {
+export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null, onQuery, servicios = [], dolencias = [] }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -51,8 +54,23 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
     if (buscando) registrarBusquedaCiudad(ciudad);
   }, [buscando, ciudad]);
 
+  // Dolencias comunes (paludismo, tifoidea, brucelosis…): mandan sobre el síntoma
+  const dolencia = useMemo(() => buscarDolencia(diferido, dolencias), [diferido, dolencias]);
+  const servicioTest = useMemo(() => {
+    const ids = dolencia?.servicios_relacionados || [];
+    return (servicios || []).find((s) => ids.includes(s.id)) || null;
+  }, [dolencia, servicios]);
+  const alivioDolencia = useMemo(
+    () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_alivio, { soloVentaLibre: true }) : []),
+    [dolencia, medicines]
+  );
+  const tratamientoDolencia = useMemo(
+    () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_tratamiento, { soloVentaLibre: false }) : []),
+    [dolencia, medicines]
+  );
+
   const { principales, alternativas, sintoma, avisos, hayResultados } = useMemo(() => {
-    if (!buscando) return { principales: [], alternativas: [], sintoma: null, avisos: [], hayResultados: false };
+    if (!buscando || dolencia) return { principales: [], alternativas: [], sintoma: null, avisos: [], hayResultados: false };
     const r = buscarMedicamentos(medicines, diferido, { sintomas, stats });
     const g = agrupar(r.resultados, medicines, stats, r.porSintoma ? 8 : 5);
     // Por sintoma manda el orden recomendado; si no, los que no tienen stock al final
@@ -68,7 +86,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       avisos: r.avisos,
       hayResultados: orden.length > 0,
     };
-  }, [diferido, buscando, medicines, stats, selectedIds, sintomas]);
+  }, [diferido, buscando, medicines, stats, selectedIds, sintomas, dolencia]);
 
   // Test rapido de paludismo: se ofrece antes de tratar la fiebre o el paludismo
   const testPaludismo = useMemo(
@@ -76,8 +94,12 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
     [servicios]
   );
   const nombreSintoma = normalizar(sintoma?.nombre || '');
-  const esPaludismo = /paludismo|malaria/.test(nombreSintoma);
   const esFiebre = nombreSintoma === 'fiebre';
+
+  // Estadística: búsquedas por dolencia y ciudad
+  useEffect(() => {
+    if (dolencia) registrarEventoDolencia(dolencia, ciudad, 'busqueda');
+  }, [dolencia?.id, ciudad]);
 
   // Cualquier busqueda cuenta para el aviso de instalacion (haya o no stock)
   useEffect(() => {
@@ -213,6 +235,27 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
 
       {open && buscando && (
         <div className="absolute z-30 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-xl border border-border bg-popover shadow-xl shadow-slate-900/10">
+          {dolencia ? (
+            <>
+              <DolenciaCard
+                dolencia={dolencia}
+                ciudad={ciudad}
+                servicio={servicioTest}
+                tratamiento={tratamientoDolencia}
+              />
+              {alivioDolencia.length > 0 && (
+                <>
+                  <div className="border-y border-border bg-muted/60 px-3 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Para aliviar los síntomas
+                    </p>
+                  </div>
+                  {alivioDolencia.map((m, i) => fila({ key: m.id, medicine: m, stats: stats[m.id] }, i))}
+                </>
+              )}
+            </>
+          ) : (
+          <>
           {sintoma && (
             <div className="border-b border-amber-200 bg-amber-50 px-3 py-2">
               {avisos.map((aviso) => (
@@ -220,8 +263,6 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
               ))}
             </div>
           )}
-
-          {esPaludismo && <TestPaludismoCard servicio={testPaludismo} variante="paludismo" />}
 
           {!hayResultados ? (
             <div className="p-4">
@@ -308,8 +349,19 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
             </>
           )}
 
+          </>
+          )}
+
           {esFiebre && hayResultados && (
-            <TestPaludismoCard servicio={testPaludismo} variante="fiebre" />
+            <>
+              <TestPaludismoCard servicio={testPaludismo} variante="fiebre" />
+              <Link
+                to="/dolencias"
+                className="block border-b border-border px-3 py-2.5 text-[11px] font-medium leading-snug text-primary underline underline-offset-2"
+              >
+                ¿La fiebre dura varios días? Puede ser paludismo, tifoidea u otra infección. Ver dolencias frecuentes
+              </Link>
+            </>
           )}
         </div>
       )}

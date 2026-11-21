@@ -49,11 +49,41 @@ export default async function (req: Request): Promise<Response> {
       }))
       .sort((a, b) => b.busquedas - a.busquedas);
 
+    // Dolencias: búsquedas de esta semana en la ciudad de la farmacia
+    const hoy = new Date();
+    const inicioSemana = new Date(hoy);
+    inicioSemana.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    const desde = inicioSemana.toISOString().slice(0, 10);
+
+    const [dolencias, eventosDolencia] = await Promise.all([
+      base44.asServiceRole.entities.Dolencia.list().catch(() => []),
+      ciudad
+        ? base44.asServiceRole.entities.EventoDolencia.filter({ ciudad, tipo: 'busqueda', dia: { $gte: desde } }).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+
+    const porDolencia: Record<string, number> = {};
+    for (const e of eventosDolencia || []) {
+      if (!e.dolencia_id) continue;
+      porDolencia[e.dolencia_id] = (porDolencia[e.dolencia_id] || 0) + 1;
+    }
+
+    const dolenciasSemana = (dolencias || [])
+      .filter((d: any) => d.activo !== false && (porDolencia[d.id] || 0) > 0)
+      .map((d: any) => ({
+        dolencia_id: d.id,
+        nombre: d.nombre,
+        busquedas: porDolencia[d.id] || 0,
+        ofrece_test: (d.servicios_relacionados || []).some((id: string) => ofrecidos.has(id)),
+      }))
+      .sort((a: any, b: any) => b.busquedas - a.busquedas);
+
     return Response.json({
       ciudad,
       total: filas.reduce((n, f) => n + f.busquedas, 0),
       filas,
       noOfreces: filas.filter((f) => !f.ofreces),
+      dolencias: dolenciasSemana,
     });
   } catch (error: any) {
     return Response.json({ error: error.message || 'Error interno' }, { status: 500 });

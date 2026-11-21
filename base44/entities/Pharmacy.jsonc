@@ -6,6 +6,21 @@
       "type": "string",
       "description": "Nombre de la farmacia"
     },
+    "tipo_establecimiento": {
+      "type": "string",
+      "enum": [
+        "farmacia",
+        "laboratorio",
+        "centro_salud"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple"
+      ],
+      "default": "farmacia",
+      "description": "Farmacia, laboratorio de an\u00e1lisis o centro de salud"
+    },
     "owner_name": {
       "type": "string",
       "description": "Nombre del propietario o farmaceutico titular"

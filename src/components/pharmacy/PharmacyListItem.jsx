@@ -18,6 +18,16 @@ export default function PharmacyListItem({ pharmacy, distanceKm, servicios = [] 
           <div className="flex items-center gap-1.5 flex-wrap">
             <h3 className="font-semibold text-foreground truncate">{pharmacy.name}</h3>
             {pharmacy.verified && <ShieldCheck className="h-4 w-4 text-primary shrink-0" />}
+            {pharmacy.tipo_establecimiento === 'laboratorio' && (
+              <span className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200">
+                Laboratorio
+              </span>
+            )}
+            {pharmacy.tipo_establecimiento === 'centro_salud' && (
+              <span className="text-[10px] font-semibold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full border border-purple-200">
+                Centro de salud
+              </span>
+            )}
             {pharmacy.is_24h && (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
                 <Clock className="h-3 w-3" /> 24h
