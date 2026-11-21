@@ -5,6 +5,8 @@ import { fechaCache } from '@/lib/catalogCache';
 
 const SHELL = 'mb-5 flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3';
 
+// Indicador del panel de la farmacia: sincronizacion de datos y cambios
+// pendientes de subir. No se muestra en la parte publica.
 export default function OfflineBanner() {
   const { isOnline, isSyncing, pendingCount, lastSync, isStale } = useOfflineSync();
   const [now, setNow] = useState(Date.now());

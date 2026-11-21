@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import BottomNav from '@/components/BottomNav';
 import UpdateBanner from '@/components/UpdateBanner';
+import SinConexionBar from '@/components/SinConexionBar';
 import OnboardingGate from '@/components/onboarding/OnboardingGate';
 import InstallPrompt from '@/components/InstallPrompt';
 import GraciasInvitacion from '@/components/invitaciones/GraciasInvitacion';
@@ -13,6 +14,9 @@ export default function Layout() {
   // no tape el botón principal de la página.
   const [avisoActualizacion, setAvisoActualizacion] = useState(false);
   const [avisoInstalacion, setAvisoInstalacion] = useState(false);
+  // Los paneles tienen su propio indicador de sincronizacion.
+  const { pathname } = useLocation();
+  const enPanel = pathname.startsWith('/mi-farmacia') || pathname.startsWith('/admin');
 
   useEffect(() => {
     const onActualizacion = (e) => setAvisoActualizacion(Boolean(e.detail?.visible));
@@ -27,6 +31,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      {!enPanel && <SinConexionBar />}
       <SiteHeader />
       <UpdateBanner />
       <main className={avisoActualizacion || avisoInstalacion ? 'flex-1 pb-24' : 'flex-1'}>

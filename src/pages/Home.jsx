@@ -9,7 +9,6 @@ import PharmacyCTA from '@/components/home/PharmacyCTA';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
 import TopPharmacies from '@/components/search/TopPharmacies';
-import OfflineBanner from '@/components/search/OfflineBanner';
 import CityPicker from '@/components/search/CityPicker';
 import LocationBar from '@/components/search/LocationBar';
 import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
@@ -82,8 +81,6 @@ export default function Home() {
       {/* Buscador arriba del todo, visible sin hacer scroll */}
       <section className="border-b border-border bg-gradient-to-b from-emerald-50/80 to-background">
         <div className="mx-auto max-w-6xl px-4 pb-3 pt-2 lg:px-8 lg:pb-6 lg:pt-6">
-          <OfflineBanner />
-
           <div className="flex items-center justify-end gap-2">
             <CityPicker
               ciudades={ciudades}

@@ -10,6 +10,7 @@ import PharmacyQR from '@/components/pharmacy/PharmacyQR';
 import { alertCounts } from '@/lib/stockStatus';
 import { countSubscribers } from '@/lib/subscriptions';
 import MiStockPanel from '@/components/pharmacy/stock/MiStockPanel';
+import OfflineBanner from '@/components/pharmacy/OfflineBanner';
 import StockStats from '@/components/pharmacy/stock/StockStats';
 import RecordatorioActualizacion from '@/components/pharmacy/RecordatorioActualizacion';
 import { loadPharmacyStock, loadMedicinesByIds } from '@/lib/catalogo';
@@ -142,6 +143,7 @@ export default function PharmacyDashboard() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
+      <OfflineBanner />
       {isDemo && (
         <div className="mb-5 flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />

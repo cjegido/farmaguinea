@@ -11,7 +11,6 @@ import MedicineChips from '@/components/search/MedicineChips';
 import CategoryList from '@/components/search/CategoryList';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
 import TopPharmacies from '@/components/search/TopPharmacies';
-import OfflineBanner from '@/components/search/OfflineBanner';
 import CityPicker from '@/components/search/CityPicker';
 import ServicioResultados from '@/components/servicios/ServicioResultados';
 import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
@@ -140,8 +139,6 @@ export default function Medicamentos() {
     <div className="min-h-[60vh]">
       <section className="border-b border-border bg-gradient-to-b from-emerald-50/80 to-background">
         <div className="mx-auto max-w-4xl px-4 pb-3 pt-2 lg:px-8 lg:pb-6 lg:pt-6">
-          <OfflineBanner />
-
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] font-bold tracking-tight text-primary">Medicamentos</p>
             <CityPicker
