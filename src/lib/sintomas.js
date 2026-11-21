@@ -25,9 +25,10 @@ export const SINTOMAS_INICIALES = [
   },
   {
     nombre: 'paludismo',
-    sinonimos: ['malaria', 'palu', 'fiebre paludica'],
-    principios: ['artemeter', 'lumefantrina', 'artesunato', 'amodiaquina', 'test de malaria', 'test rapido de malaria'],
+    sinonimos: ['malaria', 'palu'],
+    principios: ['artemeter', 'lumefantrina', 'artesunato'],
     aviso: 'Si la fiebre dura más de 2 días, o es un niño pequeño o una mujer embarazada, acude a un centro de salud.',
+    incluir_con_receta: true,
     orden: 4,
   },
   {

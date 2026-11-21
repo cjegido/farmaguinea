@@ -4,6 +4,7 @@ import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
 import { timeAgo } from '@/lib/stockStatus';
 import { normalizar } from '@/lib/catalogo';
+import RecetaBadge from '@/components/search/RecetaBadge';
 
 const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
 
@@ -17,6 +18,10 @@ export default function CategoryList({ medicines, stats = {}, ciudad = '', selec
   const filas = useMemo(() => {
     const consolidadas = consolidateMedicines(medicines || [], stats, selectedIds);
     return consolidadas.sort((a, b) => {
+      // Los que necesitan receta van despues de los de venta libre
+      const recetaA = a.medicine.requires_prescription ? 1 : 0;
+      const recetaB = b.medicine.requires_prescription ? 1 : 0;
+      if (recetaA !== recetaB) return recetaA - recetaB;
       const stockA = stats[a.medicine.id]?.count > 0 ? 0 : 1;
       const stockB = stats[b.medicine.id]?.count > 0 ? 0 : 1;
       if (stockA !== stockB) return stockA - stockB;
@@ -37,7 +42,10 @@ export default function CategoryList({ medicines, stats = {}, ciudad = '', selec
             </span>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold leading-tight text-foreground">{m.name}</p>
+              <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight text-foreground">
+                <span className="truncate">{m.name}</span>
+                {m.requires_prescription && <RecetaBadge />}
+              </p>
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
                 {medicineSubtitle(m) || 'Sin datos adicionales'}
               </p>

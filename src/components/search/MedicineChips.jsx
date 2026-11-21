@@ -19,6 +19,9 @@ export default function MedicineChips({ selectedMeds, stats = {}, totalPharmacie
                 <span className={`mt-0.5 block text-[11px] tabular-nums ${ok ? 'text-muted-foreground' : 'text-red-600'}`}>
                   {ok ? `${st.count} de ${totalPharmacies} farmacias` : 'Sin stock ahora'}
                 </span>
+                {m.requires_prescription && (
+                  <span className="mt-0.5 block text-[10px] font-semibold text-amber-700">Requiere receta</span>
+                )}
               </button>
               <button
                 onClick={() => onRemove(m.id)}

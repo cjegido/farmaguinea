@@ -148,6 +148,12 @@ export default function MedicationDetail() {
             </div>
           </div>
 
+          {medicine.nota_ficha && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+              <p className="text-sm leading-relaxed text-amber-900">{medicine.nota_ficha}</p>
+            </div>
+          )}
+
           <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border bg-white px-4 py-3">
               <dt className="text-xs text-muted-foreground">Farmacias con stock</dt>

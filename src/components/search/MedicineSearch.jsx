@@ -9,6 +9,8 @@ import { timeAgo } from '@/lib/stockStatus';
 import { leerRecientes, guardarReciente } from '@/lib/recientes';
 import useDebounced from '@/hooks/useDebounced';
 import { base44 } from '@/api/base44Client';
+import RecetaBadge from '@/components/search/RecetaBadge';
+import TestPaludismoCard from '@/components/search/TestPaludismoCard';
 
 const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
 
@@ -17,7 +19,7 @@ function rango(st) {
   return st.min === st.max ? `${xaf(st.min)} XAF` : `${xaf(st.min)}–${xaf(st.max)} XAF`;
 }
 
-export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null, onQuery }) {
+export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null, onQuery, servicios = [] }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -45,7 +47,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
   const { principales, alternativas, sintoma, avisos, hayResultados } = useMemo(() => {
     if (!buscando) return { principales: [], alternativas: [], sintoma: null, avisos: [], hayResultados: false };
     const r = buscarMedicamentos(medicines, diferido, { sintomas, stats });
-    const g = agrupar(r.resultados, medicines, stats);
+    const g = agrupar(r.resultados, medicines, stats, r.porSintoma ? 8 : 5);
     // Por sintoma manda el orden recomendado; si no, los que no tienen stock al final
     const orden = r.porSintoma ? g.principales : [...g.principales].sort((a, b) => {
       const ca = stats[a.id]?.count > 0 ? 1 : 0;
@@ -60,6 +62,15 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       hayResultados: orden.length > 0,
     };
   }, [diferido, buscando, medicines, stats, selectedIds, sintomas]);
+
+  // Test rapido de paludismo: se ofrece antes de tratar la fiebre o el paludismo
+  const testPaludismo = useMemo(
+    () => (servicios || []).find((s) => /paludismo/i.test(s.nombre || '')) || null,
+    [servicios]
+  );
+  const nombreSintoma = normalizar(sintoma?.nombre || '');
+  const esPaludismo = /paludismo|malaria/.test(nombreSintoma);
+  const esFiebre = nombreSintoma === 'fiebre';
 
   // Cualquier busqueda cuenta para el aviso de instalacion (haya o no stock)
   useEffect(() => {
@@ -130,6 +141,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {medicineSubtitle(m) || 'Sin datos adicionales'}
           </span>
+          {m.requires_prescription && <span className="mt-1 block"><RecetaBadge /></span>}
           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
             {hasStock ? (
               <>
@@ -202,6 +214,8 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
             </div>
           )}
 
+          {esPaludismo && <TestPaludismoCard servicio={testPaludismo} variante="paludismo" />}
+
           {!hayResultados ? (
             <div className="p-4">
               <p className="text-sm font-semibold text-foreground">No lo encontramos.</p>
@@ -268,6 +282,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-foreground">{m.name}</span>
                           <span className="block truncate text-[11px] text-muted-foreground">{medicineSubtitle(m)}</span>
+                          {m.requires_prescription && <span className="mt-0.5 block"><RecetaBadge /></span>}
                         </span>
                         <span className="shrink-0 text-right text-xs">
                           {hasStock ? (
@@ -282,6 +297,10 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
                 </>
               )}
             </>
+          )}
+
+          {esFiebre && hayResultados && (
+            <TestPaludismoCard servicio={testPaludismo} variante="fiebre" />
           )}
         </div>
       )}

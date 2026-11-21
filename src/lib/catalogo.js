@@ -92,6 +92,7 @@ export function catalogoToMedicine(c) {
     manufacturer: c.laboratorio,
     description: c.presentacion || '',
     sinonimos: Array.isArray(c.sinonimos) ? c.sinonimos : [],
+    nota_ficha: c.nota_ficha || '',
     es_sensible: !!c.es_sensible,
     es_prueba: !!c.es_prueba,
     origen_catalogo: true,

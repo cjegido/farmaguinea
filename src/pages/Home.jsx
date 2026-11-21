@@ -105,6 +105,7 @@ export default function Home() {
               onAdd={addMed}
               sintomas={sintomas}
               onQuery={setTextoBusqueda}
+              servicios={servicios}
             />
           </div>
 

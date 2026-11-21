@@ -172,6 +172,7 @@ export default function Medicamentos() {
               onAdd={addMed}
               sintomas={sintomas}
               onQuery={setTextoBusqueda}
+              servicios={servicios}
             />
           </div>
 

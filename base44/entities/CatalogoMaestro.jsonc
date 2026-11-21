@@ -69,6 +69,10 @@
         "type": "string"
       }
     },
+    "nota_ficha": {
+      "type": "string",
+      "description": "Nota que se muestra en la ficha del medicamento (ej: ya no se recomienda por resistencias)"
+    },
     "es_sensible": {
       "type": "boolean",
       "default": false,

@@ -14,6 +14,24 @@ const OPIOIDES = [
 
 const AVISO_BASE = 'Orientativo. Consulta siempre a tu farmacéutico.';
 
+const FORMAS_LIQUIDAS = ['jarabe', 'gotas', 'supositorio', 'suspension', 'solucion', 'emulsion'];
+
+// 0 = forma solida, 1 = sin dato claro, 2 = forma liquida o pediatrica.
+// En una busqueda pediatrica se invierte: primero jarabes y gotas.
+export function formaRank(med, pediatria = false) {
+  const forma = normalizar(med?.forma_farmaceutica || '');
+  const liquida = FORMAS_LIQUIDAS.some((f) => forma.includes(f));
+  if (pediatria) return liquida ? 0 : 2;
+  if (liquida) return 2;
+  if (/comprimid|capsul|sobre|tablet|gragea/.test(forma)) return 0;
+  return 1;
+}
+
+// Un solo principio activo primero; las combinaciones despues.
+export function esCombinacion(med) {
+  return principiosActivos(med).length > 1;
+}
+
 function distancia(a, b) {
   if (a === b) return 0;
   const m = a.length;
@@ -68,7 +86,8 @@ export function puntuar(med, q) {
   return 0;
 }
 
-// Sintoma de la tabla que corresponde a lo escrito (gana el nombre mas especifico).
+// Sintoma de la tabla que corresponde a lo escrito. Manda la calidad del acierto
+// (nombre exacto antes que una palabra contenida) y luego la clave mas especifica.
 export function buscarSintoma(query, sintomas) {
   const q = normalizar(query);
   if (q.length < 3) return null;
@@ -77,17 +96,24 @@ export function buscarSintoma(query, sintomas) {
   tabla.filter((s) => s.activo !== false && s.nombre).forEach((s) => {
     const claves = [s.nombre, ...(s.sinonimos || [])].map(normalizar).filter((c) => c.length >= 3);
     claves.forEach((c) => {
-      const coincide = c === q || c.startsWith(q) || q.startsWith(c) || (q.length >= 4 && c.includes(q));
-      if (!coincide) return;
-      if (!mejor || c.length > mejor.longitud) mejor = { sintoma: s, longitud: c.length };
+      let rango = 0;
+      if (c === q) rango = 4;
+      else if (c.startsWith(q)) rango = 3;
+      else if (q.startsWith(c)) rango = 2;
+      else if (q.length >= 4 && c.includes(q)) rango = 1;
+      if (!rango) return;
+      if (!mejor || rango > mejor.rango || (rango === mejor.rango && c.length > mejor.longitud)) {
+        mejor = { sintoma: s, rango, longitud: c.length };
+      }
     });
   });
   return mejor ? mejor.sintoma : null;
 }
 
-// Opioides, inyectables, con receta y exclusiones especiales quedan fuera.
-export function esSeguroPorSintoma(med) {
-  if (med?.requires_prescription) return false;
+// Opioides, inyectables y exclusiones especiales quedan fuera. Los medicamentos con
+// receta solo aparecen si el sintoma lo permite (ej: tratamiento del paludismo).
+export function esSeguroPorSintoma(med, { conReceta = false } = {}) {
+  if (med?.requires_prescription && !conReceta) return false;
   if (med?.excluir_de_busqueda_por_sintoma) return false;
   const forma = normalizar(med?.forma_farmaceutica || '');
   const nombre = normalizar(med?.name || '');
@@ -100,10 +126,11 @@ function buscarPorSintoma(medicines, sintoma, stats) {
   const objetivos = (sintoma.principios || []).map(normalizar).filter(Boolean);
   const formas = (sintoma.formas || []).map(normalizar).filter(Boolean);
   if (!objetivos.length) return [];
+  const pediatria = formas.length > 0;
 
   const encontrados = [];
   (medicines || []).forEach((m) => {
-    if (!esSeguroPorSintoma(m)) return;
+    if (!esSeguroPorSintoma(m, { conReceta: !!sintoma.incluir_con_receta })) return;
     const principios = principiosActivos(m);
     const indice = objetivos.findIndex((o) => principios.some((p) => p === o || p.includes(o) || o.includes(p)));
     if (indice < 0) return;
@@ -115,12 +142,16 @@ function buscarPorSintoma(medicines, sintoma, stats) {
       m,
       indice,
       combinacion: principios.length > 1 ? 1 : 0,
+      forma: formaRank(m, pediatria),
       sinStock: stats[m.id]?.count > 0 ? 0 : 1,
     });
   });
 
-  encontrados.sort((a, b) => a.indice - b.indice
-    || a.combinacion - b.combinacion
+  // Un solo principio activo primero, comprimidos antes que jarabes y, dentro de
+  // cada grupo, el orden de prioridad del sintoma.
+  encontrados.sort((a, b) => a.combinacion - b.combinacion
+    || a.forma - b.forma
+    || a.indice - b.indice
     || a.sinStock - b.sinStock
     || normalizar(a.m.name).localeCompare(normalizar(b.m.name)));
 
@@ -147,15 +178,20 @@ export function buscarMedicamentos(medicines, query, opciones = {}) {
     const score = puntuar(m, q);
     if (score > 0) scored.push({ m, score });
   });
-  scored.sort((a, b) => b.score - a.score);
+  // Mismo acierto: primero los de un solo principio activo y, entre ellos, las
+  // formas de adulto antes que jarabes y gotas.
+  scored.sort((a, b) => b.score - a.score
+    || Number(esCombinacion(a.m)) - Number(esCombinacion(b.m))
+    || formaRank(a.m) - formaRank(b.m)
+    || normalizar(a.m.name).localeCompare(normalizar(b.m.name)));
 
   return { resultados: scored.map((s) => s.m), sintoma: null, avisos: [], porSintoma: false };
 }
 
 // Primeros resultados y, aparte, solo los equivalentes reales (mismos principios,
 // misma dosis y misma forma o comprimido/capsula).
-export function agrupar(resultados, medicines, stats = {}) {
-  const principales = resultados.slice(0, 5);
+export function agrupar(resultados, medicines, stats = {}, limite = 5) {
+  const principales = resultados.slice(0, limite);
   const alternativas = [];
 
   principales.forEach((base) => {

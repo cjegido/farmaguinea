@@ -226,6 +226,7 @@ export default function PublicaForm({ onSuccess }) {
       <input
         ref={permitInput}
         type="file"
+        aria-label="Foto de la licencia sanitaria"
         accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
         className="hidden"
         onChange={(e) => { pickFile(e.target.files?.[0], setPermitFile); e.target.value = ''; }}
@@ -233,6 +234,7 @@ export default function PublicaForm({ onSuccess }) {
       <input
         ref={facadeInput}
         type="file"
+        aria-label="Foto de la fachada"
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={(e) => { pickFile(e.target.files?.[0], setFacadeFile); e.target.value = ''; }}
