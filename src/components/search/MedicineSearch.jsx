@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, X, ChevronRight, MessageCircle } from 'lucide-react';
+import { Search, X, Plus, Pill, MessageCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
@@ -169,26 +169,32 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
         type="button"
         onMouseEnter={() => setActive(i)}
         onClick={() => add(m)}
-        className={`fila px-3 ${i === active ? 'bg-muted' : ''}`}
+        className={`flex w-full items-start gap-3 border-b border-border px-3 py-3 text-left last:border-b-0 ${i === active ? 'bg-muted' : ''} ${hasStock ? '' : 'opacity-60'}`}
       >
+        <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${hasStock ? 'bg-primary/10' : 'bg-muted'}`}>
+          <Pill className={`h-4 w-4 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`} />
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-semibold leading-tight text-foreground">{m.name}</span>
-          <span className="mt-0.5 block truncate text-[15px] text-muted-foreground">
+          <span className="block truncate text-[15px] font-semibold leading-tight text-foreground">{m.name}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {medicineSubtitle(m) || 'Sin datos adicionales'}
           </span>
           {m.requires_prescription && <span className="mt-1 block"><RecetaBadge /></span>}
-          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px]">
-            <span className={`inline-flex items-center gap-1.5 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`}>
-              <span className="punto" aria-hidden="true" />
-              {hasStock ? `Disponible en ${st.count} farmacia${st.count === 1 ? '' : 's'}${ciudad ? ` de ${ciudad}` : ''}` : 'Sin stock ahora'}
-            </span>
-            {st?.last && <span className="text-muted-foreground">· actualizado {timeAgo(st.last)}</span>}
+          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+            {hasStock ? (
+              <>
+                <span className="font-medium text-foreground">
+                  {st.count} farmacia{st.count === 1 ? '' : 's'}{ciudad ? ` en ${ciudad}` : ''}
+                </span>
+                <span>· {rango(st)}</span>
+              </>
+            ) : (
+              <span>Sin stock ahora</span>
+            )}
+            {st?.last && <span>· actualizado {timeAgo(st.last)}</span>}
           </span>
         </span>
-        <span className="num shrink-0 text-right text-[15px] font-semibold text-foreground">
-          {hasStock ? rango(st) : ''}
-        </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <Plus className="mt-1 h-4 w-4 shrink-0 text-primary" />
       </button>
     );
   };
@@ -196,7 +202,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
   return (
     <div ref={ref} className="relative w-full">
       <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
         <Input
           ref={inputRef}
           value={query}
@@ -208,7 +214,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
           inputMode="search"
           autoComplete="off"
           enterKeyHint="search"
-          className="h-[52px] rounded-lg border border-input bg-card pl-11 pr-11 text-base shadow-none focus-visible:border-2 focus-visible:border-primary focus-visible:ring-0"
+          className="h-14 rounded-xl border-2 border-input bg-background pl-11 pr-11 text-base shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
         />
         {query && (
           <button
@@ -228,7 +234,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
               key={t}
               type="button"
               onClick={() => { setQuery(t); setOpen(true); }}
-              className="chip"
+              className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground"
             >
               {t}
             </button>
@@ -237,7 +243,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       )}
 
       {open && buscando && (
-        <div className="sombra-flotante absolute z-30 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-xl border border-border bg-popover">
+        <div className="absolute z-30 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-xl border border-border bg-popover shadow-xl shadow-slate-900/10">
           {dolencia ? (
             <>
               <DolenciaCard
@@ -248,8 +254,10 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
               />
               {alivioDolencia.length > 0 && (
                 <>
-                  <div className="border-y border-border px-3 py-2">
-                    <p className="rotulo">Para aliviar los síntomas</p>
+                  <div className="border-y border-border bg-muted/60 px-3 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Para aliviar los síntomas
+                    </p>
                   </div>
                   {alivioDolencia.map((m, i) => fila({ key: m.id, medicine: m, stats: stats[m.id] }, i))}
                 </>
@@ -258,9 +266,9 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
           ) : (
           <>
           {sintoma && (
-            <div className="aviso border-b border-border">
+            <div className="border-b border-amber-200 bg-amber-50 px-3 py-2">
               {avisos.map((aviso) => (
-                <p key={aviso} className="text-[15px] leading-[1.4]">{aviso}</p>
+                <p key={aviso} className="text-[11px] leading-snug text-amber-900">{aviso}</p>
               ))}
             </div>
           )}
@@ -273,7 +281,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
               </p>
 
               {enviado ? (
-                <p className="mt-3 rounded-lg bg-accent-soft p-2.5 text-[13px] font-medium text-primary">
+                <p className="mt-3 rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">
                   Listo. Te escribiremos por WhatsApp en cuanto esté disponible.
                 </p>
               ) : (
@@ -312,9 +320,11 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
 
               {alternativas.length > 0 && (
                 <>
-                  <div className="border-y border-border px-3 py-2">
-                    <p className="rotulo">Mismo principio activo (alternativas)</p>
-                    <p className="mt-0.5 text-[13px] leading-[1.4] text-muted-foreground">
+                  <div className="border-y border-border bg-muted/60 px-3 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Mismo principio activo (alternativas)
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                       Mismo principio activo y dosis. Confirma siempre con tu farmacéutico.
                     </p>
                   </div>
@@ -326,16 +336,16 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
                         key={m.id}
                         type="button"
                         onClick={() => add(m)}
-                        className="fila px-3"
+                        className={`flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 ${hasStock ? '' : 'opacity-60'}`}
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold text-foreground">{m.name}</span>
-                          <span className="block truncate text-[13px] text-muted-foreground">{medicineSubtitle(m)}</span>
+                          <span className="block truncate text-sm font-medium text-foreground">{m.name}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">{medicineSubtitle(m)}</span>
                           {m.requires_prescription && <span className="mt-0.5 block"><RecetaBadge /></span>}
                         </span>
-                        <span className="shrink-0 text-right text-[13px]">
+                        <span className="shrink-0 text-right text-xs">
                           {hasStock ? (
-                            <span className="num font-semibold text-foreground">desde {xaf(st.min)} XAF</span>
+                            <span className="font-semibold tabular-nums text-foreground">desde {xaf(st.min)} XAF</span>
                           ) : (
                             <span className="text-muted-foreground">Sin stock</span>
                           )}
@@ -356,7 +366,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
               <TestPaludismoCard servicio={testPaludismo} variante="fiebre" />
               <Link
                 to="/dolencias"
-                className="block border-b border-border px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-primary"
+                className="block border-b border-border px-3 py-2.5 text-[11px] font-medium leading-snug text-primary underline underline-offset-2"
               >
                 ¿La fiebre dura varios días? Puede ser paludismo, tifoidea u otra infección. Ver dolencias frecuentes
               </Link>

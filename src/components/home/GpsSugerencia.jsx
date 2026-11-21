@@ -44,20 +44,20 @@ export default function GpsSugerencia({ zona, onCambiar }) {
   if (!sugerida) return null;
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
-      <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-[15px] text-foreground">¿Ahora estás en {sugerida.city}?</p>
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+      <MapPin className="h-4 w-4 shrink-0 text-primary" />
+      <p className="min-w-0 flex-1 text-xs font-medium text-emerald-900">¿Ahora estás en {sugerida.city}?</p>
       <button
         type="button"
         onClick={() => responder(true)}
-        className="h-11 rounded-lg bg-primary px-3 text-[15px] font-semibold text-primary-foreground"
+        className="rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground"
       >
         Sí, cambiar
       </button>
       <button
         type="button"
         onClick={() => responder(false)}
-        className="h-11 rounded-lg border border-border px-3 text-[15px] font-medium text-foreground"
+        className="rounded-md border border-input px-2.5 py-1.5 text-xs font-medium text-foreground"
       >
         No
       </button>

@@ -23,7 +23,7 @@ export default function OfflineBanner() {
   if (isSyncing) {
     return (
       <div className={SHELL}>
-        <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" />
         <p className="text-xs leading-relaxed text-muted-foreground">Sincronizando datos locales con el servidor…</p>
       </div>
     );
@@ -32,7 +32,7 @@ export default function OfflineBanner() {
   if (isOnline && pendingCount > 0) {
     return (
       <div className={SHELL}>
-        <CloudUpload className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
         <p className="text-xs leading-relaxed text-muted-foreground">Subiendo {pendingCount} cambio(s) pendiente(s)…</p>
       </div>
     );
@@ -42,7 +42,7 @@ export default function OfflineBanner() {
   if (isStale) {
     return (
       <div className={SHELL}>
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" strokeWidth={1.75} aria-hidden="true" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
         <p className="text-xs leading-relaxed text-muted-foreground">
           Sin conexión · Datos de hace más de 72h (desactualizados). Reconecta para refrescar. Última actualización: {formatted}.
         </p>
@@ -52,7 +52,7 @@ export default function OfflineBanner() {
 
   return (
     <div className={SHELL}>
-      <CloudOff className="mt-0.5 h-5 w-5 shrink-0 text-warning" strokeWidth={1.75} aria-hidden="true" />
+      <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
       <p className="text-xs leading-relaxed text-muted-foreground">
         Sin conexión – datos del {fechaCache() || formatted}. Puedes buscar en el catálogo guardado
         y llamar o escribir a las farmacias.

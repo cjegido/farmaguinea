@@ -138,12 +138,12 @@ export default function Medicamentos() {
 
   return (
     <div className="min-h-[60vh]">
-      <section className="border-b border-border">
-        <div className="mx-auto max-w-[720px] px-4 pb-4 pt-2 lg:px-0 lg:pt-6">
+      <section className="border-b border-border bg-gradient-to-b from-emerald-50/80 to-background">
+        <div className="mx-auto max-w-4xl px-4 pb-3 pt-2 lg:px-8 lg:pb-6 lg:pt-6">
           <OfflineBanner />
 
           <div className="flex items-center justify-between gap-2">
-            <p className="rotulo">Medicamentos</p>
+            <p className="text-[13px] font-bold tracking-tight text-primary">Medicamentos</p>
             <CityPicker
               ciudades={ciudades}
               zona={zona}
@@ -153,19 +153,19 @@ export default function Medicamentos() {
             />
           </div>
 
-          <h1 className="mt-2 text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">
+          <h1 className="mt-2 text-[1.35rem] font-bold leading-tight tracking-tight text-foreground lg:text-3xl">
             Busca y compara
           </h1>
 
           {categoria && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="chip chip-activo">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                 {etiqueta(CATEGORIAS, categoria)}
                 <button type="button" onClick={() => setSearchParams({})} aria-label="Quitar filtro">
-                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <X className="h-3 w-3" />
                 </button>
               </span>
-              <span className="num text-[13px] text-muted-foreground">{visibles.length} medicamentos</span>
+              <span className="text-xs text-muted-foreground">{visibles.length} medicamentos</span>
             </div>
           )}
 

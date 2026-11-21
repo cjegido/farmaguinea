@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 
-// Foto de la fachada: el archivo es privado, se firma para mostrarlo.
-// Ancho completo, 16:9, carga diferida. Sin foto no se dibuja nada.
+// Foto de la fachada: el archivo es privado, se firma para mostrarlo
 export default function FacadePhoto({ uri, name }) {
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -19,19 +18,11 @@ export default function FacadePhoto({ uri, name }) {
   if (!uri || failed) return null;
 
   return (
-    <div className="mt-4 w-full overflow-hidden border-b border-border bg-muted">
+    <div className="mt-6 overflow-hidden rounded-xl border border-border bg-muted">
       {url ? (
-        <img
-          src={url}
-          alt={`Fachada de ${name}`}
-          loading="lazy"
-          decoding="async"
-          width={1280}
-          height={720}
-          className="aspect-video w-full object-cover"
-        />
+        <img src={url} alt={`Fachada de ${name}`} loading="lazy" decoding="async" className="h-44 w-full object-cover lg:h-56" />
       ) : (
-        <div className="aspect-video w-full animate-pulse bg-muted" />
+        <div className="h-44 w-full animate-pulse bg-muted lg:h-56" />
       )}
     </div>
   );

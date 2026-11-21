@@ -40,12 +40,12 @@ export default function Unete() {
   return (
     <div className="mx-auto max-w-md px-4 pb-10 pt-5">
       {info?.valida && (
-        <p className="border-l-2 border-primary pl-3 text-[15px] font-semibold text-foreground">
+        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
           Un cliente vuestro os invita a FarmaGuinea
         </p>
       )}
 
-      <h1 className="mt-4 text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">
+      <h1 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-foreground">
         Únete gratis a FarmaGuinea
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

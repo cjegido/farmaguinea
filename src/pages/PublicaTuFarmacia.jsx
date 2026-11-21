@@ -36,9 +36,12 @@ export default function PublicaTuFarmacia() {
 
           <div className="mt-8 grid gap-3 lg:grid-cols-3">
             {BENEFITS.map(b => (
-              <div key={b.title} className="border-t border-border pt-3">
-                <p className="text-[17px] font-semibold text-foreground">{b.title}</p>
-                <p className="mt-1 text-[15px] leading-[1.4] text-muted-foreground">{b.text}</p>
+              <div key={b.title} className="surface p-4">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10">
+                  <b.icon className="h-4 w-4 text-primary" />
+                </span>
+                <p className="mt-3 text-sm font-semibold text-foreground">{b.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{b.text}</p>
               </div>
             ))}
           </div>

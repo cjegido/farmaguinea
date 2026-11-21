@@ -140,14 +140,14 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
   if (!selectedMeds || selectedMeds.length === 0) return null;
 
   return (
-    <section className="mt-8 border-t border-border pt-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 pb-3">
+    <section className="mt-5 rounded-xl border border-border bg-card p-4 shadow-sm lg:mt-10 lg:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <div>
-          <p className="rotulo">Resultados</p>
-          <h2 className="mt-1 text-[17px] font-semibold text-foreground">
+          <p className="eyebrow">Resultados</p>
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-foreground lg:text-2xl">
             Farmacias con disponibilidad
           </h2>
-          {ciudad && <p className="mt-0.5 text-[13px] text-muted-foreground">en {ciudad}</p>}
+          {ciudad && <p className="mt-0.5 text-xs text-muted-foreground">en {ciudad}</p>}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -202,7 +202,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
             onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map((m) => m.id).join(',')}`)}
             className="group flex w-full items-start gap-3 border-b border-border py-4 text-left transition-colors last:border-b-0 hover:bg-muted/50 lg:gap-6 lg:py-5"
           >
-            <span className="num w-4 shrink-0 text-[15px] font-semibold text-muted-foreground">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold tabular-nums text-primary">
               {index + 1}
             </span>
 
@@ -229,13 +229,13 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
               </p>
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                 {covered.map((m) => (
-                  <span key={m.id} className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
-                    <span className="punto text-primary" aria-hidden="true" /> {m.name}
+                  <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-foreground/75">
+                    <Check className="h-3 w-3 text-primary" /> {m.name}
                   </span>
                 ))}
                 {missing.map((m) => (
-                  <span key={m.id} className="inline-flex items-center gap-1 text-[13px] text-muted-foreground">
-                    {m.name}
+                  <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-destructive/90">
+                    <X className="h-3 w-3" /> {m.name}
                   </span>
                 ))}
               </div>
@@ -243,9 +243,9 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 pt-2.5">
                 <OpenStatusBadge pharmacy={p} showDetail={false} size="sm" />
                 <div className="flex items-baseline gap-3">
-                  <span className="num text-[17px] font-semibold text-foreground">{formatXAF(totalPrice)}</span>
-                  <span className="text-[13px] text-muted-foreground transition-colors duration-150 group-hover:text-primary">
-                    Ver farmacia ›
+                  <span className="text-sm font-semibold tabular-nums text-foreground">{formatXAF(totalPrice)}</span>
+                  <span className="text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
+                    Ver farmacia →
                   </span>
                 </div>
               </div>

@@ -123,7 +123,7 @@ export default function Acceder() {
   const [title, subtitle] = TITLES[mode];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50/80 to-background">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 lg:px-8">
         <Link to="/" aria-label="FarmaGuinea, inicio"><Logo /></Link>
         <Link to={next} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
@@ -133,7 +133,7 @@ export default function Acceder() {
 
       <main className="flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:pt-12">
         <div className="w-full max-w-sm">
-          <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
+          <div className="rounded-xl border border-border bg-card p-6 shadow-lg shadow-emerald-900/5 sm:p-8">
             <h1 className="text-xl font-bold tracking-tight text-foreground">{title}</h1>
             {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
 

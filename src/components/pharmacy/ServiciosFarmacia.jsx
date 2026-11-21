@@ -1,21 +1,25 @@
-import { xaf } from '@/lib/servicios';
+import { iconoServicio, xaf } from '@/lib/servicios';
 
-// Bloque "Servicios" de la ficha pública: filas de texto con el precio a la derecha.
+// Bloque "Servicios" de la ficha pública de la farmacia.
 export default function ServiciosFarmacia({ items = [] }) {
   if (!items.length) return null;
   return (
-    <ul className="mt-1">
+    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
       {items.map(({ servicio, registro }) => {
+        const Icono = iconoServicio(servicio.icono);
         const detalle = [registro.notas, registro.horario].filter(Boolean).join(' · ');
         return (
-          <li key={servicio.id} className="fila">
-            <span className="min-w-0 flex-1">
-              <span className="block text-[17px] font-semibold leading-tight text-foreground">{servicio.nombre}</span>
-              {detalle && <span className="mt-0.5 block text-[15px] text-muted-foreground">{detalle}</span>}
+          <li key={servicio.id} className="flex items-start gap-2.5 rounded-lg border border-border p-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
+              <Icono className="h-4 w-4 text-primary" />
             </span>
-            <span className="num shrink-0 text-[15px] font-semibold text-foreground">
-              {registro.precio_xaf ? `${xaf(registro.precio_xaf)} XAF` : <span className="font-normal text-muted-foreground">A consultar</span>}
-            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium leading-tight text-foreground">{servicio.nombre}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {registro.precio_xaf ? <span className="font-semibold text-foreground">{xaf(registro.precio_xaf)} XAF</span> : 'Precio a consultar'}
+                {detalle ? ` · ${detalle}` : ''}
+              </p>
+            </div>
           </li>
         );
       })}

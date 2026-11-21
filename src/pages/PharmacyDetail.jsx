@@ -151,78 +151,84 @@ export default function PharmacyDetail() {
         <LocationBar onChange={setZona} />
       </div>
 
-      {/* Cabecera de la farmacia: foto a ancho completo y nombre grande */}
-      <section className="border-b border-border">
-        <div className="mx-auto max-w-[1100px] px-4 lg:px-6">
+      {/* Cabecera de la farmacia */}
+      <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-6 lg:px-8 lg:pb-10">
           <button
             onClick={() => navigate(-1)}
-            className="inline-flex h-11 items-center gap-1.5 text-[15px] text-muted-foreground"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> Volver
+            <ArrowLeft className="h-4 w-4" /> Volver
           </button>
-        </div>
 
-        <FacadePhoto uri={pharmacy.facade_photo_url} name={pharmacy.name} />
+          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary text-xl font-bold text-primary-foreground shadow-sm lg:h-20 lg:w-20 lg:text-2xl">
+                {initials(pharmacy.name)}
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-4xl">{pharmacy.name}</h1>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {estadoDe(pharmacy) === 'verificada' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      Verificada{pharmacy.license_number ? ` · Licencia nº ${pharmacy.license_number}` : ''}
+                    </span>
+                  )}
+                  <OpenStatusBadge pharmacy={pharmacy} />
+                  {pharmacy.city && (
+                    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5" /> {pharmacy.city}
+                      {distance != null && <span className="font-medium text-foreground"> · a {formatDistance(distance)}</span>}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
 
-        <div className="mx-auto max-w-[1100px] px-4 pb-6 pt-4 lg:px-6">
-          <h1 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">{pharmacy.name}</h1>
-
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <OpenStatusBadge pharmacy={pharmacy} />
-            {estadoDe(pharmacy) === 'verificada' && (
-              <span className="text-[13px] text-muted-foreground">
-                Verificada{pharmacy.license_number ? ` · Licencia nº ${pharmacy.license_number}` : ''}
-              </span>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {pharmacy.phone && (
+                <Button asChild>
+                  <a
+                    href={`tel:${pharmacy.phone}`}
+                    onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_llamar' }])}
+                  >
+                    <Phone className="h-4 w-4" /> Llamar
+                  </a>
+                </Button>
+              )}
+              {wa && (
+                <Button asChild variant="outline">
+                  <a
+                    href={`https://wa.me/${wa}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_whatsapp' }])}
+                  >
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </a>
+                </Button>
+              )}
+              {routeUrl && (
+                <Button asChild variant="outline">
+                  <a
+                    href={routeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_como_llegar' }])}
+                  >
+                    <Navigation className="h-4 w-4" /> Cómo llegar
+                  </a>
+                </Button>
+              )}
+              {sub.isSubscribed && <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />}
+              <Button variant="ghost" onClick={share}>
+                {shared ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />} {shared ? 'Enlace copiado' : 'Compartir'}
+              </Button>
+            </div>
           </div>
 
-          <p className="mt-2 text-[15px] leading-[1.4] text-muted-foreground">
-            {[pharmacy.street, pharmacy.city].filter(Boolean).join(', ')}
-            {distance != null ? ` · a ${formatDistance(distance)}` : ''}
-            {pharmacy.reference_point ? ` · ${pharmacy.reference_point}` : ''}
-          </p>
-
-          {/* En escritorio las acciones van aqui; en movil, en la barra fija */}
-          <div className="mt-4 hidden flex-wrap gap-2 md:flex">
-            {wa && (
-              <Button asChild>
-                <a
-                  href={`https://wa.me/${wa}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_whatsapp' }])}
-                >
-                  <MessageCircle className="h-5 w-5" strokeWidth={1.75} /> WhatsApp
-                </a>
-              </Button>
-            )}
-            {pharmacy.phone && (
-              <Button asChild variant="outline">
-                <a
-                  href={`tel:${pharmacy.phone}`}
-                  onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_llamar' }])}
-                >
-                  <Phone className="h-5 w-5" strokeWidth={1.75} /> Llamar
-                </a>
-              </Button>
-            )}
-            {routeUrl && (
-              <Button asChild variant="outline">
-                <a
-                  href={routeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_como_llegar' }])}
-                >
-                  <Navigation className="h-5 w-5" strokeWidth={1.75} /> Cómo llegar
-                </a>
-              </Button>
-            )}
-            {sub.isSubscribed && <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />}
-            <Button variant="ghost" onClick={share}>
-              <Share2 className="h-5 w-5" strokeWidth={1.75} /> {shared ? 'Enlace copiado' : 'Compartir'}
-            </Button>
-          </div>
+          <FacadePhoto uri={pharmacy.facade_photo_url} name={pharmacy.name} />
         </div>
       </section>
 
@@ -230,8 +236,8 @@ export default function PharmacyDetail() {
         <div className="space-y-8">
           {/* Lo que el visitante busco en el buscador publico */}
           {requestedIds.length > 0 && (
-            <section>
-              <h2 className="text-[17px] font-semibold text-foreground">
+            <section className="surface p-5 lg:p-6">
+              <h2 className="text-lg font-semibold text-foreground">
                 {requestedIds.length > 1 ? 'Los medicamentos que buscas' : 'El medicamento que buscas'}
               </h2>
               <RequestedMedicines
@@ -244,9 +250,9 @@ export default function PharmacyDetail() {
           )}
 
           {serviciosFarmacia.length > 0 && (
-            <section className="border-t border-border pt-4">
-              <h2 className="text-[17px] font-semibold text-foreground">Servicios</h2>
-              <p className="mt-1 text-[15px] text-muted-foreground">
+            <section className="surface p-5 lg:p-6">
+              <h2 className="text-lg font-semibold text-foreground">Servicios</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Lo que puedes hacer en {pharmacy.name}, con precio orientativo.
               </p>
               <ServiciosFarmacia items={serviciosFarmacia} />
@@ -255,53 +261,69 @@ export default function PharmacyDetail() {
 
           {/* Inventario disponible: solo suscriptores (y la propia farmacia) */}
           {sub.hasAccess ? (
-            <section className="border-t border-border pt-4">
+            <section className="surface p-5 lg:p-6">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[17px] font-semibold text-foreground">Medicamentos disponibles</h2>
-                  <p className="mt-1 text-[15px] text-muted-foreground">Lo que tiene ahora mismo {pharmacy.name}. Precios orientativos.</p>
+                  <h2 className="text-lg font-semibold text-foreground">Medicamentos disponibles</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Lo que tiene ahora mismo {pharmacy.name}. Precios orientativos.</p>
                 </div>
-                {sub.isSubscribed && <span className="text-[13px] text-primary">Suscrito</span>}
+                {sub.isSubscribed && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+                    <BellRing className="h-3 w-3" /> Suscrito
+                  </span>
+                )}
               </div>
               <PharmacyInventory pharmacyId={pharmacy.id} />
             </section>
           ) : !sub.loading && (
-            <section className="border-t border-border pt-4">
-              <h2 className="text-[17px] font-semibold text-foreground">Consulta todo lo que tiene esta farmacia</h2>
-              <p className="mt-1 text-[15px] leading-[1.4] text-muted-foreground">
-                Suscríbete a {pharmacy.name} para buscar entre todos sus medicamentos disponibles y recibir
-                un aviso cada vez que incorpore uno nuevo. Es gratis.
-              </p>
-              <ul className="mt-2 space-y-1 text-[15px] text-foreground">
-                <li>· Buscador propio de la farmacia</li>
-                <li>· Avisos de medicamentos nuevos</li>
-              </ul>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />
-                <Link to="/" className="text-[15px] text-muted-foreground hover:text-foreground">o usa el buscador general</Link>
+            <section className="overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 lg:p-6">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <Lock className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold text-foreground">Consulta todo lo que tiene esta farmacia</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Suscríbete a {pharmacy.name} para buscar entre todos sus medicamentos disponibles y recibir
+                    un aviso cada vez que incorpore uno nuevo. Es gratis.
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-sm text-foreground">
+                    <li className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Buscador propio de la farmacia</li>
+                    <li className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Avisos de medicamentos nuevos</li>
+                  </ul>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />
+                    <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">o usa el buscador general</Link>
+                  </div>
+                  {!sub.isAuthenticated && (
+                    <p className="mt-2 text-xs text-muted-foreground">Necesitas iniciar sesión para suscribirte.</p>
+                  )}
+                </div>
               </div>
-              {!sub.isAuthenticated && (
-                <p className="mt-2 text-[13px] text-muted-foreground">Necesitas iniciar sesión para suscribirte.</p>
-              )}
             </section>
           )}
 
           {pharmacy.description && (
-            <section className="border-t border-border pt-4">
-              <h2 className="text-[17px] font-semibold text-foreground">Sobre la farmacia</h2>
-              <p className="mt-2 max-w-2xl text-[15px] leading-[1.4] text-muted-foreground">{pharmacy.description}</p>
+            <section>
+              <h2 className="text-lg font-semibold text-foreground">Sobre la farmacia</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{pharmacy.description}</p>
             </section>
           )}
         </div>
 
         <aside className="space-y-4">
-          <div className="surface">
+          <div className="surface divide-y divide-border">
             {facts.map(f => (
-              <div key={f.label} className="border-b border-border px-4 py-3 last:border-b-0">
-                <p className="text-[13px] text-muted-foreground">{f.label}</p>
-                {f.href
-                  ? <a href={f.href} className="num text-[15px] font-medium text-foreground">{f.value}</a>
-                  : <p className="text-[15px] font-medium text-foreground">{f.value}</p>}
+              <div key={f.label} className="flex gap-3 p-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                  <f.icon className="h-4 w-4 text-primary" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{f.label}</p>
+                  {f.href
+                    ? <a href={f.href} className="text-sm font-medium text-foreground hover:text-primary">{f.value}</a>
+                    : <p className="text-sm font-medium text-foreground">{f.value}</p>}
+                </div>
               </div>
             ))}
           </div>

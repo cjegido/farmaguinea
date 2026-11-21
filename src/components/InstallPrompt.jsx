@@ -112,7 +112,7 @@ export default function InstallPrompt() {
 
   return (
     <div className="fixed inset-x-0 bottom-16 z-40 px-3 pb-2 md:bottom-4">
-      <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-3">
+      <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-3 shadow-lg">
         <div className="flex items-center gap-3">
           <img src="/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-lg" loading="lazy" />
           <div className="min-w-0 flex-1">

@@ -34,7 +34,7 @@ export default function SubscribeButton({ sub, pharmacyName }) {
         disabled={sub.saving}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
-        className={hover ? 'text-destructive' : 'border-primary text-primary'}
+        className={hover ? 'border-red-200 text-red-700 hover:bg-red-50 hover:text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-50'}
       >
         {sub.saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
         {hover ? 'Cancelar suscripción' : 'Suscrito'}

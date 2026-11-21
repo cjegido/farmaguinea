@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, MessageCircle, MapPin, ChevronRight } from 'lucide-react';
+import { Phone, MessageCircle, MapPin } from 'lucide-react';
 import { openStatus } from '@/lib/openingHours';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
 import {
-  buscarServicio, xaf, numeroWhatsapp, mensajeServicio, registrarBusquedaServicio,
+  buscarServicio, iconoServicio, xaf, numeroWhatsapp, mensajeServicio, registrarBusquedaServicio,
 } from '@/lib/servicios';
 
 // "Farmacias que hacen [servicio] en [ciudad]": se muestra al buscar un servicio
@@ -37,73 +37,79 @@ export default function ServicioResultados({
 
   if (!encontrado) return null;
 
+  const Icono = iconoServicio(encontrado.icono);
   const nombre = encontrado.nombre.toLowerCase();
 
   return (
-    <section className="mt-6 border-t border-border pt-3">
-      <div className="pb-1">
-        <h2 className="text-[17px] font-semibold leading-tight text-foreground">
-          {titulo || `Farmacias que hacen ${nombre}${ciudad ? ` en ${ciudad}` : ''}`}
-        </h2>
-        {lista.length > 0 && (
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {lista.length} farmacia{lista.length === 1 ? '' : 's'}{ciudad ? ` en ${ciudad}` : ''} · abiertas primero
+    <section className="mt-3 overflow-hidden rounded-xl border border-primary/25 bg-card">
+      <div className="flex items-center gap-2.5 border-b border-border bg-primary/5 px-3 py-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <Icono className="h-5 w-5 text-primary" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold leading-tight text-foreground">
+            {titulo || `Farmacias que hacen ${nombre}${ciudad ? ` en ${ciudad}` : ''}`}
           </p>
-        )}
+          {lista.length > 0 && (
+            <p className="text-[11px] text-muted-foreground">
+              {lista.length} farmacia{lista.length === 1 ? '' : 's'}{ciudad ? ` en ${ciudad}` : ''} · abiertas primero
+            </p>
+          )}
+        </div>
       </div>
 
       {lista.length === 0 ? (
-        <div className="py-2">
-          <p className="text-[15px] leading-[1.4] text-foreground">
+        <div className="p-3">
+          <p className="text-xs leading-snug text-foreground">
             Aún no tenemos farmacias con {nombre}{ciudad ? ` en ${ciudad}` : ''}.
           </p>
           <a
             href={enlaceWhatsAppFarmaGuinea(`Hola FarmaGuinea, busco ${encontrado.nombre}${ciudad ? ` en ${ciudad}` : ''}. ¿Me ayudáis?`)}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-flex h-11 items-center gap-2 text-[15px] font-medium text-primary"
+            className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
           >
-            <MessageCircle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> Pregúntanos por WhatsApp
+            <MessageCircle className="h-4 w-4" /> Pregúntanos por WhatsApp
           </a>
         </div>
       ) : (
-        <ul>
+        <ul className="divide-y divide-border">
           {lista.slice(0, 5).map(({ p, oferta, km }) => {
             const wa = numeroWhatsapp(p.whatsapp || p.phone);
-            const st = openStatus(p);
-            const tipo = p.tipo_establecimiento === 'laboratorio'
-              ? 'Laboratorio'
-              : p.tipo_establecimiento === 'centro_salud' ? 'Centro de salud' : '';
             return (
-              <li key={p.id} className="fila items-start">
+              <li key={p.id} className="flex items-start gap-2 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <Link to={`/pharmacy/${p.id}`} className="block truncate text-[17px] font-semibold text-foreground">
-                    {p.name}
-                  </Link>
-                  <p className="mt-0.5 flex items-center gap-1 truncate text-[15px] text-muted-foreground">
-                    <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="flex items-center gap-1.5">
+                    <Link to={`/pharmacy/${p.id}`} className="min-w-0 truncate text-sm font-semibold text-foreground">
+                      {p.name}
+                    </Link>
+                    {p.tipo_establecimiento === 'laboratorio' && (
+                      <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">Laboratorio</span>
+                    )}
+                    {p.tipo_establecimiento === 'centro_salud' && (
+                      <span className="shrink-0 rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">Centro de salud</span>
+                    )}
+                  </div>
+                  <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                    <MapPin className="h-3 w-3 shrink-0" />
                     {[p.street, p.city].filter(Boolean).join(', ') || p.address}
-                    {tipo ? ` · ${tipo}` : ''}
-                    {km != null ? ` · ${formatDistance(km)}` : ''}
+                    {km != null && <span className="font-medium text-foreground"> · {formatDistance(km)}</span>}
                   </p>
-                  <p className={`mt-1 inline-flex items-center gap-1.5 text-[13px] ${st.status === 'closed' ? 'text-muted-foreground' : 'text-primary'}`}>
-                    <span className="punto" aria-hidden="true" />
-                    {st.status === 'open' ? st.label : st.detail}
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {oferta.precio_xaf ? (
+                      <span className="font-semibold text-foreground">{xaf(oferta.precio_xaf)} XAF</span>
+                    ) : 'Precio a consultar'}
+                    {oferta.horario ? ` · ${oferta.horario}` : ''}
                   </p>
                 </div>
-
-                <span className="num shrink-0 pt-0.5 text-[15px] font-semibold text-foreground">
-                  {oferta.precio_xaf ? `${xaf(oferta.precio_xaf)} XAF` : <span className="font-normal text-muted-foreground">A consultar</span>}
-                </span>
-
-                <span className="flex shrink-0 gap-1">
+                <div className="flex shrink-0 gap-1.5">
                   {p.phone && (
                     <a
                       href={`tel:${p.phone}`}
                       aria-label={`Llamar a ${p.name}`}
-                      className="flex h-11 w-11 items-center justify-center text-muted-foreground"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-input text-primary"
                     >
-                      <Phone className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                      <Phone className="h-4 w-4" />
                     </a>
                   )}
                   {wa && (
@@ -112,15 +118,12 @@ export default function ServicioResultados({
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`WhatsApp de ${p.name}`}
-                      className="flex h-11 w-11 items-center justify-center text-primary"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"
                     >
-                      <MessageCircle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                      <MessageCircle className="h-4 w-4" />
                     </a>
                   )}
-                  <Link to={`/pharmacy/${p.id}`} aria-label={`Ver ${p.name}`} className="flex h-11 w-9 items-center justify-center">
-                    <ChevronRight className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-                  </Link>
-                </span>
+                </div>
               </li>
             );
           })}

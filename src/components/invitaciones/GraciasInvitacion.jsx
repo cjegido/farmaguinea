@@ -33,7 +33,10 @@ export default function GraciasInvitacion() {
     <Dialog open onOpenChange={(v) => { if (!v) cerrar(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-center text-[20px] font-semibold">¡Gracias!</DialogTitle>
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+            <PartyPopper className="h-6 w-6 text-primary" />
+          </span>
+          <DialogTitle className="mt-2 text-center text-lg">¡Gracias!</DialogTitle>
           <DialogDescription className="text-center text-sm leading-relaxed">
             <strong className="font-semibold text-foreground">{invitacion.farmacia_nombre}</strong> ya está en
             FarmaGuinea gracias a ti.

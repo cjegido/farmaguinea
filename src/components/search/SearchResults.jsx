@@ -1,12 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { MapPin, ChevronRight } from 'lucide-react';
-import { useOpenStatus } from '@/components/pharmacy/OpenStatusBadge';
+import { Package, MapPin, BadgeCheck } from 'lucide-react';
 
-const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
-
-// Disponibilidad de un medicamento concreto: filas con separador, sin tarjetas.
 export default function SearchResults({ medicine, pharmacies }) {
   const [stocks, setStocks] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -28,56 +24,58 @@ export default function SearchResults({ medicine, pharmacies }) {
 
   return (
     <div className="mt-4">
-      <h2 className="rotulo">Disponibilidad de «{medicine.name}»</h2>
-
-      {loading && <p className="py-6 text-[15px] text-muted-foreground">Buscando farmacias…</p>}
-
+      <h2 className="font-semibold text-slate-800 mb-2">
+        Disponibilidad de "{medicine.name}"
+      </h2>
+      {loading && <p className="text-center text-slate-500 py-6 text-sm">Buscando farmacias...</p>}
       {!loading && stocks.length === 0 && (
-        <p className="py-6 text-[15px] text-muted-foreground">
+        <p className="text-center text-slate-500 py-6 text-sm">
           Ninguna farmacia tiene este medicamento ahora mismo.
         </p>
       )}
-
       {!loading && stocks.length > 0 && (
-        <div>
+        <div className="space-y-3">
           {stocks.map(s => {
             const p = pharmacyMap[s.pharmacy_id];
             if (!p) return null;
+            const available = s.quantity > 0;
             return (
-              <Fila key={s.id} stock={s} pharmacy={p} onOpen={() => navigate(`/pharmacy/${p.id}`)} />
+              <button
+                key={s.id}
+                onClick={() => navigate(`/pharmacy/${p.id}`)}
+                className="w-full text-left bg-white rounded-xl border border-slate-200 p-4 hover:border-emerald-400 transition"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0 overflow-hidden">
+                      {p.logo_url ? (
+                        <img src={p.logo_url} alt={p.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-emerald-700 font-bold">{p.name?.[0]?.toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1">
+                        <p className="font-semibold text-slate-800 truncate">{p.name}</p>
+                        {p.is_verified && <BadgeCheck className="h-4 w-4 text-emerald-600 shrink-0" />}
+                      </div>
+                      <p className="text-xs text-slate-500 flex items-center gap-1">
+                        <MapPin className="h-3 w-3" /> {p.city || p.address}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-bold text-emerald-700">{Number(s.price).toLocaleString()} XAF</p>
+                    <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-emerald-600' : 'text-red-500'}`}>
+                      <Package className="h-3 w-3" /> {available ? `${s.quantity} en stock` : 'Agotado'}
+                    </p>
+                  </div>
+                </div>
+              </button>
             );
           })}
         </div>
       )}
     </div>
-  );
-}
-
-function Fila({ stock, pharmacy, onOpen }) {
-  const st = useOpenStatus(pharmacy);
-  const disponible = stock.quantity > 0;
-  const pocas = disponible && stock.quantity <= 5;
-
-  return (
-    <button onClick={onOpen} className="fila">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[17px] font-semibold leading-tight text-foreground">{pharmacy.name}</span>
-        <span className="mt-0.5 flex items-center gap-1 text-[15px] text-muted-foreground">
-          <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          {pharmacy.street || pharmacy.city || pharmacy.address}
-        </span>
-        <span className={`mt-1 inline-flex items-center gap-1.5 text-[13px] ${
-          disponible ? (pocas ? 'text-warning' : 'text-primary') : 'text-muted-foreground'
-        }`}>
-          <span className="punto" aria-hidden="true" />
-          {disponible ? (pocas ? 'Pocas unidades' : 'Disponible') : 'Sin stock'}
-          {st.status === 'closed' && <span className="text-muted-foreground">· {st.label.toLowerCase()}</span>}
-        </span>
-      </span>
-      <span className="num shrink-0 text-right text-[17px] font-semibold text-foreground">
-        {disponible ? `${xaf(stock.price)} XAF` : ''}
-      </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-    </button>
   );
 }

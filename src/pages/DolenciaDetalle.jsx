@@ -85,35 +85,34 @@ export default function DolenciaDetalle() {
   }
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 pb-8 pt-3 lg:px-0">
-      <Link to="/dolencias" className="inline-flex h-11 items-center gap-1 text-[15px] font-medium text-muted-foreground">
-        <ArrowLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> Dolencias
+    <div className="mx-auto max-w-2xl px-4 pb-8 pt-3">
+      <Link to="/dolencias" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+        <ArrowLeft className="h-3.5 w-3.5" /> Dolencias
       </Link>
 
-      <div className="mt-2">
+      <div className="surface mt-3 overflow-hidden">
         <DolenciaCard dolencia={dolencia} ciudad={ciudad} servicio={servicio} tratamiento={tratamiento} />
       </div>
 
-      <div className="mt-6 border-t border-border pt-4">
-        <h2 className="rotulo">Para aliviar los síntomas</h2>
+      <div className="surface mt-3 p-4">
+        <p className="text-sm font-semibold text-foreground">Para aliviar los síntomas</p>
         {alivio.length === 0 ? (
-          <p className="mt-2 text-[15px] text-muted-foreground">No hay medicamentos de venta libre registrados.</p>
+          <p className="mt-1 text-xs text-muted-foreground">No hay medicamentos de venta libre registrados.</p>
         ) : (
-          <ul className="mt-1">
+          <ul className="mt-2 space-y-1.5">
             {alivio.map((m) => (
               <li key={m.id}>
-                <Link to={`/medicamento/${m.id}`} className="fila">
-                  <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-foreground">{m.name}</span>
-                  <span className={`flex shrink-0 items-center gap-1.5 text-[13px] ${stats[m.id]?.count > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
-                    <span className="punto" aria-hidden="true" />
-                    {stats[m.id]?.count > 0 ? `En ${stats[m.id].count} farmacia${stats[m.id].count === 1 ? '' : 's'}` : 'Sin stock'}
+                <Link to={`/medicamento/${m.id}`} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm text-foreground">{m.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {stats[m.id]?.count > 0 ? `${stats[m.id].count} farmacia${stats[m.id].count === 1 ? '' : 's'}` : 'Sin stock ahora'}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[13px] leading-[1.4] text-muted-foreground">
+        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
           Información orientativa. Confirma siempre con tu farmacéutico o médico.
         </p>
       </div>

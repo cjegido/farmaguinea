@@ -20,11 +20,15 @@ function Pasos({ titulo, pasos }) {
       <h2 className="text-sm font-semibold text-foreground">{titulo}</h2>
       <ol className="mt-2 space-y-2">
         {pasos.map(({ icon: Icon, title, text }, i) => (
-          <li key={title} className="flex gap-3 border-b border-border py-3 last:border-b-0">
-            <span className="num w-4 shrink-0 text-[15px] font-semibold text-muted-foreground">{i + 1}</span>
+          <li key={title} className="flex gap-3 rounded-xl border border-border bg-card p-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
+              {i + 1}
+            </span>
             <div className="min-w-0">
-              <p className="text-[17px] font-semibold text-foreground">{title}</p>
-              <p className="mt-0.5 text-[15px] leading-[1.4] text-muted-foreground">{text}</p>
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <Icon className="h-4 w-4 text-primary" /> {title}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{text}</p>
             </div>
           </li>
         ))}

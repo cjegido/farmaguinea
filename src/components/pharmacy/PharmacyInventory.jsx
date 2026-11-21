@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { loadPharmacyStock, getPublicMedicine } from '@/lib/catalogo';
 import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
-import RecetaBadge from '@/components/search/RecetaBadge';
 
 const norm = (v) => (v || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -57,16 +56,23 @@ export default function PharmacyInventory({ pharmacyId }) {
           {rows.length === 0 ? 'Esta farmacia no tiene medicamentos disponibles ahora mismo.' : `No tienen «${query.trim()}» disponible ahora mismo.`}
         </p>
       ) : (
-        <ul className="mt-2 max-h-[28rem] overflow-y-auto">
+        <ul className="mt-3 max-h-[28rem] divide-y divide-border overflow-y-auto rounded-lg border border-border">
           {filtered.map(({ a, m }) => (
             <li key={m.id}>
-              <Link to={`/medicamento/${m.id}`} className="fila">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-semibold text-foreground">{m.name}</span>
-                  <span className="block truncate text-[15px] text-muted-foreground">{medicineSubtitle(m)}</span>
-                  {m.requires_prescription && <span className="mt-1 block"><RecetaBadge /></span>}
+              <Link to={`/medicamento/${m.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                  <Pill className="h-4 w-4 text-primary" />
                 </span>
-                <span className="num shrink-0 text-[17px] font-semibold text-foreground">{formatXAF(a.price)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-foreground">{m.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{medicineSubtitle(m)}</span>
+                </span>
+                {m.requires_prescription && (
+                  <span className="hidden shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200 sm:inline-flex">
+                    <FileText className="h-3 w-3" /> Receta
+                  </span>
+                )}
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{formatXAF(a.price)}</span>
               </Link>
             </li>
           ))}

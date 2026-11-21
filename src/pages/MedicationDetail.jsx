@@ -8,7 +8,6 @@ import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
 import { medicineSubtitle, looksLikeComposition } from '@/lib/medicineSanitize';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
-import RecetaBadge from '@/components/search/RecetaBadge';
 import LocationBar from '@/components/search/LocationBar';
 import { leerZona, centroDe } from '@/lib/zona';
 import { usePageMeta } from '@/lib/seo';
@@ -112,27 +111,40 @@ export default function MedicationDetail() {
         <LocationBar onChange={setZona} />
       </div>
 
-      <section className="border-b border-border">
-        <div className="mx-auto max-w-[720px] px-4 pb-6 pt-2 lg:px-0">
-          <button onClick={() => navigate(-1)} className="inline-flex h-11 items-center gap-1.5 text-[15px] text-muted-foreground">
-            <ArrowLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> Volver
+      <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
+        <div className="mx-auto max-w-4xl px-4 pb-8 pt-6 lg:px-8">
+          <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> Volver
           </button>
 
-          <div className="mt-1 min-w-0">
-            <h1 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">{medicine.name}</h1>
-            {medicine.active_ingredient && (
-              <p className="mt-1 text-[15px] text-muted-foreground">
-                {medicineSubtitle(medicine)}
-              </p>
-            )}
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-              {medicine.forma_farmaceutica && (
-                <span>{FORMA_LABEL[medicine.forma_farmaceutica] || medicine.forma_farmaceutica}</span>
+          <div className="mt-6 flex items-start gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white shadow-sm">
+              <Pill className="h-7 w-7 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-3xl">{medicine.name}</h1>
+              {medicine.active_ingredient && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {medicineSubtitle(medicine)}
+                </p>
               )}
-              {medicine.category && medicine.category !== 'otros' && (
-                <span>{CATEGORY_LABEL[medicine.category] || medicine.category}</span>
-              )}
-              {medicine.requires_prescription && <RecetaBadge />}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {medicine.forma_farmaceutica && (
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-foreground ring-1 ring-border">
+                    {FORMA_LABEL[medicine.forma_farmaceutica] || medicine.forma_farmaceutica}
+                  </span>
+                )}
+                {medicine.category && medicine.category !== 'otros' && (
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-foreground ring-1 ring-border">
+                    {CATEGORY_LABEL[medicine.category] || medicine.category}
+                  </span>
+                )}
+                {medicine.requires_prescription && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
+                    <FileText className="h-3 w-3" /> Requiere receta
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -185,7 +197,7 @@ export default function MedicationDetail() {
             <p className="mt-1 text-sm text-muted-foreground">Vuelve a consultarlo más tarde o busca un medicamento equivalente.</p>
           </div>
         ) : (
-          <div>
+          <div className="space-y-3">
             {rows.map(({ a, p, dist }, i) => {
               const routeUrl = p.latitude && p.longitude
                 ? `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`
@@ -194,40 +206,44 @@ export default function MedicationDetail() {
                 <Link
                   key={p.id}
                   to={`/pharmacy/${p.id}?med=${medicine.id}`}
-                  className="fila group"
+                  className="surface surface-hover group flex items-center gap-4 p-4"
                 >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
+                    {p.name?.replace(/^farmacia\s+/i, '')[0]?.toUpperCase() || 'F'}
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <p className="truncate text-[17px] font-semibold text-foreground">{p.name}</p>
-                      <OpenStatusBadge pharmacy={p} showDetail={false} size="sm" />
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate font-semibold text-foreground">{p.name}</p>
+                      {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
+                      <span className="shrink-0"><OpenStatusBadge pharmacy={p} showDetail={false} size="sm" /></span>
                       {i === 0 && rows.length > 1 && (
-                        <span className="text-[13px] text-muted-foreground">{dist != null ? 'Más cercana' : 'Mejor precio'}</span>
+                        <span className="ml-1 shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200">
+                          {dist != null ? 'Más cercana' : 'Mejor precio'}
+                        </span>
                       )}
                     </div>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[15px] text-muted-foreground">
-                      <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" strokeWidth={1.75} /> {p.city || p.address}</span>
-                      {dist != null && <span className="num font-medium text-foreground">{formatDistance(dist)}</span>}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.city || p.address}</span>
+                      {dist != null && <span className="font-medium text-foreground">{formatDistance(dist)}</span>}
                       {a.last_updated_by_pharmacy && (
-                        <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" strokeWidth={1.75} /> {timeAgo(a.last_updated_by_pharmacy)}</span>
+                        <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {timeAgo(a.last_updated_by_pharmacy)}</span>
                       )}
                       {routeUrl && (
                         <span
                           role="link"
                           onClick={(e) => { e.preventDefault(); window.open(routeUrl, '_blank'); }}
-                          className="inline-flex items-center gap-1 font-medium text-primary"
+                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                         >
-                          <Navigation className="h-4 w-4" strokeWidth={1.75} /> Cómo llegar
+                          <Navigation className="h-3 w-3" /> Cómo llegar
                         </span>
                       )}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="num text-[17px] font-semibold text-foreground">{formatXAF(a.price)}</p>
-                    <p className="mt-0.5 flex items-center justify-end gap-1.5 text-[13px] text-primary">
-                      <span className="punto" aria-hidden="true" /> Disponible
-                    </p>
+                    <p className="font-semibold tabular-nums text-foreground">{formatXAF(a.price)}</p>
+                    <p className="mt-0.5 text-xs font-medium text-emerald-700">Disponible</p>
                   </div>
-                  <ChevronRight className="hidden h-5 w-5 shrink-0 text-muted-foreground sm:block" strokeWidth={1.75} />
+                  <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" />
                 </Link>
               );
             })}
