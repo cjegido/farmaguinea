@@ -25,7 +25,7 @@ function timeAgo(iso) {
   return `hace ${Math.floor(hrs / 24)} d`;
 }
 
-export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus, locationSource, ciudad = '' }) {
+export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus, locationSource, ciudad = '', barrio = '' }) {
   const navigate = useNavigate();
   const [sortBy, setSortBy] = useState('distancia');
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
@@ -77,19 +77,25 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       if (userLocation && p.latitude && p.longitude) {
         dist = haversineKm(userLocation.lat, userLocation.lon, p.latitude, p.longitude);
       }
-      return { p, covered, missing, totalPrice, totalVolume, dist, coverage: covered.length, latestUpdate };
+      // Barrio elegido: mismo barrio, luego otros barrios de la ciudad
+      const rankBarrio = !barrio ? 0 : p.street === barrio ? 0 : p.street ? 1 : 2;
+      return { p, covered, missing, totalPrice, totalVolume, dist, coverage: covered.length, latestUpdate, rankBarrio };
     }).filter(Boolean);
 
     const hasDist = locationStatus === 'active';
     list.sort((a, b) => {
-      // 1) mas productos disponibles, 2) distancia, 3) precio total
+      // 1) mas productos disponibles, 2) abiertas ahora, 3) barrio, 4) distancia, 5) precio
       if (b.coverage !== a.coverage) return b.coverage - a.coverage;
       if (sortBy === 'precio') return a.totalPrice - b.totalPrice;
+      const abiertaA = openStatus(a.p).status === 'open' ? 0 : 1;
+      const abiertaB = openStatus(b.p).status === 'open' ? 0 : 1;
+      if (abiertaA !== abiertaB) return abiertaA - abiertaB;
+      if (a.rankBarrio !== b.rankBarrio) return a.rankBarrio - b.rankBarrio;
       if (hasDist && a.dist !== b.dist) return a.dist - b.dist;
       return a.totalPrice - b.totalPrice;
     });
     return list;
-  }, [selectedMeds, stockItems, pharmacies, userLocation, locationStatus, sortBy]);
+  }, [selectedMeds, stockItems, pharmacies, userLocation, locationStatus, sortBy, barrio]);
 
   const top = useMemo(() => {
     let lista = ranked;

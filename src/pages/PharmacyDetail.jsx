@@ -16,6 +16,8 @@ import { estadoDe } from '@/lib/pharmacyEstado';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { registrarEventos } from '@/lib/eventos';
+import LocationBar from '@/components/search/LocationBar';
+import { leerZona, centroDe } from '@/lib/zona';
 import { usePageMeta } from '@/lib/seo';
 import PharmacyActionsBar from '@/components/pharmacy/PharmacyActionsBar';
 
@@ -43,7 +45,7 @@ export default function PharmacyDetail() {
   const [stocks, setStocks] = useState([]);
   const [medicines, setMedicines] = useState({});
   const [loading, setLoading] = useState(true);
-  const [userLocation, setUserLocation] = useState(null);
+  const [zona, setZona] = useState(leerZona);
   const [shared, setShared] = useState(false);
   const sub = useSubscription(id);
 
@@ -76,15 +78,11 @@ export default function PharmacyDetail() {
     });
   }, [id, requestedIds]);
 
-  useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-        () => {},
-        { timeout: 8000, enableHighAccuracy: true }
-      );
-    }
-  }, []);
+  // Ubicacion ya elegida en el dispositivo (nunca se pide el GPS aqui)
+  const userLocation = useMemo(
+    () => (zona.gps && typeof zona.lat === 'number' ? { lat: zona.lat, lon: zona.lon } : centroDe(zona.city)),
+    [zona]
+  );
 
   if (loading) {
     return (
@@ -142,6 +140,10 @@ export default function PharmacyDetail() {
 
   return (
     <div>
+      <div className="mx-auto max-w-6xl px-4 pt-3">
+        <LocationBar onChange={setZona} />
+      </div>
+
       {/* Cabecera de la farmacia */}
       <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-6 lg:px-8 lg:pb-10">

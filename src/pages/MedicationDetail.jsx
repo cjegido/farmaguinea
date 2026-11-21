@@ -8,6 +8,8 @@ import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
 import { medicineSubtitle, looksLikeComposition } from '@/lib/medicineSanitize';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
+import LocationBar from '@/components/search/LocationBar';
+import { leerZona, centroDe } from '@/lib/zona';
 import { usePageMeta } from '@/lib/seo';
 
 const FORMA_LABEL = {
@@ -29,7 +31,7 @@ export default function MedicationDetail() {
   const [stocks, setStocks] = useState([]);
   const [pharmacies, setPharmacies] = useState({});
   const [loading, setLoading] = useState(true);
-  const [userLocation, setUserLocation] = useState(null);
+  const [zona, setZona] = useState(leerZona);
 
   useEffect(() => {
     if (!id) return;
@@ -46,15 +48,13 @@ export default function MedicationDetail() {
       setPharmacies(map);
       setLoading(false);
     });
-
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-        () => {},
-        { timeout: 8000, enableHighAccuracy: true }
-      );
-    }
   }, [id]);
+
+  // Ubicacion ya elegida en el dispositivo (nunca se pide el GPS aqui)
+  const userLocation = useMemo(
+    () => (zona.gps && typeof zona.lat === 'number' ? { lat: zona.lat, lon: zona.lon } : centroDe(zona.city)),
+    [zona]
+  );
 
   // Una fila por farmacia (lotes sumados); las que solo tienen lotes agotados o caducados van aparte.
   const { rows, withoutStock } = useMemo(() => {
@@ -107,6 +107,10 @@ export default function MedicationDetail() {
 
   return (
     <div>
+      <div className="mx-auto max-w-4xl px-4 pt-3">
+        <LocationBar onChange={setZona} />
+      </div>
+
       <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
         <div className="mx-auto max-w-4xl px-4 pb-8 pt-6 lg:px-8">
           <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">

@@ -25,6 +25,14 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
   const [whatsapp, setWhatsapp] = useState('');
   const [enviado, setEnviado] = useState(false);
   const ref = useRef(null);
+  const inputRef = useRef(null);
+
+  // Al terminar la bienvenida, el cursor queda listo en el buscador
+  useEffect(() => {
+    const enfocar = () => inputRef.current?.focus();
+    window.addEventListener('fg:focus-buscador', enfocar);
+    return () => window.removeEventListener('fg:focus-buscador', enfocar);
+  }, []);
 
   // 300 ms de espera: no se busca en cada pulsacion (ahorro de datos)
   const diferido = useDebounced(query, 300);
@@ -141,6 +149,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       <div className="relative">
         <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
         <Input
+          ref={inputRef}
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}

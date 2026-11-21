@@ -48,8 +48,8 @@ export default function Medicamentos() {
   );
 
   const farmaciasZona = useMemo(
-    () => pharmacies.filter((p) => (!zona.city || p.city === zona.city) && (!zona.barrio || p.street === zona.barrio)),
-    [pharmacies, zona]
+    () => pharmacies.filter((p) => !zona.city || p.city === zona.city),
+    [pharmacies, zona.city]
   );
 
   const stockZona = useMemo(() => {
@@ -119,10 +119,10 @@ export default function Medicamentos() {
             <p className="text-[13px] font-bold tracking-tight text-primary">Medicamentos</p>
             <CityPicker
               ciudades={ciudades}
-              ciudad={zona.city}
-              onChange={(c) => setZona({ city: c, barrio: '' })}
+              zona={zona}
+              onSelect={setZona}
               onUseMyLocation={useMyLocation}
-              gpsActive={source === 'gps'}
+              gpsStatus={gpsStatus}
             />
           </div>
 
@@ -184,6 +184,7 @@ export default function Medicamentos() {
           locationStatus={source ? 'active' : 'idle'}
           locationSource={source}
           ciudad={zona.city}
+          barrio={zona.barrio}
         />
 
         {selectedMeds.length === 0 && (

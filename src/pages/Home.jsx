@@ -11,6 +11,8 @@ import MedicineChips from '@/components/search/MedicineChips';
 import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
 import CityPicker from '@/components/search/CityPicker';
+import LocationBar from '@/components/search/LocationBar';
+import GpsSugerencia from '@/components/home/GpsSugerencia';
 import InstallPrompt from '@/components/InstallPrompt';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
@@ -41,10 +43,10 @@ export default function Home() {
     [pharmacies]
   );
 
-  // Ciudad y barrio elegidos (se recuerdan en el dispositivo)
+  // Farmacias de la ciudad elegida: el barrio se usa para ordenar, no para excluir
   const farmaciasZona = useMemo(
-    () => pharmacies.filter((p) => (!zona.city || p.city === zona.city) && (!zona.barrio || p.street === zona.barrio)),
-    [pharmacies, zona]
+    () => pharmacies.filter((p) => !zona.city || p.city === zona.city),
+    [pharmacies, zona.city]
   );
 
   const stockZona = useMemo(() => {
@@ -68,12 +70,14 @@ export default function Home() {
           <div className="flex items-center justify-end gap-2">
             <CityPicker
               ciudades={ciudades}
-              ciudad={zona.city}
-              onChange={(c) => setZona({ city: c, barrio: '' })}
+              zona={zona}
+              onSelect={setZona}
               onUseMyLocation={useMyLocation}
-              gpsActive={source === 'gps'}
+              gpsStatus={gpsStatus}
             />
           </div>
+
+          <GpsSugerencia zona={zona} onCambiar={setZona} />
 
           <h1 className="mt-2 text-[1.35rem] font-bold leading-tight tracking-tight text-foreground lg:mt-3 lg:text-3xl">
             ¿Qué medicamento buscas?
@@ -109,6 +113,12 @@ export default function Home() {
         )}
 
         {selectedMeds.length > 0 && (
+          <div className="mt-4">
+            <LocationBar onChange={setZona} />
+          </div>
+        )}
+
+        {selectedMeds.length > 0 && (
           <TopPharmacies
             selectedMeds={selectedMeds}
             stockItems={stockZona}
@@ -117,6 +127,7 @@ export default function Home() {
             locationStatus={source ? 'active' : 'idle'}
             locationSource={source}
             ciudad={zona.city}
+            barrio={zona.barrio}
           />
         )}
 

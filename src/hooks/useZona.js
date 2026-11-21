@@ -1,48 +1,56 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { leerZona, guardarZona, centroDe, detectarZona } from '@/lib/zona';
 
-// Ubicacion del visitante sin obligarle a compartir el GPS: ciudad + barrio (se recuerdan), o boton opcional.
-const KEY = 'farmaguinea_zona';
-
-function leerZona() {
-  try {
-    const z = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (z && typeof z.city === 'string') return { city: z.city, barrio: z.barrio || '' };
-  } catch { /* modo privado */ }
-  return { city: '', barrio: '' };
-}
-
+// Ubicacion del visitante sin pedir el GPS: ciudad + barrio (se recuerdan) o,
+// solo si el visitante lo pulsa, su posicion real.
 export function useZona(pharmacies) {
-  const [gps, setGps] = useState(null);
-  const [gpsStatus, setGpsStatus] = useState('idle'); // idle | asking | denied
   const [zona, setZonaState] = useState(leerZona);
+  const [gpsStatus, setGpsStatus] = useState('idle'); // idle | asking | denied
 
-  // Punto medio de las farmacias de esa ciudad/barrio: sirve para ordenar por cercania.
+  // La zona puede cambiar desde otra pantalla (bienvenida, barra de ubicacion)
+  useEffect(() => {
+    const recargar = () => setZonaState(leerZona());
+    window.addEventListener('fg:zona-cambiada', recargar);
+    return () => window.removeEventListener('fg:zona-cambiada', recargar);
+  }, []);
+
+  // Punto de referencia de la zona: centro de las farmacias de esa ciudad/barrio.
   const zonaLocation = useMemo(() => {
     if (!zona.city) return null;
-    const lista = (pharmacies || []).filter(
-      (p) => p.city === zona.city
-        && (!zona.barrio || p.street === zona.barrio)
-        && typeof p.latitude === 'number'
-        && typeof p.longitude === 'number'
+    const enCiudad = (pharmacies || []).filter(
+      (p) => p.city === zona.city && typeof p.latitude === 'number' && typeof p.longitude === 'number'
     );
-    if (!lista.length) return null;
-    const lat = lista.reduce((s, p) => s + p.latitude, 0) / lista.length;
-    const lon = lista.reduce((s, p) => s + p.longitude, 0) / lista.length;
-    return { lat, lon };
-  }, [pharmacies, zona]);
+    const enBarrio = zona.barrio ? enCiudad.filter((p) => p.street === zona.barrio) : [];
+    const lista = enBarrio.length ? enBarrio : enCiudad;
+    if (!lista.length) return centroDe(zona.city);
+    return {
+      lat: lista.reduce((s, p) => s + p.latitude, 0) / lista.length,
+      lon: lista.reduce((s, p) => s + p.longitude, 0) / lista.length,
+    };
+  }, [pharmacies, zona.city, zona.barrio]);
 
-  const location = gps || zonaLocation;
-  const source = gps ? 'gps' : zonaLocation ? 'zona' : null;
+  const gpsPoint = zona.gps && typeof zona.lat === 'number' ? { lat: zona.lat, lon: zona.lon } : null;
+  const location = gpsPoint || zonaLocation;
+  const source = gpsPoint ? 'gps' : zonaLocation ? 'zona' : null;
 
-  const guardarZona = (z) => {
-    setZonaState(z);
-    try { localStorage.setItem(KEY, JSON.stringify(z)); } catch { /* modo privado */ }
+  const aplicar = (z) => {
+    const valor = guardarZona(z);
+    setZonaState(valor);
+    return valor;
   };
 
-  const setZona = (z) => {
-    setGps(null);
-    guardarZona(z);
-  };
+  const setZona = (z) => aplicar({
+    city: z?.city || '',
+    barrio: z?.barrio || '',
+    gps: !!z?.gps,
+    lat: z?.lat,
+    lon: z?.lon,
+  });
+
+  const setBarrio = (barrio) => aplicar({ ...zona, barrio: barrio || '' });
+
+  const setZonaGps = (lat, lon, city = '', barrio = '') =>
+    aplicar({ city, barrio, gps: true, lat, lon });
 
   const useMyLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -52,14 +60,15 @@ export function useZona(pharmacies) {
     setGpsStatus('asking');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setGps({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        const { latitude, longitude } = pos.coords;
+        const detectada = detectarZona(latitude, longitude);
+        aplicar({ ...detectada, gps: true, lat: latitude, lon: longitude });
         setGpsStatus('idle');
-        guardarZona({ city: '', barrio: '' });
       },
       () => setGpsStatus('denied'),
-      { timeout: 8000, enableHighAccuracy: true }
+      { timeout: 10000, enableHighAccuracy: true }
     );
   };
 
-  return { zona, setZona, location, source, gpsStatus, useMyLocation };
+  return { zona, setZona, setBarrio, setZonaGps, location, source, gpsStatus, useMyLocation };
 }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Store, Shield, LogOut, Download, Plus, ChevronRight, UserRound } from 'lucide-react';
+import { Store, Shield, LogOut, Download, Plus, ChevronRight, UserRound, Sparkles } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { usePageMeta } from '@/lib/seo';
 
@@ -58,6 +58,15 @@ export default function Cuenta() {
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('fg:ver-intro'))}
+          className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-medium text-foreground"
+        >
+          <Sparkles className="h-4 w-4 text-primary" />
+          <span className="flex-1">Ver introducción</span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
         {isAuthenticated && (
           <button
             type="button"

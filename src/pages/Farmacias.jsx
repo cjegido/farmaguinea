@@ -13,7 +13,7 @@ export default function Farmacias() {
   const guardia = params.get('guardia') === '1';
   const [pharmacies, setPharmacies] = useState([]);
   const [cargando, setCargando] = useState(true);
-  const { zona, setZona, source, useMyLocation } = useZona(pharmacies);
+  const { zona, setZona, gpsStatus, useMyLocation } = useZona(pharmacies);
 
   usePageMeta({
     title: 'Farmacias en Guinea Ecuatorial | FarmaGuinea',
@@ -45,10 +45,10 @@ export default function Farmacias() {
         <h1 className="text-xl font-bold tracking-tight text-foreground">Farmacias</h1>
         <CityPicker
           ciudades={ciudades}
-          ciudad={zona.city}
-          onChange={(c) => setZona({ city: c, barrio: '' })}
+          zona={zona}
+          onSelect={setZona}
           onUseMyLocation={useMyLocation}
-          gpsActive={source === 'gps'}
+          gpsStatus={gpsStatus}
         />
       </div>
 
