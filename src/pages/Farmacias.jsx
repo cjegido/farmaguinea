@@ -7,7 +7,7 @@ import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 import CityPicker from '@/components/search/CityPicker';
 import PharmacyListItem from '@/components/pharmacy/PharmacyListItem';
-import CaptacionCard from '@/components/search/CaptacionCard';
+import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 import ServicioChips from '@/components/servicios/ServicioChips';
 import { cargarServicios, cargarServiciosFarmacias, mapaServicios, servicioDe, serviciosDeFarmacia } from '@/lib/servicios';
 
@@ -122,7 +122,7 @@ export default function Farmacias() {
             No hay farmacias de guardia en esta zona ahora mismo.
           </p>
         ) : (
-          <CaptacionCard ciudad={zona.city} total={0} />
+          <InvitaFarmacia ciudad={zona.city} />
         )
       ) : (
         <>

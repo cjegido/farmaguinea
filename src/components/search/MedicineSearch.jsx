@@ -11,6 +11,8 @@ import useDebounced from '@/hooks/useDebounced';
 import { base44 } from '@/api/base44Client';
 import RecetaBadge from '@/components/search/RecetaBadge';
 import TestPaludismoCard from '@/components/search/TestPaludismoCard';
+import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
+import { registrarBusquedaCiudad } from '@/lib/metricas';
 
 const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
 
@@ -43,6 +45,11 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
 
   useEffect(() => { setRecientes(leerRecientes()); }, []);
   useEffect(() => { setActive(0); }, [q]);
+
+  // Cifra real para las farmacias: una búsqueda por sesión y ciudad
+  useEffect(() => {
+    if (buscando) registrarBusquedaCiudad(ciudad);
+  }, [buscando, ciudad]);
 
   const { principales, alternativas, sintoma, avisos, hayResultados } = useMemo(() => {
     if (!buscando) return { principales: [], alternativas: [], sintoma: null, avisos: [], hayResultados: false };
@@ -254,6 +261,8 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
               >
                 <MessageCircle className="h-4 w-4 text-primary" /> Preguntar por WhatsApp a FarmaGuinea
               </button>
+
+              <InvitaFarmacia ciudad={ciudad} variante="compacta" className="mt-3" />
             </div>
           ) : (
             <>

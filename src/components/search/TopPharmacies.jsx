@@ -8,6 +8,7 @@ import { openStatus, currentDuty } from '@/lib/openingHours';
 import { estadoDe } from '@/lib/pharmacyEstado';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import FilterSheet, { FILTROS_VACIOS } from '@/components/search/FilterSheet';
+import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 
 const SORT_OPTIONS = [
   { value: 'distancia', label: 'Distancia' },
@@ -184,11 +185,14 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       />
 
       {top.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {ranked.length === 0
-            ? 'Ninguna farmacia tiene estos medicamentos ahora mismo.'
-            : 'Ninguna farmacia cumple los filtros. Prueba a quitarlos.'}
-        </p>
+        <div className="py-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            {ranked.length === 0
+              ? 'Ninguna farmacia tiene estos medicamentos ahora mismo.'
+              : 'Ninguna farmacia cumple los filtros. Prueba a quitarlos.'}
+          </p>
+          {ranked.length === 0 && <InvitaFarmacia ciudad={ciudad} variante="compacta" className="mt-3" />}
+        </div>
       )}
 
       <div>

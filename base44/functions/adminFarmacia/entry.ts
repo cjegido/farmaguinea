@@ -55,6 +55,20 @@ export default async function (req: Request): Promise<Response> {
         verified: true,
         rejection_reason: '',
       });
+      // Si la farmacia llegó por una invitación, esa invitación queda verificada
+      if (pharmacy.invitacion_codigo) {
+        const invitaciones = await db.Invitacion
+          .filter({ codigo: pharmacy.invitacion_codigo })
+          .catch(() => []);
+        const invitacion = (invitaciones || [])[0];
+        if (invitacion) {
+          await db.Invitacion.update(invitacion.id, {
+            estado: 'verificada',
+            farmacia_registrada_id: id,
+            farmacia_nombre: pharmacy.name || invitacion.farmacia_nombre || '',
+          }).catch(() => null);
+        }
+      }
       return Response.json({ success: true, estado: updated.estado });
     }
 

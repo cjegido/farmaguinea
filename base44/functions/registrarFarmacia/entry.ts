@@ -55,6 +55,7 @@ export default async function (req: Request): Promise<Response> {
     }
 
     const servicios = Array.isArray(body.servicios) ? body.servicios.slice(0, 40) : [];
+    const invitacionCodigo = (body.invitacion_codigo || '').toString().trim().toLowerCase().slice(0, 12);
     const now = new Date().toISOString();
     const pharmacy = await base44.asServiceRole.entities.Pharmacy.create({
       name,
@@ -78,6 +79,7 @@ export default async function (req: Request): Promise<Response> {
       allow_resubmit: true,
       submitted_at: now,
       es_prueba: false,
+      invitacion_codigo: invitacionCodigo || undefined,
     });
 
     await base44.asServiceRole.entities.DocumentoFarmacia.create({
@@ -102,6 +104,21 @@ export default async function (req: Request): Promise<Response> {
           fecha_actualizacion: now,
         }).catch(() => null);
       }));
+    }
+
+    // La invitación queda marcada como registrada
+    if (invitacionCodigo) {
+      const invitaciones = await base44.asServiceRole.entities.Invitacion
+        .filter({ codigo: invitacionCodigo })
+        .catch(() => []);
+      const invitacion = (invitaciones || [])[0];
+      if (invitacion) {
+        await base44.asServiceRole.entities.Invitacion.update(invitacion.id, {
+          estado: 'registrada',
+          farmacia_registrada_id: pharmacy.id,
+          farmacia_nombre: name,
+        }).catch(() => null);
+      }
     }
 
     await base44.auth.updateMe({ pharmacy_id: pharmacy.id });

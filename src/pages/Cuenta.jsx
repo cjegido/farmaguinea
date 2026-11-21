@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, Shield, LogOut, Download, Plus, ChevronRight, UserRound, Sparkles } from 'lucide-react';
+import { Store, Shield, LogOut, Download, Plus, ChevronRight, UserRound, Sparkles, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { usePageMeta } from '@/lib/seo';
+import { cargarMisInvitaciones, resumenInvitaciones } from '@/lib/invitaciones';
 
 export default function Cuenta() {
   const { user, isAuthenticated, isLoadingAuth, navigateToLogin, logout } = useAuth();
@@ -10,10 +12,19 @@ export default function Cuenta() {
 
   usePageMeta({ title: 'Mi cuenta | FarmaGuinea' });
 
+  const [resumen, setResumen] = useState(null);
+
+  useEffect(() => {
+    cargarMisInvitaciones()
+      .then((lista) => setResumen(resumenInvitaciones(lista)))
+      .catch(() => {});
+  }, []);
+
   const filas = [
     pharmacyId || isAdmin
       ? { to: '/mi-farmacia', icon: Store, label: 'Mi farmacia' }
       : { to: '/publica', icon: Plus, label: 'Registrar mi farmacia' },
+    { to: '/invitar', icon: MessageCircle, label: 'Invitar a una farmacia' },
     ...(isAdmin ? [{ to: '/admin/farmacias', icon: Shield, label: 'Administración' }] : []),
     { to: '/instalar', icon: Download, label: 'Instalar la app' },
   ];
@@ -77,6 +88,14 @@ export default function Cuenta() {
           </button>
         )}
       </div>
+
+      {resumen && resumen.total > 0 && (
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          Farmacias que has invitado:{' '}
+          <strong className="font-semibold text-foreground">{resumen.total}</strong> ({resumen.dentro} ya están en
+          FarmaGuinea)
+        </p>
+      )}
 
       <p className="mt-6 text-center text-[11px] text-muted-foreground">
         FarmaGuinea · Guinea Ecuatorial

@@ -257,6 +257,10 @@
       "type": "string",
       "description": "Descripci\u00f3n de la farmacia"
     },
+    "invitacion_codigo": {
+      "type": "string",
+      "description": "C\u00f3digo de la invitaci\u00f3n con la que se registr\u00f3 la farmacia"
+    },
     "es_prueba": {
       "type": "boolean",
       "default": false,

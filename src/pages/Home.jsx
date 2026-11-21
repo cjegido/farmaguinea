@@ -12,7 +12,7 @@ import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
 import CityPicker from '@/components/search/CityPicker';
 import LocationBar from '@/components/search/LocationBar';
-import CaptacionCard from '@/components/search/CaptacionCard';
+import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
 import ServicioResultados from '@/components/servicios/ServicioResultados';
 import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
@@ -132,7 +132,7 @@ export default function Home() {
         <QuickAccess servicios={servicios} />
 
         {!cargando && farmaciasZona.length < 3 && (
-          <CaptacionCard ciudad={zona.city} total={farmaciasZona.length} />
+          <InvitaFarmacia ciudad={zona.city} />
         )}
 
         {cargando && (

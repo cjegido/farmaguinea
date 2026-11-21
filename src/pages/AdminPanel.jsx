@@ -1,5 +1,5 @@
 import { useAuth } from '@/lib/AuthContext';
-import { Shield, Package, CopyCheck, Brain, Database, Sparkles, Stethoscope, MapPin } from 'lucide-react';
+import { Shield, Package, CopyCheck, Brain, Database, Sparkles, Stethoscope, MapPin, Megaphone } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import FarmaciasPanel from '@/components/admin/FarmaciasPanel';
 import LearningPanel from '@/components/admin/LearningPanel';
@@ -10,6 +10,8 @@ import LimpiezaDatosPanel from '@/components/admin/LimpiezaDatosPanel';
 import OnboardingPanel from '@/components/admin/OnboardingPanel';
 import SintomasPanel from '@/components/admin/SintomasPanel';
 import BarriosPanel from '@/components/admin/BarriosPanel';
+import InvitacionesPanel from '@/components/admin/InvitacionesPanel';
+import ContactosPanel from '@/components/admin/ContactosPanel';
 
 export default function AdminPanel() {
   const { user } = useAuth();
@@ -62,6 +64,9 @@ export default function AdminPanel() {
           <TabsTrigger value="barrios">
             <MapPin className="mr-1.5 h-4 w-4" /> Barrios
           </TabsTrigger>
+          <TabsTrigger value="invitaciones">
+            <Megaphone className="mr-1.5 h-4 w-4" /> Invitaciones
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="farmacias">
@@ -95,6 +100,11 @@ export default function AdminPanel() {
 
         <TabsContent value="barrios">
           <BarriosPanel />
+        </TabsContent>
+
+        <TabsContent value="invitaciones" className="space-y-5">
+          <InvitacionesPanel />
+          <ContactosPanel />
         </TabsContent>
       </Tabs>
     </div>

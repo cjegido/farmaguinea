@@ -1,0 +1,87 @@
+{
+  "name": "FarmaciaContacto",
+  "type": "object",
+  "properties": {
+    "nombre_farmacia": {
+      "type": "string",
+      "description": "Nombre de la farmacia por contactar"
+    },
+    "nombre_contacto": {
+      "type": "string",
+      "description": "Persona de contacto en la farmacia"
+    },
+    "telefono": {
+      "type": "string",
+      "description": "Tel\u00e9fono de la farmacia (opcional)"
+    },
+    "ciudad": {
+      "type": "string",
+      "description": "Ciudad de la farmacia"
+    },
+    "barrio": {
+      "type": "string",
+      "description": "Barrio de la farmacia"
+    },
+    "origen": {
+      "type": "string",
+      "enum": [
+        "recomendacion",
+        "llamada",
+        "invitacion"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "recomendacion",
+      "description": "C\u00f3mo lleg\u00f3 esta farmacia a la lista"
+    },
+    "invitacion_codigo": {
+      "type": "string",
+      "description": "C\u00f3digo de invitaci\u00f3n del visitante, si vino por un enlace"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "contactada",
+        "registrada",
+        "no_interesada"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "gray"
+      ],
+      "default": "pendiente",
+      "description": "Estado del contacto"
+    },
+    "notas": {
+      "type": "string",
+      "description": "Notas internas del equipo"
+    }
+  },
+  "required": [
+    "nombre_farmacia"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

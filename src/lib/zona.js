@@ -118,5 +118,8 @@ export function marcarOnboardingHecho() {
 
 // Enlaces compartidos (WhatsApp) a un medicamento o una farmacia: sin onboarding.
 export function esEnlaceDirecto(pathname) {
-  return /^\/(medicamento|pharmacy)\//.test(pathname || '');
+  const ruta = pathname || '';
+  // /unete lo abre un farmacéutico desde WhatsApp: nunca la bienvenida de 3 pasos
+  if (ruta === '/unete') return true;
+  return /^\/(medicamento|pharmacy)\//.test(ruta);
 }

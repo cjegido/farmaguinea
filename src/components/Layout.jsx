@@ -5,6 +5,7 @@ import BottomNav from '@/components/BottomNav';
 import UpdateBanner from '@/components/UpdateBanner';
 import OnboardingGate from '@/components/onboarding/OnboardingGate';
 import InstallPrompt from '@/components/InstallPrompt';
+import GraciasInvitacion from '@/components/invitaciones/GraciasInvitacion';
 
 export default function Layout() {
   return (
@@ -19,6 +20,7 @@ export default function Layout() {
       <div className="h-16 md:hidden" />
       <BottomNav />
       <InstallPrompt />
+      <GraciasInvitacion />
       <OnboardingGate />
     </div>
   );

@@ -36,6 +36,8 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf
 
 export default function PublicaForm({ onSuccess }) {
   const { user } = useAuth();
+  // Enlace de invitación: se conserva hasta el envío del registro
+  const invitacionCodigo = new URLSearchParams(window.location.search).get('inv') || '';
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({ ...EMPTY_FORM, email: user?.email || '' });
   const [schedule, setSchedule] = useState(defaultSchedule());
@@ -137,6 +139,7 @@ export default function PublicaForm({ onSuccess }) {
         duty_shifts: duties.filter((d) => d.start),
         is_24h: !!form.is_24h,
         license_number: form.license_number.trim(),
+        invitacion_codigo: invitacionCodigo,
         health_permit_url: permit.file_uri,
         facade_photo_url: facadeUrl,
         servicios: servicios

@@ -22,6 +22,8 @@ const Farmacias = lazy(() => import('./pages/Farmacias'));
 const MisListas = lazy(() => import('./pages/MisListas'));
 const Cuenta = lazy(() => import('./pages/Cuenta'));
 const Instalar = lazy(() => import('./pages/Instalar'));
+const Unete = lazy(() => import('./pages/Unete'));
+const Invitar = lazy(() => import('./pages/Invitar'));
 import { base44 } from '@/api/base44Client';
 
 const AuthenticatedApp = () => {
@@ -65,6 +67,8 @@ const AuthenticatedApp = () => {
         <Route path="/mis-listas" element={<MisListas />} />
         <Route path="/cuenta" element={<Cuenta />} />
         <Route path="/instalar" element={<Instalar />} />
+        <Route path="/unete" element={<Unete />} />
+        <Route path="/invitar" element={<Invitar />} />
       </Route>
       <Route path="/acceder" element={<Acceder />} />
       <Route path="*" element={<PageNotFound />} />
