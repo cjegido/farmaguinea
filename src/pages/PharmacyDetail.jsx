@@ -15,6 +15,7 @@ import FacadePhoto from '@/components/pharmacy/FacadePhoto';
 import { estadoDe } from '@/lib/pharmacyEstado';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import { haversineKm, formatDistance } from '@/lib/geo';
+import { registrarEventos } from '@/lib/eventos';
 
 function initials(name = '') {
   return name.replace(/^farmacia\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'F';
@@ -167,17 +168,36 @@ export default function PharmacyDetail() {
             <div className="flex flex-wrap gap-2">
               {pharmacy.phone && (
                 <Button asChild>
-                  <a href={`tel:${pharmacy.phone}`}><Phone className="h-4 w-4" /> Llamar</a>
+                  <a
+                    href={`tel:${pharmacy.phone}`}
+                    onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_llamar' }])}
+                  >
+                    <Phone className="h-4 w-4" /> Llamar
+                  </a>
                 </Button>
               )}
               {wa && (
                 <Button asChild variant="outline">
-                  <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+                  <a
+                    href={`https://wa.me/${wa}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_whatsapp' }])}
+                  >
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </a>
                 </Button>
               )}
               {routeUrl && (
                 <Button asChild variant="outline">
-                  <a href={routeUrl} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" /> Cómo llegar</a>
+                  <a
+                    href={routeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_como_llegar' }])}
+                  >
+                    <Navigation className="h-4 w-4" /> Cómo llegar
+                  </a>
                 </Button>
               )}
               {sub.isSubscribed && <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />}

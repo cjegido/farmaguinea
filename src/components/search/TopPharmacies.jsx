@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { registrarEventos } from '@/lib/eventos';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, BadgeCheck, Check, X, Clock, ArrowUpDown } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
@@ -82,6 +83,33 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
 
     return ranked.slice(0, 3);
   }, [selectedMeds, stockItems, pharmacies, userLocation, locationStatus, sortBy]);
+
+  // Estadisticas de la farmacia: apariciones en el buscador y busquedas sin stock
+  useEffect(() => {
+    if (!top.length || !pharmacies?.length) return;
+    const eventos = [];
+    const conStock = new Set(top.map((t) => t.p.id));
+    top.forEach(({ p, covered }) => {
+      covered.forEach((m) => eventos.push({
+        farmacia_id: p.id,
+        tipo: 'aparicion_busqueda',
+        medicamento_id: m.id,
+        medicamento_nombre: m.name,
+      }));
+    });
+    (selectedMeds || []).forEach((m) => {
+      pharmacies
+        .filter((p) => !conStock.has(p.id))
+        .slice(0, 25)
+        .forEach((p) => eventos.push({
+          farmacia_id: p.id,
+          tipo: 'busqueda_sin_stock',
+          medicamento_id: m.id,
+          medicamento_nombre: m.name,
+        }));
+    });
+    registrarEventos(eventos);
+  }, [top, selectedMeds, pharmacies]);
 
   if (!selectedMeds || selectedMeds.length === 0) return null;
 

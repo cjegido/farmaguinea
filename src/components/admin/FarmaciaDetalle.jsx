@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import {
   BadgeCheck, Phone, Mail, MapPin, UserRound, ShieldCheck, FileText, Image as ImageIcon,
-  Loader2, Check, X, Ban, RotateCcw, Trash2, Save, Landmark, Clock,
+  Loader2, Check, X, Ban, RotateCcw, Trash2, Save, Landmark, Clock, MessageCircle,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { estadoConfig, estadoDe } from '@/lib/pharmacyEstado';
@@ -101,6 +101,12 @@ export default function FarmaciaDetalle({ pharmacy, onClose, onChanged, onAssign
 
   const cfg = estadoConfig(pharmacy);
   const estado = estadoDe(pharmacy);
+
+  // Recordatorio de actualizacion de stock por WhatsApp
+  const digitos = String(pharmacy.whatsapp || pharmacy.phone || '').replace(/\D/g, '');
+  const waNumero = digitos ? (digitos.startsWith('240') ? digitos : `240${digitos}`) : null;
+  const recordatorio = `Hola${pharmacy.owner_name ? ` ${pharmacy.owner_name}` : ''}, te escribimos del equipo de FarmaGuinea. Hace días que no actualizas el stock de ${pharmacy.name}, así que apareces más abajo en las búsquedas. Puedes actualizarlo en un minuto aquí: https://farmaguinea.com/mi-farmacia`;
+  const waUrl = waNumero ? `https://wa.me/${waNumero}?text=${encodeURIComponent(recordatorio)}` : null;
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
@@ -232,6 +238,13 @@ export default function FarmaciaDetalle({ pharmacy, onClose, onChanged, onAssign
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => act('permitir_reenvio', { allow_resubmit: pharmacy.allow_resubmit === false })}>
                 <RotateCcw className="h-4 w-4" />
                 {pharmacy.allow_resubmit === false ? 'Permitir reenvío' : 'Cerrar reenvío'}
+              </Button>
+            )}
+            {waUrl && (
+              <Button type="button" size="sm" variant="outline" asChild>
+                <a href={waUrl} target="_blank" rel="noreferrer">
+                  <MessageCircle className="h-4 w-4" /> Recordar stock
+                </a>
               </Button>
             )}
             <Button type="button" size="sm" variant="ghost" onClick={() => onAssignOwner?.(pharmacy)}>

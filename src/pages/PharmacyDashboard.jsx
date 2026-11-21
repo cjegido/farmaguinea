@@ -4,12 +4,14 @@ import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDashboard, Settings } from 'lucide-react';
+import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDashboard, Settings, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PharmacyQR from '@/components/pharmacy/PharmacyQR';
 import { alertCounts } from '@/lib/stockStatus';
 import { countSubscribers } from '@/lib/subscriptions';
-import CatalogoStockManager from '@/components/pharmacy/CatalogoStockManager';
+import MiStockPanel from '@/components/pharmacy/stock/MiStockPanel';
+import StockStats from '@/components/pharmacy/stock/StockStats';
+import RecordatorioActualizacion from '@/components/pharmacy/RecordatorioActualizacion';
 import { loadPharmacyStock, loadMedicinesByIds } from '@/lib/catalogo';
 import PharmacyProfileForm from '@/components/pharmacy/PharmacyProfileForm';
 import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
@@ -150,6 +152,8 @@ export default function PharmacyDashboard() {
 
       <EstadoFarmaciaBanner pharmacy={pharmacy} onEdit={() => setTab('perfil')} />
 
+      {!isDemo && <RecordatorioActualizacion items={items} onIrAStock={() => setTab('stock')} />}
+
       <header className="mb-6 flex flex-wrap items-center gap-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           <Store className="h-6 w-6" />
@@ -177,7 +181,8 @@ export default function PharmacyDashboard() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-5 h-auto w-full justify-start gap-1 overflow-x-auto bg-muted p-1 sm:w-auto">
           <TabsTrigger value="resumen" className="gap-1.5 px-3 py-1.5"><LayoutDashboard className="h-4 w-4" /> Resumen</TabsTrigger>
-          <TabsTrigger value="stock" className="gap-1.5 px-3 py-1.5"><Package className="h-4 w-4" /> Inventario</TabsTrigger>
+          <TabsTrigger value="stock" className="gap-1.5 px-3 py-1.5"><Package className="h-4 w-4" /> Mi stock</TabsTrigger>
+          <TabsTrigger value="estadisticas" className="gap-1.5 px-3 py-1.5"><BarChart3 className="h-4 w-4" /> Estadísticas</TabsTrigger>
           <TabsTrigger value="alertas" className="gap-1.5 px-3 py-1.5">
             <AlertTriangle className="h-4 w-4" /> Avisos
             {alerts.total > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-semibold leading-4 text-white">{alerts.total}</span>}
@@ -197,7 +202,11 @@ export default function PharmacyDashboard() {
         </TabsContent>
 
         <TabsContent value="stock" className="mt-0">
-          <CatalogoStockManager pharmacyId={pharmacyId} onMutated={loadDashboard} />
+          <MiStockPanel pharmacyId={pharmacyId} onMutated={loadDashboard} />
+        </TabsContent>
+
+        <TabsContent value="estadisticas" className="mt-0">
+          <StockStats pharmacyId={pharmacyId} />
         </TabsContent>
 
         <TabsContent value="alertas" className="mt-0">
