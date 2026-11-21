@@ -14,7 +14,6 @@ import LocationBar from '@/components/search/LocationBar';
 import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
 import ServicioResultados from '@/components/servicios/ServicioResultados';
-import DolenciasFrecuentes from '@/components/dolencias/DolenciasFrecuentes';
 import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
 import { cargarDolencias } from '@/lib/dolencias';
 import { useZona } from '@/hooks/useZona';
@@ -132,7 +131,6 @@ export default function Home() {
 
       <div className="mx-auto max-w-6xl px-4 pb-4 lg:px-8">
         <QuickAccess servicios={servicios} />
-        <DolenciasFrecuentes dolencias={dolencias} />
 
         {!cargando && farmaciasZona.length < 3 && (
           <InvitaFarmacia ciudad={zona.city} />
