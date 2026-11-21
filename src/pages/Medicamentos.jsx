@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { store } from '@/lib/dataStore';
+import { loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
 import { useToast } from '@/components/ui/use-toast';
 import MedicineSearch from '@/components/search/MedicineSearch';
@@ -20,15 +20,11 @@ export default function Medicamentos() {
   const { toast } = useToast();
 
   useEffect(() => {
-    Promise.all([
-      store.Medicine.list().catch(() => []),
-      store.Pharmacy.list().catch(() => []),
-      store.StockItem.list().catch(() => []),
-    ]).then(([m, p, s]) => {
+    loadPublicData().then(({ medicines: m, pharmacies: p, stockItems: s }) => {
       setMedicines(m);
       setPharmacies(p);
       setStockItems(s);
-    });
+    }).catch(() => {});
 
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(

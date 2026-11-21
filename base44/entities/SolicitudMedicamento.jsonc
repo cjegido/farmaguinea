@@ -1,0 +1,98 @@
+{
+  "name": "SolicitudMedicamento",
+  "type": "object",
+  "properties": {
+    "farmacia_id": {
+      "type": "string",
+      "description": "Farmacia que solicita el alta"
+    },
+    "solicitante_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Correo de quien envia la solicitud"
+    },
+    "nombre_comercial": {
+      "type": "string",
+      "description": "Nombre comercial del medicamento solicitado"
+    },
+    "principio_activo": {
+      "type": "string",
+      "description": "Principio activo indicado por la farmacia"
+    },
+    "concentracion": {
+      "type": "string",
+      "description": "Concentracion"
+    },
+    "forma": {
+      "type": "string",
+      "description": "Forma farmaceutica"
+    },
+    "foto_url": {
+      "type": "string",
+      "description": "Foto de la caja (opcional)"
+    },
+    "notas": {
+      "type": "string",
+      "description": "Comentarios de la farmacia"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "aprobada",
+        "fusionada",
+        "rechazada"
+      ],
+      "default": "pendiente",
+      "description": "Estado de la solicitud"
+    },
+    "medicamento_id": {
+      "type": "string",
+      "description": "Medicamento del catalogo con el que se resolvio la solicitud"
+    },
+    "nota_admin": {
+      "type": "string",
+      "description": "Nota interna del administrador"
+    }
+  },
+  "required": [
+    "farmacia_id",
+    "nombre_comercial"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.farmacia_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.farmacia_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

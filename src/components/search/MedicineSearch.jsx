@@ -23,7 +23,7 @@ export default function MedicineSearch({ medicines, stats = {}, totalPharmacies 
   const results = useMemo(() => {
     if (!q) return [];
     const matches = (medicines || []).filter(m =>
-      [m.name, m.generic_name, m.active_ingredient].some(v => norm(v).includes(q))
+      [m.name, m.generic_name, m.active_ingredient, ...(m.sinonimos || [])].some(v => norm(v).includes(q))
     );
     return consolidateMedicines(matches, stats, selectedIds).slice(0, 8);
   }, [q, medicines, stats, selectedIds]);

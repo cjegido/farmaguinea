@@ -8,7 +8,7 @@
     },
     "medicine_id": {
       "type": "string",
-      "description": "ID del medicamento en el catalogo global"
+      "description": "ID del medicamento en el catalogo"
     },
     "price": {
       "type": "number",
@@ -34,12 +34,17 @@
     },
     "ubicacion_interna": {
       "type": "string",
-      "description": "Estanteria o deposito fisico dentro del local (opcional)"
+      "description": "Estanteria o deposito fisico dentro del local"
     },
     "last_updated_by_pharmacy": {
       "type": "string",
       "format": "date-time",
       "description": "Ultima vez que la farmacia actualizo este stock"
+    },
+    "es_prueba": {
+      "type": "boolean",
+      "default": false,
+      "description": "Dato de prueba: se oculta en la parte publica"
     }
   },
   "required": [

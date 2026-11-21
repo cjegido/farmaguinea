@@ -165,7 +165,7 @@ export default async function(req: Request): Promise<Response> {
       const med = toMedicine(r);
       let found = byKey.get(key(med.name, med.concentration));
       if (!found) {
-        found = await db.Medicine.create(med);
+        found = await db.Medicine.create({ ...med, es_prueba: true });
         byKey.set(key(med.name, med.concentration), found);
         createdMedicines += 1;
       }
@@ -188,6 +188,7 @@ export default async function(req: Request): Promise<Response> {
         latitude: -1.4069,
         longitude: 5.6326,
         verified: false,
+        es_prueba: true,
         is_24h: false,
         weekly_schedule: {
           mon: [{ open: '08:00', close: '13:00' }, { open: '16:00', close: '20:00' }],
@@ -219,6 +220,7 @@ export default async function(req: Request): Promise<Response> {
         expiry_date: `${year}-12-31`,
         codigo_lote: `TEST-${String(n).padStart(3, '0')}`,
         last_updated_by_pharmacy: now,
+        es_prueba: true,
       });
       createdStock += 1;
     }

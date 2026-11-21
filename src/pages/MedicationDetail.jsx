@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
+import { getPublicMedicine, loadStockForMedicine, esPublico } from '@/lib/catalogo';
 import { ArrowLeft, MapPin, BadgeCheck, Navigation, Clock, Pill, FileText, ChevronRight, Store } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
@@ -32,14 +33,14 @@ export default function MedicationDetail() {
     if (!id) return;
     setLoading(true);
     Promise.all([
-      store.Medicine.get(id).catch(() => null),
-      store.StockItem.filter({ medicine_id: id }).catch(() => []),
+      getPublicMedicine(id),
+      loadStockForMedicine(id),
       store.Pharmacy.list().catch(() => []),
     ]).then(([med, list, pharms]) => {
       setMedicine(med);
       setStocks(list);
       const map = {};
-      pharms.forEach(p => { map[p.id] = p; });
+      pharms.filter(esPublico).forEach(p => { map[p.id] = p; });
       setPharmacies(map);
       setLoading(false);
     });

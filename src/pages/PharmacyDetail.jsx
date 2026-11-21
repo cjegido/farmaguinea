@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { store } from '@/lib/dataStore';
+import { getPublicPharmacy, loadPharmacyStock, getPublicMedicine } from '@/lib/catalogo';
 import {
   ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Landmark, Lock, BellRing, UserRound,
 } from 'lucide-react';
@@ -46,17 +46,16 @@ export default function PharmacyDetail() {
     if (!id) return;
     setLoading(true);
     Promise.all([
-      store.Pharmacy.get(id).catch(() => null),
-      requestedIds.length
-        ? store.StockItem.filter({ pharmacy_id: id, medicine_id: { $in: requestedIds } }).catch(() => [])
-        : Promise.resolve([]),
-    ]).then(async ([p, s]) => {
+      getPublicPharmacy(id),
+      loadPharmacyStock(id),
+    ]).then(async ([p, all]) => {
       setPharmacy(p);
-      setStocks(s);
+      setStocks(requestedIds.length ? all.filter(x => requestedIds.includes(x.medicine_id)) : []);
       const meds = {};
-      await Promise.all(requestedIds.map(mid =>
-        store.Medicine.get(mid).then(m => { if (m) meds[mid] = m; }).catch(() => {})
-      ));
+      await Promise.all(requestedIds.map(async (mid) => {
+        const m = await getPublicMedicine(mid).catch(() => null);
+        if (m) meds[mid] = m;
+      }));
       setMedicines(meds);
       setLoading(false);
     });

@@ -1,0 +1,113 @@
+{
+  "name": "CatalogoMaestro",
+  "type": "object",
+  "properties": {
+    "nombre_comercial": {
+      "type": "string",
+      "description": "Nombre comercial del medicamento (ej: Coartem)"
+    },
+    "principio_activo": {
+      "type": "array",
+      "description": "Principios activos del medicamento",
+      "items": {
+        "type": "string"
+      }
+    },
+    "concentracion": {
+      "type": "string",
+      "description": "Concentracion (ej: 80/480 mg)"
+    },
+    "forma": {
+      "type": "string",
+      "enum": [
+        "comprimido",
+        "capsula",
+        "jarabe",
+        "inyectable",
+        "crema",
+        "sobre",
+        "gotas",
+        "pomada",
+        "supositorio",
+        "otro"
+      ],
+      "description": "Forma farmaceutica"
+    },
+    "presentacion": {
+      "type": "string",
+      "description": "Presentacion (ej: caja 24 comp.)"
+    },
+    "laboratorio": {
+      "type": "string",
+      "description": "Laboratorio fabricante"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "antipaludico",
+        "antibiotico",
+        "analgesico_fiebre",
+        "pediatria",
+        "diabetes",
+        "hipertension",
+        "salud_sexual_reproductiva",
+        "rehidratacion",
+        "vitaminas",
+        "otros"
+      ],
+      "description": "Categoria terapeutica"
+    },
+    "requiere_receta": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si requiere receta medica"
+    },
+    "sinonimos": {
+      "type": "array",
+      "description": "Nombres en frances, nombres populares y errores de escritura habituales",
+      "items": {
+        "type": "string"
+      }
+    },
+    "es_sensible": {
+      "type": "boolean",
+      "default": false,
+      "description": "Medicamento sensible (VIH, salud sexual, anticonceptivos)"
+    },
+    "activo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si el medicamento esta publicado en el catalogo"
+    },
+    "fusionado_en": {
+      "type": "string",
+      "description": "ID del medicamento que se conservo al fusionar este registro"
+    },
+    "es_prueba": {
+      "type": "boolean",
+      "default": false,
+      "description": "Dato de prueba: se oculta en la parte publica"
+    }
+  },
+  "required": [
+    "nombre_comercial"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

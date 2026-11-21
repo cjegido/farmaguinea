@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
-import { Shield, BadgeCheck, Store, MapPin, Trash2, Brain, Inbox, UserCheck } from 'lucide-react';
+import { Shield, BadgeCheck, Store, MapPin, Trash2, Brain, Inbox, UserCheck, Package, CopyCheck, Database } from 'lucide-react';
 import AssignOwnerDialog from '@/components/admin/AssignOwnerDialog';
 import LeadsPanel from '@/components/admin/LeadsPanel';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,9 @@ import { useToast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import LearningPanel from '@/components/admin/LearningPanel';
 import SeedTestDataCard from '@/components/admin/SeedTestDataCard';
+import SolicitudesMedicamentoPanel from '@/components/admin/SolicitudesMedicamentoPanel';
+import DuplicadosPanel from '@/components/admin/DuplicadosPanel';
+import LimpiezaDatosPanel from '@/components/admin/LimpiezaDatosPanel';
 
 export default function AdminPanel() {
   const { user } = useAuth();
@@ -74,20 +77,37 @@ export default function AdminPanel() {
       </header>
 
       <Tabs defaultValue="solicitudes">
-        <TabsList className="grid grid-cols-3 mb-4">
+        <TabsList className="grid grid-cols-2 sm:grid-cols-3 mb-4 h-auto">
           <TabsTrigger value="solicitudes">
-            <Inbox className="h-4 w-4 mr-1.5" /> Solicitudes
+            <Inbox className="h-4 w-4 mr-1.5" /> Farmacias
+          </TabsTrigger>
+          <TabsTrigger value="medicamentos">
+            <Package className="h-4 w-4 mr-1.5" /> Altas
+          </TabsTrigger>
+          <TabsTrigger value="duplicados">
+            <CopyCheck className="h-4 w-4 mr-1.5" /> Duplicados
           </TabsTrigger>
           <TabsTrigger value="farmacias">
-            <Store className="h-4 w-4 mr-1.5" /> Farmacias
+            <Store className="h-4 w-4 mr-1.5" /> Registradas
           </TabsTrigger>
           <TabsTrigger value="aprendizaje">
             <Brain className="h-4 w-4 mr-1.5" /> Aprendizaje
+          </TabsTrigger>
+          <TabsTrigger value="limpieza">
+            <Database className="h-4 w-4 mr-1.5" /> Datos de prueba
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="solicitudes">
           <LeadsPanel />
+        </TabsContent>
+
+        <TabsContent value="medicamentos">
+          <SolicitudesMedicamentoPanel />
+        </TabsContent>
+
+        <TabsContent value="duplicados">
+          <DuplicadosPanel />
         </TabsContent>
 
         <TabsContent value="farmacias">
@@ -144,6 +164,10 @@ export default function AdminPanel() {
         <TabsContent value="aprendizaje" className="space-y-5">
           <LearningPanel />
           <SeedTestDataCard onDone={load} />
+        </TabsContent>
+
+        <TabsContent value="limpieza">
+          <LimpiezaDatosPanel />
         </TabsContent>
       </Tabs>
 

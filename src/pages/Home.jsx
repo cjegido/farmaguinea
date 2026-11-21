@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { store } from '@/lib/dataStore';
+import { loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
 import HeroSection from '@/components/home/HeroSection';
 import TrustStats from '@/components/home/TrustStats';
@@ -21,15 +21,11 @@ export default function Home() {
   const [locationStatus, setLocationStatus] = useState('pending');
 
   useEffect(() => {
-    Promise.all([
-      store.Medicine.list().catch(() => []),
-      store.Pharmacy.list().catch(() => []),
-      store.StockItem.list().catch(() => []),
-    ]).then(([m, p, s]) => {
+    loadPublicData().then(({ medicines: m, pharmacies: p, stockItems: s }) => {
       setMedicines(m);
       setPharmacies(p);
       setStockItems(s);
-    });
+    }).catch(() => {});
 
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(

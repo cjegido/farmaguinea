@@ -9,12 +9,12 @@ import { Button } from '@/components/ui/button';
 import PharmacyQR from '@/components/pharmacy/PharmacyQR';
 import { alertCounts } from '@/lib/stockStatus';
 import { countSubscribers } from '@/lib/subscriptions';
-import StockManager from '@/components/pharmacy/StockManager';
+import CatalogoStockManager from '@/components/pharmacy/CatalogoStockManager';
+import { loadPharmacyStock, loadMedicinesByIds } from '@/lib/catalogo';
 import PharmacyProfileForm from '@/components/pharmacy/PharmacyProfileForm';
 import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
 import StockAlerts from '@/components/pharmacy/StockAlerts';
 import StockHistory from '@/components/pharmacy/StockHistory';
-import QuickScanDialog from '@/components/pharmacy/QuickScanDialog';
 
 export default function PharmacyDashboard() {
   const { user, isAuthenticated, navigateToLogin } = useAuth();
@@ -63,15 +63,11 @@ export default function PharmacyDashboard() {
     }
     Promise.all([
       store.Pharmacy.get(pharmacyId).catch(() => null),
-      store.StockItem.filter({ pharmacy_id: pharmacyId }).catch(() => []),
+      loadPharmacyStock(pharmacyId).catch(() => []),
     ]).then(async ([p, list]) => {
       setPharmacy(p);
       setItems(list);
-      const ids = [...new Set(list.map(x => x.medicine_id))];
-      const meds = {};
-      await Promise.all(ids.map(mid =>
-        store.Medicine.get(mid).then(m => { meds[mid] = m; }).catch(() => {})
-      ));
+      const meds = await loadMedicinesByIds([...new Set(list.map(x => x.medicine_id))]);
       setMedicines(meds);
       setLoading(false);
     });
@@ -165,12 +161,9 @@ export default function PharmacyDashboard() {
             <Bell className="h-4 w-4" /> {alerts.total} aviso{alerts.total === 1 ? '' : 's'}
           </button>
         )}
-        <QuickScanDialog
-          pharmacyId={pharmacyId}
-          medicines={Object.values(medicines)}
-          onSaved={loadDashboard}
-          trigger={<Button><ScanLine className="h-4 w-4" /> Escanear caja</Button>}
-        />
+        <Button onClick={() => setTab('stock')}>
+          <Package className="h-4 w-4" /> Añadir stock
+        </Button>
       </header>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -196,7 +189,7 @@ export default function PharmacyDashboard() {
         </TabsContent>
 
         <TabsContent value="stock" className="mt-0">
-          <StockManager pharmacyId={pharmacyId} items={items} medicines={medicines} onMutated={loadDashboard} initialFilter={stockFilter} />
+          <CatalogoStockManager pharmacyId={pharmacyId} onMutated={loadDashboard} />
         </TabsContent>
 
         <TabsContent value="alertas" className="mt-0">

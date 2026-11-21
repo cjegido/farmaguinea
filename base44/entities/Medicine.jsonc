@@ -48,7 +48,7 @@
     },
     "codigo_nacional": {
       "type": "string",
-      "description": "Codigo nacional del medicamento (si existe)"
+      "description": "Codigo nacional del medicamento"
     },
     "description": {
       "type": "string",
@@ -78,6 +78,11 @@
     "image_url": {
       "type": "string",
       "description": "URL de la imagen del medicamento"
+    },
+    "es_prueba": {
+      "type": "boolean",
+      "default": false,
+      "description": "Dato de prueba: se oculta en la parte publica"
     }
   },
   "required": [

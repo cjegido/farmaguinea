@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, FileText, Pill } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { store } from '@/lib/dataStore';
+import { loadPharmacyStock, getPublicMedicine } from '@/lib/catalogo';
 import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
 
@@ -16,9 +16,9 @@ export default function PharmacyInventory({ pharmacyId }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const lots = await store.StockItem.filter({ pharmacy_id: pharmacyId }).catch(() => []);
+      const lots = await loadPharmacyStock(pharmacyId).catch(() => []);
       const avail = availabilityByPharmacy(lots);
-      const meds = await Promise.all(avail.map(a => store.Medicine.get(a.medicine_id).catch(() => null)));
+      const meds = await Promise.all(avail.map(a => getPublicMedicine(a.medicine_id).catch(() => null)));
       if (cancelled) return;
       setRows(avail
         .map((a, i) => ({ a, m: meds[i] }))
