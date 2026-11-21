@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { TestTube, AlertTriangle, ShieldCheck, MessageCircle, ChevronDown } from 'lucide-react';
 import RecetaBadge from '@/components/search/RecetaBadge';
 import { iconoDolencia, registrarEventoDolencia } from '@/lib/dolencias';
-
-const WA = '240555808970';
+import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
+import { medicineSubtitle } from '@/lib/medicineSanitize';
 
 // Tarjeta de una dolencia: la misma en el buscador y en su ficha /dolencias/:id
 export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, tratamiento = [], className = '' }) {
@@ -65,6 +65,9 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
                 <li key={m.id} className="flex items-start justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-medium text-foreground">{m.name}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">
+                      {[medicineSubtitle(m), m.forma_farmaceutica].filter(Boolean).join(' · ')}
+                    </span>
                     {m.requires_prescription && <span className="mt-0.5 block"><RecetaBadge /></span>}
                   </span>
                 </li>
@@ -106,7 +109,7 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
 
       <div className="border-t border-border px-3 py-2.5">
         <a
-          href={`https://wa.me/${WA}?text=${encodeURIComponent(mensaje)}`}
+          href={enlaceWhatsAppFarmaGuinea(mensaje)}
           target="_blank"
           rel="noreferrer"
           className="flex h-10 items-center justify-center gap-2 rounded-lg border border-input text-xs font-medium text-foreground"

@@ -5,6 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { normalizar } from '@/lib/catalogo';
 import { principiosActivos } from '@/lib/equivalencia';
 import { formaRank } from '@/lib/search';
+import { mejorCoincidencia } from '@/lib/coincidencia';
 
 // Dolencias comunes (paludismo, tifoidea, brucelosis…): tarjeta destacada,
 // test en farmacias o laboratorios, medicamentos y avisos. Todo editable
@@ -37,31 +38,11 @@ export async function cargarDolencias() {
     .sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99));
 }
 
-// Dolencia que corresponde a lo escrito (nombre, nombre corto o sinónimos)
+// Dolencia que corresponde a lo escrito (nombre, nombre corto o sinónimos).
+// Los sinónimos de varias palabras solo cuentan con la frase completa.
 export function buscarDolencia(texto, dolencias) {
-  const q = normalizar(texto);
-  if (q.length < 3) return null;
-  let mejor = null;
-  (dolencias || []).forEach((d) => {
-    const claves = [d.nombre, d.nombre_corto, ...(d.sinonimos || [])]
-      .map(normalizar)
-      .filter((c) => c.length >= 3);
-    claves.forEach((c) => {
-      // La parte escrita tiene que cubrir buena parte del nombre: así "fiebre"
-      // no se lleva "fiebre de malta" (esa búsqueda sigue siendo un síntoma).
-      const ratio = q.length / c.length;
-      let rango = 0;
-      if (c === q) rango = 4;
-      else if (c.startsWith(q) && ratio >= 0.5) rango = 3;
-      else if (q.startsWith(c) && c.length >= 4) rango = 2;
-      else if (q.length >= 4 && ratio >= 0.5 && c.includes(q)) rango = 1;
-      if (!rango) return;
-      if (!mejor || rango > mejor.rango || (rango === mejor.rango && c.length > mejor.longitud)) {
-        mejor = { dolencia: d, rango, longitud: c.length };
-      }
-    });
-  });
-  return mejor ? mejor.dolencia : null;
+  if (normalizar(texto).length < 3) return null;
+  return mejorCoincidencia(texto, dolencias, (d) => [d.nombre, d.nombre_corto, ...(d.sinonimos || [])]);
 }
 
 const OPIOIDES = [
@@ -71,7 +52,7 @@ const OPIOIDES = [
 
 // Medicamentos del catálogo que contienen esos principios activos.
 // Ventanilla libre: nunca con receta, ni inyectables, ni opioides.
-export function medicamentosPorPrincipio(medicines, principios, { soloVentaLibre = true } = {}) {
+export function medicamentosPorPrincipio(medicines, principios, { soloVentaLibre = true, soloSimple = false } = {}) {
   const objetivos = (principios || []).map(normalizar).filter(Boolean);
   if (!objetivos.length) return [];
 
@@ -79,6 +60,7 @@ export function medicamentosPorPrincipio(medicines, principios, { soloVentaLibre
   (medicines || []).forEach((m) => {
     if (soloVentaLibre && (m.requires_prescription || m.excluir_de_busqueda_por_sintoma)) return;
     const activos = principiosActivos(m);
+    if (soloSimple && activos.length !== 1) return;
     if (activos.some((p) => OPIOIDES.some((o) => p.includes(o)))) return;
     if (soloVentaLibre) {
       const forma = normalizar(m.forma_farmaceutica || '');

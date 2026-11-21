@@ -1,6 +1,7 @@
 import { normalizar } from '@/lib/catalogo';
 import { principiosActivos, sonEquivalentes } from '@/lib/equivalencia';
 import { SINTOMAS_INICIALES } from '@/lib/sintomas';
+import { mejorCoincidencia } from '@/lib/coincidencia';
 
 // Busqueda tolerante: ignora tildes, mayusculas, espacios y signos; admite faltas
 // de ortografia habituales. Las busquedas por sintoma usan la tabla editable de
@@ -86,28 +87,14 @@ export function puntuar(med, q) {
   return 0;
 }
 
-// Sintoma de la tabla que corresponde a lo escrito. Manda la calidad del acierto
-// (nombre exacto antes que una palabra contenida) y luego la clave mas especifica.
+// Sintoma de la tabla que corresponde a lo escrito. Los sinonimos de varias
+// palabras solo cuentan con la frase completa ("fiebre" no activa "fiebre alta"
+// por si solo, pero si el sintoma llamado "fiebre").
 export function buscarSintoma(query, sintomas) {
-  const q = normalizar(query);
-  if (q.length < 3) return null;
+  if (normalizar(query).length < 3) return null;
   const tabla = sintomas && sintomas.length ? sintomas : SINTOMAS_INICIALES;
-  let mejor = null;
-  tabla.filter((s) => s.activo !== false && s.nombre).forEach((s) => {
-    const claves = [s.nombre, ...(s.sinonimos || [])].map(normalizar).filter((c) => c.length >= 3);
-    claves.forEach((c) => {
-      let rango = 0;
-      if (c === q) rango = 4;
-      else if (c.startsWith(q)) rango = 3;
-      else if (q.startsWith(c)) rango = 2;
-      else if (q.length >= 4 && c.includes(q)) rango = 1;
-      if (!rango) return;
-      if (!mejor || rango > mejor.rango || (rango === mejor.rango && c.length > mejor.longitud)) {
-        mejor = { sintoma: s, rango, longitud: c.length };
-      }
-    });
-  });
-  return mejor ? mejor.sintoma : null;
+  const activos = tabla.filter((s) => s.activo !== false && s.nombre);
+  return mejorCoincidencia(query, activos, (s) => [s.nombre, ...(s.sinonimos || [])]);
 }
 
 // Opioides, inyectables y exclusiones especiales quedan fuera. Los medicamentos con
@@ -159,7 +146,7 @@ function buscarPorSintoma(medicines, sintoma, stats) {
 }
 
 export function buscarMedicamentos(medicines, query, opciones = {}) {
-  const { sintomas = null, stats = {} } = opciones;
+  const { sintomas = null, stats = {}, categoria = '' } = opciones;
   const q = normalizar(query);
   if (q.length < 2) return { resultados: [], sintoma: null, avisos: [], porSintoma: false };
 
@@ -178,6 +165,15 @@ export function buscarMedicamentos(medicines, query, opciones = {}) {
     const score = puntuar(m, q);
     if (score > 0) scored.push({ m, score });
   });
+  // Categoría ligada a un servicio ("tensión" → hipertensión, "azúcar" → diabetes)
+  if (categoria) {
+    const buscada = normalizar(categoria);
+    (medicines || []).forEach((m) => {
+      if (normalizar(m.category) !== buscada) return;
+      if (scored.some((s) => s.m.id === m.id)) return;
+      scored.push({ m, score: 50 });
+    });
+  }
   // Mismo acierto: primero los de un solo principio activo y, entre ellos, las
   // formas de adulto antes que jarabes y gotas.
   scored.sort((a, b) => b.score - a.score

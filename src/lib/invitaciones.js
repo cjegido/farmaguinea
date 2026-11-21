@@ -17,9 +17,15 @@ export function mensajeInvitacion(codigo, ciudad) {
   return `Hola 👋 Soy cliente de vuestra farmacia. Os recomiendo FarmaGuinea: una plataforma gratuita donde los clientes de ${lugar} buscan medicamentos y ven qué farmacias los tienen. Si os registráis, os encontrarán más clientes. Podéis uniros aquí: ${enlaceInvitacion(codigo)}`;
 }
 
-// WhatsApp sin número: el visitante elige el contacto de la farmacia
+// WhatsApp sin número: el visitante elige a quién escribe (la farmacia, un amigo).
+// Es el único enlace sin número del proyecto; los de contacto con FarmaGuinea
+// llevan siempre el número del pie de página.
+export function enlaceWhatsAppElegirContacto(mensaje) {
+  return `https://wa.me/?text=${encodeURIComponent(mensaje || '')}`;
+}
+
 export function waInvitacion(codigo, ciudad) {
-  return `https://wa.me/?text=${encodeURIComponent(mensajeInvitacion(codigo, ciudad))}`;
+  return enlaceWhatsAppElegirContacto(mensajeInvitacion(codigo, ciudad));
 }
 
 export function leerInvitaciones() {

@@ -1,15 +1,14 @@
-// Contacto publico de FarmaGuinea por WhatsApp.
-// Si se define el numero, los botones escriben directamente; si no, abren WhatsApp
-// con el mensaje ya escrito (mismo comportamiento que el buscador).
-export const WA_FARMAGUINEA = '';
+// Contacto publico de FarmaGuinea. Un solo numero para todos los botones.
+export const WHATSAPP_FARMAGUINEA = '240555808970';
+export const WHATSAPP_TEXTO = '+240 555 808 970';
+export const TELEFONO_FARMAGUINEA = '+240555808970';
 
-export function waLink(texto) {
-  const mensaje = encodeURIComponent(texto || 'Hola FarmaGuinea');
-  return WA_FARMAGUINEA ? `https://wa.me/${WA_FARMAGUINEA}?text=${mensaje}` : `https://wa.me/?text=${mensaje}`;
+export function enlaceWhatsAppFarmaGuinea(mensaje) {
+  return `https://wa.me/${WHATSAPP_FARMAGUINEA}?text=${encodeURIComponent(mensaje || 'Hola FarmaGuinea')}`;
 }
 
 export const HORARIO_SOPORTE = 'L–V 08:00–20:00 · S 09:00–14:00';
 
 export function waSoporte() {
-  return waLink('Hola FarmaGuinea, necesito ayuda con el registro de mi farmacia.');
+  return enlaceWhatsAppFarmaGuinea('Hola FarmaGuinea, necesito ayuda con el registro de mi farmacia.');
 }

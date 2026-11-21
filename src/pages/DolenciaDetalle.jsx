@@ -56,7 +56,7 @@ export default function DolenciaDetalle() {
   }, [dolencia, servicios]);
 
   const alivio = useMemo(
-    () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_alivio, { soloVentaLibre: true }) : []),
+    () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_alivio, { soloVentaLibre: true, soloSimple: true }) : []),
     [dolencia, medicines]
   );
 

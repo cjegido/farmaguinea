@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -8,11 +9,27 @@ import InstallPrompt from '@/components/InstallPrompt';
 import GraciasInvitacion from '@/components/invitaciones/GraciasInvitacion';
 
 export default function Layout() {
+  // Con un aviso fijo abajo (versión nueva o instalación) se deja hueco para que
+  // no tape el botón principal de la página.
+  const [avisoActualizacion, setAvisoActualizacion] = useState(false);
+  const [avisoInstalacion, setAvisoInstalacion] = useState(false);
+
+  useEffect(() => {
+    const onActualizacion = (e) => setAvisoActualizacion(Boolean(e.detail?.visible));
+    const onInstalacion = (e) => setAvisoInstalacion(Boolean(e.detail?.instalacion));
+    window.addEventListener('fg:actualizacion', onActualizacion);
+    window.addEventListener('fg:banner', onInstalacion);
+    return () => {
+      window.removeEventListener('fg:actualizacion', onActualizacion);
+      window.removeEventListener('fg:banner', onInstalacion);
+    };
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
       <UpdateBanner />
-      <main className="flex-1">
+      <main className={avisoActualizacion || avisoInstalacion ? 'flex-1 pb-24' : 'flex-1'}>
         <Outlet />
       </main>
       <SiteFooter />

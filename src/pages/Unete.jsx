@@ -4,9 +4,9 @@ import { Users, Gift, Smartphone, MessageCircle, ArrowRight, Phone } from 'lucid
 import { base44 } from '@/api/base44Client';
 import { usePageMeta } from '@/lib/seo';
 import PrefieroQueMeLlamen from '@/components/invitaciones/PrefieroQueMeLlamen';
+import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
 
-const WA_DUDAS =
-  'https://wa.me/240555808970?text=Hola%20FarmaGuinea%2C%20me%20han%20invitado%20y%20quiero%20saber%20m%C3%A1s';
+const WA_DUDAS = enlaceWhatsAppFarmaGuinea('Hola FarmaGuinea, me han invitado y quiero saber más');
 
 // Página de destino del enlace que comparte un cliente con su farmacia.
 export default function Unete() {

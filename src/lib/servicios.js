@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { normalizar } from '@/lib/catalogo';
+import { mejorCoincidencia } from '@/lib/coincidencia';
 
 const ICONOS = {
   bug: Bug,
@@ -50,27 +51,24 @@ export function terminosServicio(servicio) {
   return [servicio?.nombre, ...(servicio?.sinonimos || [])].filter(Boolean);
 }
 
-// Busca el servicio que corresponde a lo escrito ("tension", "azucar", "test palu")
+// Busca el servicio que corresponde a lo escrito ("tension", "azucar", "test palu").
+// Los sinónimos de varias palabras solo cuentan con la frase completa.
 export function buscarServicio(servicios, texto) {
-  const q = normalizar(texto);
-  if (q.length < 3) return null;
-  let mejor = null;
-  let puntos = 0;
-  for (const s of servicios || []) {
-    for (const t of terminosServicio(s)) {
-      const term = normalizar(t);
-      if (!term) continue;
-      const palabras = term.split(/[^a-z0-9]+/).filter(Boolean);
-      let p = 0;
-      if (term === q) p = 100;
-      else if (term.startsWith(q)) p = 80;
-      else if (q.startsWith(term) && term.length >= 4) p = 70;
-      else if (palabras.includes(q)) p = 60;
-      else if (q.length >= 4 && palabras.some((w) => w.startsWith(q))) p = 55;
-      if (p > puntos) { puntos = p; mejor = s; }
-    }
-  }
-  return mejor;
+  if (normalizar(texto).length < 3) return null;
+  return mejorCoincidencia(texto, servicios, terminosServicio);
+}
+
+// Categoría del catálogo que acompaña a un servicio: al buscar "tensión" también
+// se ofrecen los medicamentos para la hipertensión (y lo mismo con la glucosa).
+const CATEGORIA_DEL_SERVICIO = [
+  { categoria: 'hipertension', patron: /tension|arterial|hipertension/ },
+  { categoria: 'diabetes', patron: /glucosa|azucar|glucemia|diabetes/ },
+];
+
+export function categoriaMedicamentos(servicio) {
+  if (!servicio) return '';
+  const texto = normalizar(terminosServicio(servicio).join(' '));
+  return CATEGORIA_DEL_SERVICIO.find((c) => c.patron.test(texto))?.categoria || '';
 }
 
 export function servicioDe(servicios, id) {

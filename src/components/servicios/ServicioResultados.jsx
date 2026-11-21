@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Phone, MessageCircle, MapPin } from 'lucide-react';
 import { openStatus } from '@/lib/openingHours';
 import { haversineKm, formatDistance } from '@/lib/geo';
-import { waLink } from '@/lib/contacto';
+import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
 import {
   buscarServicio, iconoServicio, xaf, numeroWhatsapp, mensajeServicio, registrarBusquedaServicio,
 } from '@/lib/servicios';
@@ -64,7 +64,7 @@ export default function ServicioResultados({
             Aún no tenemos farmacias con {nombre}{ciudad ? ` en ${ciudad}` : ''}.
           </p>
           <a
-            href={waLink(`Hola FarmaGuinea, busco ${encontrado.nombre}${ciudad ? ` en ${ciudad}` : ''}. ¿Me ayudáis?`)}
+            href={enlaceWhatsAppFarmaGuinea(`Hola FarmaGuinea, busco ${encontrado.nombre}${ciudad ? ` en ${ciudad}` : ''}. ¿Me ayudáis?`)}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"

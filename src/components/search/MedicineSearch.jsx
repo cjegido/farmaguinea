@@ -15,6 +15,8 @@ import TestPaludismoCard from '@/components/search/TestPaludismoCard';
 import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 import DolenciaCard from '@/components/dolencias/DolenciaCard';
 import { buscarDolencia, medicamentosPorPrincipio, registrarEventoDolencia } from '@/lib/dolencias';
+import { buscarServicio, categoriaMedicamentos } from '@/lib/servicios';
+import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
 import { registrarBusquedaCiudad } from '@/lib/metricas';
 
 const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
@@ -60,9 +62,16 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
     const ids = dolencia?.servicios_relacionados || [];
     return (servicios || []).find((s) => ids.includes(s.id)) || null;
   }, [dolencia, servicios]);
+  // Solo venta libre y un único principio activo (fuera combinaciones)
   const alivioDolencia = useMemo(
-    () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_alivio, { soloVentaLibre: true }) : []),
+    () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_alivio, { soloVentaLibre: true, soloSimple: true }) : []),
     [dolencia, medicines]
+  );
+  // Servicio que corresponde a lo escrito: "tensión" trae también los medicamentos
+  // de hipertensión y "azúcar" los de diabetes.
+  const categoriaServicio = useMemo(
+    () => (buscando && !dolencia ? categoriaMedicamentos(buscarServicio(servicios, diferido)) : ''),
+    [buscando, diferido, servicios, dolencia]
   );
   const tratamientoDolencia = useMemo(
     () => (dolencia ? medicamentosPorPrincipio(medicines, dolencia.medicamentos_tratamiento, { soloVentaLibre: false }) : []),
@@ -71,7 +80,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
 
   const { principales, alternativas, sintoma, avisos, hayResultados } = useMemo(() => {
     if (!buscando || dolencia) return { principales: [], alternativas: [], sintoma: null, avisos: [], hayResultados: false };
-    const r = buscarMedicamentos(medicines, diferido, { sintomas, stats });
+    const r = buscarMedicamentos(medicines, diferido, { sintomas, stats, categoria: categoriaServicio });
     const g = agrupar(r.resultados, medicines, stats, r.porSintoma ? 8 : 5);
     // Por sintoma manda el orden recomendado; si no, los que no tienen stock al final
     const orden = r.porSintoma ? g.principales : [...g.principales].sort((a, b) => {
@@ -86,7 +95,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       avisos: r.avisos,
       hayResultados: orden.length > 0,
     };
-  }, [diferido, buscando, medicines, stats, selectedIds, sintomas, dolencia]);
+  }, [diferido, buscando, medicines, stats, selectedIds, sintomas, dolencia, categoriaServicio]);
 
   // Test rapido de paludismo: se ofrece antes de tratar la fiebre o el paludismo
   const testPaludismo = useMemo(
@@ -149,7 +158,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
 
   const preguntarWhatsapp = () => {
     const texto = `Hola FarmaGuinea, busco «${query.trim()}»${ciudad ? ` en ${ciudad}` : ''}. ¿Me ayudáis a encontrarlo?`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    window.open(enlaceWhatsAppFarmaGuinea(texto), '_blank');
   };
 
   const fila = ({ key, medicine: m, stats: st }, i) => {

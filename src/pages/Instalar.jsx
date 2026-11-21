@@ -1,5 +1,6 @@
 import { Share, Download, MoreVertical, Plus, MessageCircle } from 'lucide-react';
 import { usePageMeta } from '@/lib/seo';
+import { enlaceWhatsAppElegirContacto } from '@/lib/invitaciones';
 
 const PASOS_ANDROID = [
   { icon: MoreVertical, title: 'Abre el menú del navegador', text: 'Los tres puntos arriba a la derecha en Chrome.' },
@@ -47,7 +48,7 @@ export default function Instalar() {
     const texto = 'Instala FarmaGuinea en tu móvil para encontrar medicamentos sin conexión:';
     try {
       if (navigator.share) await navigator.share({ title: 'FarmaGuinea', text: texto, url });
-      else window.open(`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`, '_blank');
+      else window.open(enlaceWhatsAppElegirContacto(`${texto} ${url}`), '_blank');
     } catch { /* cancelado */ }
   };
 

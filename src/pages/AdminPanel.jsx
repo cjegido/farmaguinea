@@ -1,5 +1,5 @@
 import { useAuth } from '@/lib/AuthContext';
-import { Shield, Package, CopyCheck, Brain, Database, Sparkles, Stethoscope, MapPin, Megaphone, HeartPulse } from 'lucide-react';
+import { Shield, Package, CopyCheck, Brain, Database, Sparkles, Stethoscope, MapPin, Megaphone, HeartPulse, Pill } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import FarmaciasPanel from '@/components/admin/FarmaciasPanel';
 import LearningPanel from '@/components/admin/LearningPanel';
@@ -14,6 +14,7 @@ import InvitacionesPanel from '@/components/admin/InvitacionesPanel';
 import ContactosPanel from '@/components/admin/ContactosPanel';
 import DolenciasPanel from '@/components/admin/DolenciasPanel';
 import DolenciasStats from '@/components/admin/DolenciasStats';
+import RecetaCategoriaPanel from '@/components/admin/RecetaCategoriaPanel';
 
 export default function AdminPanel() {
   const { user } = useAuth();
@@ -72,6 +73,9 @@ export default function AdminPanel() {
           <TabsTrigger value="dolencias">
             <HeartPulse className="mr-1.5 h-4 w-4" /> Dolencias
           </TabsTrigger>
+          <TabsTrigger value="recetas">
+            <Pill className="mr-1.5 h-4 w-4" /> Recetas
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="farmacias">
@@ -115,6 +119,10 @@ export default function AdminPanel() {
         <TabsContent value="dolencias" className="space-y-5">
           <DolenciasPanel />
           <DolenciasStats />
+        </TabsContent>
+
+        <TabsContent value="recetas">
+          <RecetaCategoriaPanel />
         </TabsContent>
       </Tabs>
     </div>

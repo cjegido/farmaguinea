@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { esAppInstalada, puedeInstalar, instalarApp } from '@/lib/pwa';
+
+// Páginas donde el aviso de instalación estorba (invitación a farmacias y registro)
+const SIN_AVISO = ['/unete', '/publica'];
 
 const KEY = 'farmaguinea_install';
 const VISITAS = 'farmaguinea_visitas';
@@ -15,6 +19,7 @@ const log = (...args) => {
 // segunda visita. Nunca encima de la bienvenida. Si el navegador no ofrece el
 // diálogo, muestra las instrucciones en el propio aviso (no manda a otra página).
 export default function InstallPrompt() {
+  const { pathname } = useLocation();
   const [visible, setVisible] = useState(false);
   const [instalable, setInstalable] = useState(false);
   const [instrucciones, setInstrucciones] = useState(false);
@@ -96,10 +101,17 @@ export default function InstallPrompt() {
     cerrar(TRES_DIAS);
   };
 
-  if (!visible || onboarding) return null;
+  // Nunca dos avisos a la vez: manda el de versión nueva. En /unete y /publica no sale.
+  const oculto = onboarding || actualizacion || SIN_AVISO.some((p) => pathname.startsWith(p));
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('fg:banner', { detail: { instalacion: visible && !oculto } }));
+  }, [visible, oculto]);
+
+  if (!visible || oculto) return null;
 
   return (
-    <div className={`fixed inset-x-0 z-40 px-3 pb-2 ${actualizacion ? 'bottom-28 md:bottom-20' : 'bottom-16 md:bottom-4'}`}>
+    <div className="fixed inset-x-0 bottom-16 z-40 px-3 pb-2 md:bottom-4">
       <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-3 shadow-lg">
         <div className="flex items-center gap-3">
           <img src="/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-lg" loading="lazy" />
