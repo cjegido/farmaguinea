@@ -1,146 +1,265 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, X, Plus, Pill } from 'lucide-react';
+import { Search, X, Plus, Pill, MessageCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
+import { buscarMedicamentos, agrupar } from '@/lib/search';
+import { normalizar } from '@/lib/catalogo';
+import { timeAgo } from '@/lib/stockStatus';
+import { leerRecientes, guardarReciente } from '@/lib/recientes';
+import useDebounced from '@/hooks/useDebounced';
+import { base44 } from '@/api/base44Client';
 
-const norm = (v) => (v || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
 
-function priceRange(st) {
+function rango(st) {
   if (!st || !st.count) return null;
-  return st.min === st.max
-    ? `${Number(st.min).toLocaleString('es-ES', { useGrouping: 'always' })} XAF`
-    : `${Number(st.min).toLocaleString('es-ES', { useGrouping: 'always' })}–${Number(st.max).toLocaleString('es-ES', { useGrouping: 'always' })} XAF`;
+  return st.min === st.max ? `${xaf(st.min)} XAF` : `${xaf(st.min)}–${xaf(st.max)} XAF`;
 }
 
-export default function MedicineSearch({ medicines, stats = {}, totalPharmacies = 0, selectedIds = [], onAdd }) {
+export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [recientes, setRecientes] = useState([]);
+  const [whatsapp, setWhatsapp] = useState('');
+  const [enviado, setEnviado] = useState(false);
   const ref = useRef(null);
 
-  const q = norm(query.trim());
-  const results = useMemo(() => {
-    if (!q) return [];
-    const matches = (medicines || []).filter(m =>
-      [m.name, m.generic_name, m.active_ingredient, ...(m.sinonimos || [])].some(v => norm(v).includes(q))
-    );
-    return consolidateMedicines(matches, stats, selectedIds).slice(0, 8);
-  }, [q, medicines, stats, selectedIds]);
+  // 300 ms de espera: no se busca en cada pulsacion (ahorro de datos)
+  const diferido = useDebounced(query, 300);
+  const q = normalizar(diferido);
+  const buscando = q.length >= 2;
 
-  // Sugerencias: los medicamentos disponibles en mas farmacias
-  const popular = useMemo(() => (
-    consolidateMedicines(medicines || [], stats, selectedIds)
-      .filter(r => r.stats?.count > 0 && !selectedIds.includes(r.medicine.id))
-      .sort((a, b) => b.stats.count - a.stats.count)
-      .slice(0, 5)
-  ), [medicines, stats, selectedIds]);
-
-  useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
+  useEffect(() => { setRecientes(leerRecientes()); }, []);
   useEffect(() => { setActive(0); }, [q]);
 
-  const handleAdd = (m) => { onAdd(m); setQuery(''); setOpen(false); };
+  const { principales, alternativas, sintoma, hayResultados } = useMemo(() => {
+    if (!buscando) return { principales: [], alternativas: [], sintoma: null, hayResultados: false };
+    const r = buscarMedicamentos(medicines, diferido);
+    const g = agrupar(r.resultados, medicines, stats);
+    // Los que no tienen stock quedan al final
+    const orden = [...g.principales].sort((a, b) => {
+      const ca = stats[a.id]?.count > 0 ? 1 : 0;
+      const cb = stats[b.id]?.count > 0 ? 1 : 0;
+      return cb - ca;
+    });
+    return {
+      principales: consolidateMedicines(orden, stats, selectedIds),
+      alternativas: g.alternativas,
+      sintoma: r.sintoma,
+      hayResultados: orden.length > 0,
+    };
+  }, [diferido, buscando, medicines, stats, selectedIds]);
+
+  useEffect(() => {
+    if (hayResultados) window.dispatchEvent(new CustomEvent('fg:busqueda-ok'));
+  }, [hayResultados]);
+
+  useEffect(() => {
+    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', fuera);
+    return () => document.removeEventListener('mousedown', fuera);
+  }, []);
+
+  const add = (m) => {
+    if (!m.es_sensible) setRecientes(guardarReciente(m.name, m.es_sensible));
+    onAdd(m);
+    setQuery('');
+    setOpen(false);
+    setWhatsapp('');
+    setEnviado(false);
+  };
 
   const onKeyDown = (e) => {
-    if (!open || results.length === 0) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => Math.min(i + 1, results.length - 1)); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
-    if (e.key === 'Enter') { e.preventDefault(); handleAdd(results[active].medicine); }
+    const total = principales.length;
+    if (!open || total === 0) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(i + 1, total - 1)); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
+    if (e.key === 'Enter') { e.preventDefault(); add(principales[active].medicine); }
     if (e.key === 'Escape') setOpen(false);
+  };
+
+  const pedirAviso = async (e) => {
+    e.preventDefault();
+    if (!whatsapp.trim()) return;
+    try {
+      await base44.entities.AvisoBusqueda.create({
+        texto: query.trim(),
+        ciudad: ciudad || '',
+        whatsapp: whatsapp.trim(),
+        estado: 'pendiente',
+      });
+    } catch { /* si falla, queda el boton de WhatsApp */ }
+    setEnviado(true);
+  };
+
+  const preguntarWhatsapp = () => {
+    const texto = `Hola FarmaGuinea, busco «${query.trim()}»${ciudad ? ` en ${ciudad}` : ''}. ¿Me ayudáis a encontrarlo?`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+  };
+
+  const fila = ({ key, medicine: m, stats: st }, i) => {
+    const hasStock = st && st.count > 0;
+    return (
+      <button
+        key={key}
+        type="button"
+        onMouseEnter={() => setActive(i)}
+        onClick={() => add(m)}
+        className={`flex w-full items-start gap-3 border-b border-border px-3 py-3 text-left last:border-b-0 ${i === active ? 'bg-muted' : ''} ${hasStock ? '' : 'opacity-60'}`}
+      >
+        <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${hasStock ? 'bg-primary/10' : 'bg-muted'}`}>
+          <Pill className={`h-4 w-4 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold leading-tight text-foreground">{m.name}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+            {medicineSubtitle(m) || 'Sin datos adicionales'}
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+            {hasStock ? (
+              <>
+                <span className="font-medium text-foreground">
+                  {st.count} farmacia{st.count === 1 ? '' : 's'}{ciudad ? ` en ${ciudad}` : ''}
+                </span>
+                <span>· {rango(st)}</span>
+              </>
+            ) : (
+              <span>Sin stock ahora</span>
+            )}
+            {st?.last && <span>· actualizado {timeAgo(st.last)}</span>}
+          </span>
+        </span>
+        <Plus className="mt-1 h-4 w-4 shrink-0 text-primary" />
+      </button>
+    );
   };
 
   return (
     <div ref={ref} className="relative w-full">
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-primary" />
+        <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
         <Input
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Ej.: paracetamol, amoxicilina…"
+          placeholder="Medicamento o síntoma (ej. paracetamol)"
           aria-label="Buscar medicamento"
-          className="h-16 rounded-xl border-2 border-input bg-background pl-12 pr-12 text-base shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 lg:h-[4.5rem] lg:pl-14 lg:text-lg"
-          role="combobox"
-          aria-expanded={open && results.length > 0}
+          inputMode="search"
+          autoComplete="off"
+          enterKeyHint="search"
+          className="h-14 rounded-xl border-2 border-input bg-background pl-11 pr-11 text-base shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
         />
         {query && (
-          <button onClick={() => { setQuery(''); setOpen(false); }} aria-label="Borrar" className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded p-1 hover:bg-muted">
-            <X className="h-4 w-4 text-muted-foreground" />
+          <button
+            onClick={() => { setQuery(''); setOpen(false); }}
+            aria-label="Borrar"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted-foreground"
+          >
+            <X className="h-5 w-5" />
           </button>
         )}
       </div>
 
-      {!query && popular.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">Más disponibles:</span>
-          {popular.map(({ key, medicine: m }) => (
+      {!query && recientes.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {recientes.slice(0, 6).map((t) => (
             <button
-              key={key}
+              key={t}
               type="button"
-              onClick={() => handleAdd(m)}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-emerald-50"
+              onClick={() => { setQuery(t); setOpen(true); }}
+              className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground"
             >
-              <Plus className="h-3 w-3 text-primary" /> {m.name}
+              {t}
             </button>
           ))}
         </div>
       )}
 
-      {open && q && (
-        <div className="absolute z-30 mt-2 max-h-96 w-full overflow-y-auto rounded-lg border border-border bg-popover shadow-xl shadow-slate-900/10">
-          {results.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground">
-              No encontramos «{query.trim()}». Prueba con el principio activo.
+      {open && buscando && (
+        <div className="absolute z-30 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-xl border border-border bg-popover shadow-xl shadow-slate-900/10">
+          {sintoma && (
+            <p className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-900">
+              Orientativo. Consulta siempre a tu farmacéutico.
             </p>
+          )}
+
+          {!hayResultados ? (
+            <div className="p-4">
+              <p className="text-sm font-semibold text-foreground">No lo encontramos.</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                ¿Quieres que te avisemos cuando una farmacia lo tenga?
+              </p>
+
+              {enviado ? (
+                <p className="mt-3 rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">
+                  Listo. Te escribiremos por WhatsApp en cuanto esté disponible.
+                </p>
+              ) : (
+                <form onSubmit={pedirAviso} className="mt-3 flex gap-2">
+                  <input
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="Tu WhatsApp (+240…)"
+                    aria-label="Tu número de WhatsApp"
+                    className="h-12 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base text-foreground"
+                  />
+                  <button
+                    type="submit"
+                    className="h-12 shrink-0 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
+                  >
+                    Avisadme
+                  </button>
+                </form>
+              )}
+
+              <button
+                type="button"
+                onClick={preguntarWhatsapp}
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-input text-sm font-medium text-foreground"
+              >
+                <MessageCircle className="h-4 w-4 text-primary" /> Preguntar por WhatsApp a FarmaGuinea
+              </button>
+            </div>
           ) : (
             <>
-              <p className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
-                {results.length} resultado{results.length === 1 ? '' : 's'} · pulsa para añadir a tu lista
-              </p>
-              {results.map(({ key, medicine: m, stats: st }, i) => {
-                const hasStock = st && st.count > 0;
-                const share = totalPharmacies ? Math.min(100, Math.round((st?.count || 0) / totalPharmacies * 100)) : 0;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onMouseEnter={() => setActive(i)}
-                    onClick={() => handleAdd(m)}
-                    className={`flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left last:border-b-0 ${i === active ? 'bg-muted' : ''}`}
-                  >
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${hasStock ? 'bg-primary/10' : 'bg-muted'}`}>
-                      <Pill className={`h-4 w-4 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{m.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {medicineSubtitle(m) || 'Sin datos adicionales'}
-                      </span>
-                      {hasStock && (
-                        <span className="mt-1.5 flex items-center gap-2">
-                          <span className="h-1 w-16 overflow-hidden rounded-full bg-muted">
-                            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(share, 8)}%` }} />
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">{st.count} de {totalPharmacies} farmacias</span>
+              {principales.map(fila)}
+
+              {alternativas.length > 0 && (
+                <>
+                  <p className="border-y border-border bg-muted/60 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Mismo principio activo (alternativas)
+                  </p>
+                  {alternativas.map((m) => {
+                    const st = stats[m.id];
+                    const hasStock = st && st.count > 0;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => add(m)}
+                        className={`flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 ${hasStock ? '' : 'opacity-60'}`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">{m.name}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">{medicineSubtitle(m)}</span>
                         </span>
-                      )}
-                    </span>
-                    <span className="shrink-0 text-right">
-                      {hasStock ? (
-                        <span className="block text-sm font-semibold tabular-nums text-foreground">{priceRange(st)}</span>
-                      ) : (
-                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200">Sin stock</span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
+                        <span className="shrink-0 text-right text-xs">
+                          {hasStock ? (
+                            <span className="font-semibold tabular-nums text-foreground">desde {xaf(st.min)} XAF</span>
+                          ) : (
+                            <span className="text-muted-foreground">Sin stock</span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
             </>
           )}
         </div>

@@ -1,14 +1,14 @@
 {
-  "name": "FarmaGuinea · Encuentra tus medicamentos",
+  "name": "FarmaGuinea",
   "short_name": "FarmaGuinea",
-  "description": "Encuentra medicamentos en farmacias verificadas de Malabo, Bata y toda Guinea Ecuatorial. Compara precios en XAF y contacta por WhatsApp.",
+  "description": "Encuentra medicamentos en farmacias de Guinea Ecuatorial",
   "lang": "es",
   "dir": "ltr",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#0a7552",
   "theme_color": "#0a7552",
   "categories": ["health", "medical", "shopping"],
   "icons": [
@@ -29,6 +29,26 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Buscar medicamento",
+      "short_name": "Buscar",
+      "url": "/?source=pwa&accion=buscar",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Farmacias de guardia",
+      "short_name": "Guardia",
+      "url": "/farmacias?guardia=1&source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mi stock",
+      "short_name": "Mi stock",
+      "url": "/mi-farmacia?tab=stock&source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

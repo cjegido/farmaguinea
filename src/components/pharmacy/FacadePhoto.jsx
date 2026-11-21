@@ -20,7 +20,7 @@ export default function FacadePhoto({ uri, name }) {
   return (
     <div className="mt-6 overflow-hidden rounded-xl border border-border bg-muted">
       {url ? (
-        <img src={url} alt={`Fachada de ${name}`} className="h-44 w-full object-cover lg:h-56" />
+        <img src={url} alt={`Fachada de ${name}`} loading="lazy" decoding="async" className="h-44 w-full object-cover lg:h-56" />
       ) : (
         <div className="h-44 w-full animate-pulse bg-muted lg:h-56" />
       )}

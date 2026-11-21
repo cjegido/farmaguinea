@@ -87,10 +87,13 @@ export function availabilityByPharmacy(stockItems, now = new Date()) {
 export function medicineStats(stockItems, now = new Date()) {
   const stats = {};
   availabilityByPharmacy(stockItems, now).forEach((a) => {
-    const e = stats[a.medicine_id] || (stats[a.medicine_id] = { count: 0, min: Infinity, max: 0 });
+    const e = stats[a.medicine_id] || (stats[a.medicine_id] = { count: 0, min: Infinity, max: 0, last: null });
     e.count += 1;
     e.min = Math.min(e.min, a.price);
     e.max = Math.max(e.max, a.price);
+    if (a.last_updated_by_pharmacy && (!e.last || a.last_updated_by_pharmacy > e.last)) {
+      e.last = a.last_updated_by_pharmacy;
+    }
   });
   return stats;
 }

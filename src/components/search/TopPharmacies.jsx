@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { registrarEventos } from '@/lib/eventos';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, BadgeCheck, Check, X, Clock, ArrowUpDown } from 'lucide-react';
+import { MapPin, BadgeCheck, Check, X, Clock, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';
+import { openStatus, currentDuty } from '@/lib/openingHours';
+import { estadoDe } from '@/lib/pharmacyEstado';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
+import FilterSheet, { FILTROS_VACIOS } from '@/components/search/FilterSheet';
 
 const SORT_OPTIONS = [
   { value: 'distancia', label: 'Distancia' },
@@ -19,23 +22,28 @@ function timeAgo(iso) {
   if (mins < 60) return `hace ${mins} min`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `hace ${hrs} h`;
-  const days = Math.floor(hrs / 24);
-  return `hace ${days} d`;
+  return `hace ${Math.floor(hrs / 24)} d`;
 }
 
-export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus, locationSource, locationControl }) {
+export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus, locationSource, ciudad = '' }) {
   const navigate = useNavigate();
   const [sortBy, setSortBy] = useState('distancia');
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+  const [abrirFiltros, setAbrirFiltros] = useState(false);
 
-  const top = useMemo(() => {
+  const barrios = useMemo(
+    () => [...new Set((pharmacies || []).map((p) => p.street).filter(Boolean))].sort(),
+    [pharmacies]
+  );
+
+  const ranked = useMemo(() => {
     if (!selectedMeds || selectedMeds.length === 0) return [];
-    const medIds = new Set(selectedMeds.map(m => m.id));
+    const medIds = new Set(selectedMeds.map((m) => m.id));
     const pharmacyMap = {};
-    (pharmacies || []).forEach(p => { pharmacyMap[p.id] = p; });
+    (pharmacies || []).forEach((p) => { pharmacyMap[p.id] = p; });
 
     const byPharmacy = {};
-    // Solo lotes disponibles (con unidades y sin caducar), ya sumados por farmacia
-    availabilityByPharmacy(stockItems).forEach(s => {
+    availabilityByPharmacy(stockItems).forEach((s) => {
       if (!medIds.has(s.medicine_id)) return;
       const cur = byPharmacy[s.pharmacy_id]?.[s.medicine_id];
       const better = !cur || (s.quantity > 0 && (cur.quantity <= 0 || s.price < cur.price)) || (cur.quantity <= 0 && s.quantity > 0);
@@ -45,7 +53,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       }
     });
 
-    const ranked = Object.entries(byPharmacy).map(([pharmacyId, meds]) => {
+    const list = Object.entries(byPharmacy).map(([pharmacyId, meds]) => {
       const p = pharmacyMap[pharmacyId];
       if (!p) return null;
       const covered = [];
@@ -53,7 +61,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       let totalPrice = 0;
       let totalVolume = 0;
       let latestUpdate = null;
-      selectedMeds.forEach(m => {
+      selectedMeds.forEach((m) => {
         const s = meds[m.id];
         if (s && s.quantity > 0) {
           covered.push(m);
@@ -73,16 +81,27 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
     }).filter(Boolean);
 
     const hasDist = locationStatus === 'active';
-    ranked.sort((a, b) => {
+    list.sort((a, b) => {
+      // 1) mas productos disponibles, 2) distancia, 3) precio total
       if (b.coverage !== a.coverage) return b.coverage - a.coverage;
       if (sortBy === 'precio') return a.totalPrice - b.totalPrice;
-      // distancia (default)
       if (hasDist && a.dist !== b.dist) return a.dist - b.dist;
       return a.totalPrice - b.totalPrice;
     });
-
-    return ranked.slice(0, 3);
+    return list;
   }, [selectedMeds, stockItems, pharmacies, userLocation, locationStatus, sortBy]);
+
+  const top = useMemo(() => {
+    let lista = ranked;
+    if (filtros.abierta) lista = lista.filter((r) => openStatus(r.p).status === 'open');
+    if (filtros.guardia) lista = lista.filter((r) => !!currentDuty(r.p));
+    if (filtros.verificada) lista = lista.filter((r) => r.p.verified || estadoDe(r.p) === 'verificada');
+    if (filtros.precio) lista = lista.filter((r) => r.totalPrice <= filtros.precio);
+    if (filtros.barrio) lista = lista.filter((r) => r.p.street === filtros.barrio);
+    return lista.slice(0, 3);
+  }, [ranked, filtros]);
+
+  const filtrosActivos = [filtros.abierta, filtros.guardia, filtros.verificada, filtros.precio > 0, !!filtros.barrio].filter(Boolean).length;
 
   // Estadisticas de la farmacia: apariciones en el buscador y busquedas sin stock
   useEffect(() => {
@@ -114,22 +133,30 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
   if (!selectedMeds || selectedMeds.length === 0) return null;
 
   return (
-    <section className="mt-10 rounded-xl border border-border bg-card p-5 shadow-sm lg:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+    <section className="mt-5 rounded-xl border border-border bg-card p-4 shadow-sm lg:mt-10 lg:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <div>
           <p className="eyebrow">Resultados</p>
-          <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground lg:text-2xl">
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-foreground lg:text-2xl">
             Farmacias con disponibilidad
           </h2>
+          {ciudad && <p className="mt-0.5 text-xs text-muted-foreground">en {ciudad}</p>}
         </div>
         <div className="flex items-center gap-2">
-          <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
+          <button
+            type="button"
+            onClick={() => setAbrirFiltros(true)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-foreground"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ''}
+          </button>
           <div className="flex items-center rounded-lg border border-border p-0.5">
-            {SORT_OPTIONS.map(opt => (
+            {SORT_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setSortBy(opt.value)}
-                className={`rounded-md px-2.5 py-1 text-[11px] transition-colors ${
+                className={`rounded-md px-2 py-1.5 text-[11px] transition-colors ${
                   sortBy === opt.value
                     ? 'bg-accent font-semibold text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -142,11 +169,19 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
         </div>
       </div>
 
-      {locationControl && <div className="pt-4">{locationControl}</div>}
+      <FilterSheet
+        open={abrirFiltros}
+        onOpenChange={setAbrirFiltros}
+        filtros={filtros}
+        setFiltros={setFiltros}
+        barrios={barrios}
+      />
 
       {top.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          Ninguna farmacia tiene estos medicamentos ahora mismo.
+          {ranked.length === 0
+            ? 'Ninguna farmacia tiene estos medicamentos ahora mismo.'
+            : 'Ninguna farmacia cumple los filtros. Prueba a quitarlos.'}
         </p>
       )}
 
@@ -154,8 +189,8 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
         {top.map(({ p, covered, missing, totalPrice, dist, coverage, latestUpdate }, index) => (
           <button
             key={p.id}
-            onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map(m => m.id).join(',')}`)}
-            className="group flex w-full items-start gap-4 border-b border-border py-5 last:border-b-0 text-left transition-colors hover:bg-muted/50 lg:gap-6"
+            onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map((m) => m.id).join(',')}`)}
+            className="group flex w-full items-start gap-3 border-b border-border py-4 text-left transition-colors last:border-b-0 hover:bg-muted/50 lg:gap-6 lg:py-5"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold tabular-nums text-primary">
               {index + 1}
@@ -168,34 +203,34 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
                 </p>
                 {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
               </div>
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> {p.city || p.address}
+                  <MapPin className="h-3 w-3" /> {p.street || p.city || p.address}
                 </span>
-                {locationSource !== 'zona' && userLocation && dist !== Infinity && (
+                {locationSource === 'gps' && userLocation && dist !== Infinity && (
                   <span className="tabular-nums">{formatDistance(dist)}</span>
                 )}
-                <span className="tabular-nums">{coverage} de {selectedMeds.length} medicamentos</span>
+                <span className="tabular-nums">{coverage} de {selectedMeds.length}</span>
                 {latestUpdate && (
                   <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> Actualizado {timeAgo(latestUpdate)}
+                    <Clock className="h-3 w-3" /> {timeAgo(latestUpdate)}
                   </span>
                 )}
               </p>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-                {covered.map(m => (
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                {covered.map((m) => (
                   <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-foreground/75">
                     <Check className="h-3 w-3 text-primary" /> {m.name}
                   </span>
                 ))}
-                {missing.map(m => (
+                {missing.map((m) => (
                   <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-destructive/90">
                     <X className="h-3 w-3" /> {m.name}
                   </span>
                 ))}
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 pt-2.5">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 pt-2.5">
                 <OpenStatusBadge pharmacy={p} showDetail={false} size="sm" />
                 <div className="flex items-baseline gap-3">
                   <span className="text-sm font-semibold tabular-nums text-foreground">{formatXAF(totalPrice)}</span>
@@ -208,7 +243,6 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
           </button>
         ))}
       </div>
-
     </section>
   );
 }

@@ -17,6 +17,7 @@ import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { registrarEventos } from '@/lib/eventos';
 import { usePageMeta } from '@/lib/seo';
+import PharmacyActionsBar from '@/components/pharmacy/PharmacyActionsBar';
 
 function initials(name = '') {
   return name.replace(/^farmacia\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'F';
@@ -222,7 +223,7 @@ export default function PharmacyDetail() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_400px] lg:gap-10 lg:px-8 lg:py-10">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-8 md:pb-10 lg:grid-cols-[1fr_400px] lg:gap-10 lg:px-8 lg:py-10">
         <div className="space-y-8">
           {/* Lo que el visitante busco en el buscador publico */}
           {requestedIds.length > 0 && (
@@ -311,6 +312,16 @@ export default function PharmacyDetail() {
           <PharmacyMap pharmacy={pharmacy} userLocation={userLocation} />
         </aside>
       </div>
+
+      {/* Acciones fijas abajo en movil: siempre visibles al hacer scroll */}
+      <PharmacyActionsBar
+        phone={pharmacy.phone}
+        whatsapp={wa}
+        routeUrl={routeUrl}
+        onCall={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_llamar' }])}
+        onWhatsApp={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_whatsapp' }])}
+        onRoute={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_como_llegar' }])}
+      />
     </div>
   );
 }

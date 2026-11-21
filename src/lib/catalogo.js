@@ -4,6 +4,7 @@
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { esFarmaciaPublica } from '@/lib/pharmacyEstado';
+import { leerCachePublica, guardarCachePublica } from '@/lib/catalogCache';
 
 export const CATEGORIAS = [
   { value: 'antipaludico', label: 'Antipalúdicos' },
@@ -109,6 +110,13 @@ export function esPublico(registro) {
 
 // Datos publicos: catalogo maestro + modelo antiguo, sin datos de prueba.
 export async function loadPublicData() {
+  const cache = leerCachePublica();
+
+  // Sin conexion: catalogo y farmacias guardados en el dispositivo
+  if (typeof navigator !== 'undefined' && !navigator.onLine && cache) {
+    return { ...cache.datos, cacheTs: cache.ts };
+  }
+
   const [catalogo, stockNuevo, farmacias, medicamentosAntiguos, stockAntiguo] = await Promise.all([
     base44.entities.CatalogoMaestro.list().catch(() => []),
     base44.entities.StockFarmacia.list().catch(() => []),
@@ -132,7 +140,13 @@ export async function loadPublicData() {
     ...(stockAntiguo || []).filter(esPublico),
   ].filter((s) => idsFarmacias.has(s.pharmacy_id) && idsMedicamentos.has(s.medicine_id));
 
-  return { medicines, stockItems, pharmacies };
+  // Si la red fallo del todo, seguimos con lo guardado
+  if (medicines.length === 0 && pharmacies.length === 0 && cache) {
+    return { ...cache.datos, cacheTs: cache.ts };
+  }
+
+  guardarCachePublica({ medicines, stockItems, pharmacies });
+  return { medicines, stockItems, pharmacies, cacheTs: Date.now() };
 }
 
 export async function getPublicMedicine(id) {

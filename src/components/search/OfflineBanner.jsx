@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CloudOff, RefreshCw, AlertTriangle, CloudUpload } from 'lucide-react';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
+import { fechaCache } from '@/lib/catalogCache';
 
 const SHELL = 'mb-5 flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3';
 
@@ -53,7 +54,8 @@ export default function OfflineBanner() {
     <div className={SHELL}>
       <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Sin conexión · Datos guardados localmente. Última actualización: {formatted}.
+        Sin conexión – datos del {fechaCache() || formatted}. Puedes buscar en el catálogo guardado
+        y llamar o escribir a las farmacias.
       </p>
     </div>
   );

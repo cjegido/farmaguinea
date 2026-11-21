@@ -10,7 +10,7 @@ import MedicineChips from '@/components/search/MedicineChips';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
 import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
-import WhereAreYou from '@/components/search/WhereAreYou';
+import CityPicker from '@/components/search/CityPicker';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 
@@ -22,23 +22,42 @@ export default function Medicamentos() {
   const [stockItems, setStockItems] = useState([]);
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [savedLists, setSavedLists] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const { toast } = useToast();
   const { zona, setZona, location, source, gpsStatus, useMyLocation } = useZona(pharmacies);
 
   useEffect(() => {
-    loadPublicData().then(({ medicines: m, pharmacies: p, stockItems: s }) => {
-      setMedicines(m);
-      setPharmacies(p);
-      setStockItems(s);
-    }).catch(() => {});
+    loadPublicData()
+      .then(({ medicines: m, pharmacies: p, stockItems: s }) => {
+        setMedicines(m);
+        setPharmacies(p);
+        setStockItems(s);
+      })
+      .catch(() => {})
+      .finally(() => setCargando(false));
 
     base44.auth.me()
-      .then(user => user ? base44.entities.MedicineList.filter({ user_id: user.id }) : [])
-      .then(lists => setSavedLists(lists || []))
+      .then((user) => (user ? base44.entities.MedicineList.filter({ user_id: user.id }) : []))
+      .then((lists) => setSavedLists(lists || []))
       .catch(() => setSavedLists([]));
   }, []);
 
-  const stats = useMemo(() => medicineStats(stockItems), [stockItems]);
+  const ciudades = useMemo(
+    () => [...new Set(pharmacies.map((p) => p.city).filter(Boolean))].sort(),
+    [pharmacies]
+  );
+
+  const farmaciasZona = useMemo(
+    () => pharmacies.filter((p) => (!zona.city || p.city === zona.city) && (!zona.barrio || p.street === zona.barrio)),
+    [pharmacies, zona]
+  );
+
+  const stockZona = useMemo(() => {
+    const ids = new Set(farmaciasZona.map((p) => p.id));
+    return stockItems.filter((s) => ids.has(s.pharmacy_id));
+  }, [farmaciasZona, stockItems]);
+
+  const stats = useMemo(() => medicineStats(stockZona), [stockZona]);
 
   // Acceso directo por categoria desde la portada (Paludismo, Niños...)
   const visibles = useMemo(
@@ -55,18 +74,18 @@ export default function Medicamentos() {
       : undefined,
   });
 
-  const addMed = (m) => setSelectedMeds(prev => prev.find(x => x.id === m.id) ? prev : [...prev, m]);
-  const removeMed = (id) => setSelectedMeds(prev => prev.filter(x => x.id !== id));
+  const addMed = (m) => setSelectedMeds((prev) => (prev.find((x) => x.id === m.id) ? prev : [...prev, m]));
+  const removeMed = (id) => setSelectedMeds((prev) => prev.filter((x) => x.id !== id));
 
   const saveList = async (name) => {
     try {
       const user = await base44.auth.me();
       const created = await base44.entities.MedicineList.create({
         name,
-        medicines: selectedMeds.map(m => ({ medicine_id: m.id, medicine_name: m.name, quantity: 1 })),
+        medicines: selectedMeds.map((m) => ({ medicine_id: m.id, medicine_name: m.name, quantity: 1 })),
         user_id: user?.id || '',
       });
-      setSavedLists(prev => [created, ...prev]);
+      setSavedLists((prev) => [created, ...prev]);
       toast({ title: 'Lista guardada', description: name });
     } catch {
       toast({ title: 'No se pudo guardar la lista', variant: 'destructive' });
@@ -75,7 +94,7 @@ export default function Medicamentos() {
 
   const loadList = (list) => {
     const meds = (list.medicines || [])
-      .map(entry => medicines.find(m => m.id === entry.medicine_id))
+      .map((entry) => medicines.find((m) => m.id === entry.medicine_id))
       .filter(Boolean);
     setSelectedMeds(meds);
     toast({ title: 'Lista cargada', description: list.name });
@@ -84,7 +103,7 @@ export default function Medicamentos() {
   const deleteList = async (list) => {
     try {
       await base44.entities.MedicineList.delete(list.id);
-      setSavedLists(prev => prev.filter(l => l.id !== list.id));
+      setSavedLists((prev) => prev.filter((l) => l.id !== list.id));
     } catch {
       toast({ title: 'No se pudo eliminar', variant: 'destructive' });
     }
@@ -92,71 +111,86 @@ export default function Medicamentos() {
 
   return (
     <div className="min-h-[60vh]">
-      <div className="mx-auto max-w-lg px-4 py-6 lg:max-w-4xl lg:px-8 lg:py-10">
-      <OfflineBanner />
+      <section className="border-b border-border bg-gradient-to-b from-emerald-50/80 to-background">
+        <div className="mx-auto max-w-4xl px-4 pb-3 pt-2 lg:px-8 lg:pb-6 lg:pt-6">
+          <OfflineBanner />
 
-      <p className="eyebrow">Catálogo</p>
-      <h1 className="mt-2 mb-6 text-2xl font-bold tracking-tight lg:text-3xl">
-        Busca y compara medicamentos
-      </h1>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-bold tracking-tight text-primary">Medicamentos</p>
+            <CityPicker
+              ciudades={ciudades}
+              ciudad={zona.city}
+              onChange={(c) => setZona({ city: c, barrio: '' })}
+              onUseMyLocation={useMyLocation}
+              gpsActive={source === 'gps'}
+            />
+          </div>
 
-      {categoria && (
-        <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            {etiqueta(CATEGORIAS, categoria)}
-            <button type="button" onClick={() => setSearchParams({})} aria-label="Quitar filtro">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-          <span className="text-xs text-muted-foreground">{visibles.length} medicamentos en esta categoría</span>
-        </div>
-      )}
+          <h1 className="mt-2 text-[1.35rem] font-bold leading-tight tracking-tight text-foreground lg:text-3xl">
+            Busca y compara
+          </h1>
 
-      <div className="panel p-5 lg:p-6">
-      <MedicineSearch
-        medicines={visibles}
-        stats={stats}
-        totalPharmacies={pharmacies.length}
-        selectedIds={selectedMeds.map(m => m.id)}
-        onAdd={addMed}
-      />
-      <MedicineChips
-        selectedMeds={selectedMeds}
-        stats={stats}
-        totalPharmacies={pharmacies.length}
-        onRemove={removeMed}
-      />
-      </div>
-      <SavedListsPanel
-        savedLists={savedLists}
-        canSave={selectedMeds.length > 0}
-        onSave={saveList}
-        onLoad={loadList}
-        onDelete={deleteList}
-      />
-      <TopPharmacies
-        selectedMeds={selectedMeds}
-        stockItems={stockItems}
-        pharmacies={pharmacies}
-        userLocation={location}
-        locationStatus={source ? 'active' : 'idle'}
-        locationSource={source}
-        locationControl={
-          <WhereAreYou
-            pharmacies={pharmacies}
-            zona={zona}
-            onChange={setZona}
-            onUseMyLocation={useMyLocation}
-            gpsStatus={gpsStatus}
-            gpsActive={source === 'gps'}
+          {categoria && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                {etiqueta(CATEGORIAS, categoria)}
+                <button type="button" onClick={() => setSearchParams({})} aria-label="Quitar filtro">
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+              <span className="text-xs text-muted-foreground">{visibles.length} medicamentos</span>
+            </div>
+          )}
+
+          <div className="mt-3">
+            <MedicineSearch
+              medicines={visibles}
+              stats={stats}
+              ciudad={zona.city}
+              selectedIds={selectedMeds.map((m) => m.id)}
+              onAdd={addMed}
+            />
+          </div>
+
+          <MedicineChips
+            selectedMeds={selectedMeds}
+            stats={stats}
+            totalPharmacies={farmaciasZona.length}
+            onRemove={removeMed}
           />
-        }
-      />
-      {selectedMeds.length === 0 && (
-        <p className="text-center text-muted-foreground text-sm mt-8">
-          Añade uno o varios medicamentos para ver las top 3 farmacias donde encontrarlos.
-        </p>
-      )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-4xl px-4 pb-6 lg:px-8">
+        {cargando && (
+          <div className="mt-4 space-y-2" aria-hidden="true">
+            {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}
+          </div>
+        )}
+
+        <SavedListsPanel
+          savedLists={savedLists}
+          canSave={selectedMeds.length > 0}
+          onSave={saveList}
+          onLoad={loadList}
+          onDelete={deleteList}
+        />
+
+        <TopPharmacies
+          selectedMeds={selectedMeds}
+          stockItems={stockZona}
+          pharmacies={farmaciasZona}
+          userLocation={location}
+          locationStatus={source ? 'active' : 'idle'}
+          locationSource={source}
+          ciudad={zona.city}
+        />
+
+        {selectedMeds.length === 0 && (
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            Añade uno o varios medicamentos para ver las farmacias donde encontrarlos.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import './App.css';
+import { lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
@@ -8,13 +9,19 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import Layout from './components/Layout';
 import Home from './pages/Home';
-import PharmacyDetail from './pages/PharmacyDetail';
-import PharmacyDashboard from './pages/PharmacyDashboard';
-import AdminPanel from './pages/AdminPanel';
-import Medicamentos from './pages/Medicamentos';
-import MedicationDetail from './pages/MedicationDetail';
-import PublicaTuFarmacia from './pages/PublicaTuFarmacia';
 import Acceder from './pages/Acceder';
+
+// El resto de pantallas se descargan solo al entrar (primera carga ligera en 3G)
+const PharmacyDetail = lazy(() => import('./pages/PharmacyDetail'));
+const PharmacyDashboard = lazy(() => import('./pages/PharmacyDashboard'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const Medicamentos = lazy(() => import('./pages/Medicamentos'));
+const MedicationDetail = lazy(() => import('./pages/MedicationDetail'));
+const PublicaTuFarmacia = lazy(() => import('./pages/PublicaTuFarmacia'));
+const Farmacias = lazy(() => import('./pages/Farmacias'));
+const MisListas = lazy(() => import('./pages/MisListas'));
+const Cuenta = lazy(() => import('./pages/Cuenta'));
+const Instalar = lazy(() => import('./pages/Instalar'));
 import { base44 } from '@/api/base44Client';
 
 const AuthenticatedApp = () => {
@@ -44,6 +51,7 @@ const AuthenticatedApp = () => {
   }
 
   return (
+    <Suspense fallback={<div className="fixed inset-0 flex items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" /></div>}>
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
@@ -53,10 +61,15 @@ const AuthenticatedApp = () => {
         <Route path="/medicamentos" element={<Medicamentos />} />
         <Route path="/medicamento/:id" element={<MedicationDetail />} />
         <Route path="/publica" element={<PublicaTuFarmacia />} />
+        <Route path="/farmacias" element={<Farmacias />} />
+        <Route path="/mis-listas" element={<MisListas />} />
+        <Route path="/cuenta" element={<Cuenta />} />
+        <Route path="/instalar" element={<Instalar />} />
       </Route>
       <Route path="/acceder" element={<Acceder />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 

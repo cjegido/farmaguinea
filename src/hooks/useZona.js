@@ -1,10 +1,20 @@
 import { useMemo, useState } from 'react';
 
-// Ubicacion del visitante sin obligarle a compartir el GPS: ciudad + barrio, o boton opcional.
+// Ubicacion del visitante sin obligarle a compartir el GPS: ciudad + barrio (se recuerdan), o boton opcional.
+const KEY = 'farmaguinea_zona';
+
+function leerZona() {
+  try {
+    const z = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (z && typeof z.city === 'string') return { city: z.city, barrio: z.barrio || '' };
+  } catch { /* modo privado */ }
+  return { city: '', barrio: '' };
+}
+
 export function useZona(pharmacies) {
   const [gps, setGps] = useState(null);
   const [gpsStatus, setGpsStatus] = useState('idle'); // idle | asking | denied
-  const [zona, setZonaState] = useState({ city: '', barrio: '' });
+  const [zona, setZonaState] = useState(leerZona);
 
   // Punto medio de las farmacias de esa ciudad/barrio: sirve para ordenar por cercania.
   const zonaLocation = useMemo(() => {
@@ -24,9 +34,14 @@ export function useZona(pharmacies) {
   const location = gps || zonaLocation;
   const source = gps ? 'gps' : zonaLocation ? 'zona' : null;
 
+  const guardarZona = (z) => {
+    setZonaState(z);
+    try { localStorage.setItem(KEY, JSON.stringify(z)); } catch { /* modo privado */ }
+  };
+
   const setZona = (z) => {
     setGps(null);
-    setZonaState(z);
+    guardarZona(z);
   };
 
   const useMyLocation = () => {
@@ -39,7 +54,7 @@ export function useZona(pharmacies) {
       (pos) => {
         setGps({ lat: pos.coords.latitude, lon: pos.coords.longitude });
         setGpsStatus('idle');
-        setZonaState({ city: '', barrio: '' });
+        guardarZona({ city: '', barrio: '' });
       },
       () => setGpsStatus('denied'),
       { timeout: 8000, enableHighAccuracy: true }
