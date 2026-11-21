@@ -34,7 +34,7 @@ export default function Layout() {
       </main>
       <SiteFooter />
       {/* Espacio para la barra inferior en movil */}
-      <div className="h-16 md:hidden" />
+      <div className="h-14 md:hidden" />
       <BottomNav />
       <InstallPrompt />
       <GraciasInvitacion />

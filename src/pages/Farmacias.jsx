@@ -64,9 +64,9 @@ export default function Farmacias() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-6 pt-4 lg:px-8">
+    <div className="mx-auto max-w-[720px] px-4 pb-6 pt-4 lg:px-0">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold tracking-tight text-foreground">
+        <h1 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">
           {seleccionado ? 'Farmacias con servicio' : 'Farmacias'}
         </h1>
         <CityPicker
@@ -78,24 +78,21 @@ export default function Farmacias() {
         />
       </div>
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
+          aria-pressed={guardia}
           onClick={() => {
             const next = {};
             if (servicioId) next.servicio = servicioId;
             if (!guardia) next.guardia = '1';
             setParams(next);
           }}
-          className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border text-sm font-medium ${
-            guardia ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-border bg-background text-foreground'
-          }`}
+          className="chip"
         >
-          <Moon className="h-4 w-4" /> De guardia
+          De guardia
         </button>
-        <span className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4 text-primary" /> Verificadas
-        </span>
+        <span className="text-[13px] text-muted-foreground">Solo farmacias verificadas</span>
       </div>
 
       <ServicioChips servicios={servicios} activo={servicioId} onSelect={cambiarServicio} />
@@ -126,10 +123,10 @@ export default function Farmacias() {
         )
       ) : (
         <>
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="num mt-4 text-[13px] text-muted-foreground">
             {lista.length} farmacia{lista.length === 1 ? '' : 's'}{zona.city ? ` en ${zona.city}` : ''}
           </p>
-          <div className="mt-2 space-y-2">
+          <div className="mt-1">
             {lista.map((p) => (
               <PharmacyListItem
                 key={p.id}

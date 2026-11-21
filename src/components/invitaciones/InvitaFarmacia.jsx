@@ -47,6 +47,23 @@ export default function InvitaFarmacia({ ciudad, variante = 'completa', classNam
 
   if (!codigo) return null;
 
+  // Una sola fila de texto, sin tarjeta (portada)
+  if (variante === 'fila') {
+    return (
+      <p className={`mt-8 border-t border-border pt-4 text-[15px] text-muted-foreground ${className}`}>
+        ¿Tu farmacia no está?{' '}
+        <a
+          href={waInvitacion(codigo, lugar)}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-primary"
+        >
+          Invitar por WhatsApp
+        </a>
+      </p>
+    );
+  }
+
   if (variante === 'compacta') {
     return (
       <a
@@ -85,7 +102,7 @@ export default function InvitaFarmacia({ ciudad, variante = 'completa', classNam
           className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-input text-sm font-medium text-foreground"
         >
           {copiado ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
-          {copiado ? 'Copiado ✓' : 'Copiar enlace'}
+          {copiado ? 'Copiado' : 'Copiar enlace'}
         </button>
         {typeof navigator !== 'undefined' && navigator.share && (
           <button

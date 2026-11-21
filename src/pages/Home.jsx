@@ -1,11 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
 import QuickAccess from '@/components/home/QuickAccess';
-import TrustStats from '@/components/home/TrustStats';
-import HowItWorks from '@/components/home/HowItWorks';
-import PharmacyCTA from '@/components/home/PharmacyCTA';
+import HeroSection from '@/components/home/HeroSection';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
 import TopPharmacies from '@/components/search/TopPharmacies';
@@ -78,105 +76,91 @@ export default function Home() {
   const openMed = (id) => navigate(`/medicamento/${id}`);
 
   return (
-    <div className="min-h-[60vh]">
-      {/* Buscador arriba del todo, visible sin hacer scroll */}
-      <section className="border-b border-border bg-gradient-to-b from-emerald-50/80 to-background">
-        <div className="mx-auto max-w-6xl px-4 pb-3 pt-2 lg:px-8 lg:pb-6 lg:pt-6">
-          <OfflineBanner />
+    <div className="mx-auto w-full max-w-[720px] px-4 pb-6 lg:px-0">
+      <OfflineBanner />
 
-          <div className="flex items-center justify-end gap-2">
-            <CityPicker
-              ciudades={ciudades}
-              zona={zona}
-              onSelect={setZona}
-              onUseMyLocation={useMyLocation}
-              gpsStatus={gpsStatus}
-            />
-          </div>
-
-          <GpsSugerencia zona={zona} onCambiar={setZona} />
-
-          <h1 className="mt-2 text-[1.35rem] font-bold leading-tight tracking-tight text-foreground lg:mt-3 lg:text-3xl">
-            ¿Qué medicamento buscas?
-          </h1>
-
-          <div className="mt-3">
-            <MedicineSearch
-              medicines={medicines}
-              stats={stats}
-              ciudad={zona.city}
-              selectedIds={selectedMeds.map((m) => m.id)}
-              onAdd={addMed}
-              sintomas={sintomas}
-              onQuery={setTextoBusqueda}
-              servicios={servicios}
-              dolencias={dolencias}
-            />
-          </div>
-
-          <MedicineChips
-            selectedMeds={selectedMeds}
-            stats={stats}
-            totalPharmacies={farmaciasZona.length}
-            onRemove={removeMed}
-            onOpen={openMed}
-          />
-
-          <ServicioResultados
-            texto={textoBusqueda}
-            ciudad={zona.city}
-            servicios={servicios}
-            registros={serviciosFarmacias}
-            farmacias={farmaciasZona}
-            userLocation={location}
-          />
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl px-4 pb-4 lg:px-8">
-        <QuickAccess servicios={servicios} />
-        <DolenciasFrecuentes dolencias={dolencias} />
-
-        {!cargando && farmaciasZona.length < 3 && (
-          <InvitaFarmacia ciudad={zona.city} />
-        )}
-
-        {cargando && (
-          <div className="mt-4 space-y-2" aria-hidden="true">
-            {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}
-          </div>
-        )}
-
-        {selectedMeds.length > 0 && (
-          <div className="mt-4">
-            <LocationBar onChange={setZona} />
-          </div>
-        )}
-
-        {selectedMeds.length > 0 && (
-          <TopPharmacies
-            selectedMeds={selectedMeds}
-            stockItems={stockZona}
-            pharmacies={farmaciasZona}
-            userLocation={location}
-            locationStatus={source ? 'active' : 'idle'}
-            locationSource={source}
-            ciudad={zona.city}
-            barrio={zona.barrio}
-          />
-        )}
-
-        <div className="hidden md:block">
-          <TrustStats
-            pharmacies={pharmacies.length}
-            medicines={medicines.length}
-            cities={ciudades.length}
-          />
-        </div>
-
-        <HowItWorks />
-        <PharmacyCTA />
+      {/* Ubicación como texto, arriba a la derecha */}
+      <div className="flex h-11 items-center justify-end">
+        <CityPicker
+          ciudades={ciudades}
+          zona={zona}
+          onSelect={setZona}
+          onUseMyLocation={useMyLocation}
+          gpsStatus={gpsStatus}
+        />
       </div>
+
+      <GpsSugerencia zona={zona} onCambiar={setZona} />
+
+      <HeroSection>
+        <MedicineSearch
+          medicines={medicines}
+          stats={stats}
+          ciudad={zona.city}
+          selectedIds={selectedMeds.map((m) => m.id)}
+          onAdd={addMed}
+          sintomas={sintomas}
+          onQuery={setTextoBusqueda}
+          servicios={servicios}
+          dolencias={dolencias}
+        />
+
+        <MedicineChips
+          selectedMeds={selectedMeds}
+          stats={stats}
+          totalPharmacies={farmaciasZona.length}
+          onRemove={removeMed}
+          onOpen={openMed}
+        />
+
+        <ServicioResultados
+          texto={textoBusqueda}
+          ciudad={zona.city}
+          servicios={servicios}
+          registros={serviciosFarmacias}
+          farmacias={farmaciasZona}
+          userLocation={location}
+        />
+      </HeroSection>
+
+      <QuickAccess servicios={servicios} />
+      <DolenciasFrecuentes dolencias={dolencias} />
+
+      {!cargando && farmaciasZona.length < 3 && (
+        <InvitaFarmacia ciudad={zona.city} variante="fila" />
+      )}
+
+      {cargando && (
+        <div className="mt-6 space-y-3" aria-hidden="true">
+          {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
+        </div>
+      )}
+
+      {selectedMeds.length > 0 && (
+        <div className="mt-6">
+          <LocationBar onChange={setZona} />
+        </div>
+      )}
+
+      {selectedMeds.length > 0 && (
+        <TopPharmacies
+          selectedMeds={selectedMeds}
+          stockItems={stockZona}
+          pharmacies={farmaciasZona}
+          userLocation={location}
+          locationStatus={source ? 'active' : 'idle'}
+          locationSource={source}
+          ciudad={zona.city}
+          barrio={zona.barrio}
+        />
+      )}
+
+      {/* Una línea, sin tarjeta, encima del pie */}
+      <p className="mt-10 border-t border-border pt-4 text-[15px]">
+        <Link to="/publica" className="text-primary">
+          ¿Tienes una farmacia? Regístrala gratis ›
+        </Link>
+      </p>
     </div>
   );
 }

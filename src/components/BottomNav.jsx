@@ -28,12 +28,12 @@ export default function BottomNav() {
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex h-16 w-full flex-col items-center justify-center gap-1 transition-colors',
+                'flex h-14 w-full flex-col items-center justify-center gap-1 transition-colors duration-150',
                 active ? 'text-primary' : 'text-muted-foreground'
               )}
             >
-              <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 2} />
-              <span className={cn('text-[11px] leading-none', active ? 'font-semibold' : 'font-medium')}>
+              <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span className={cn('text-[11px] leading-none', active ? 'font-semibold' : 'font-normal')}>
                 {item.label}
               </span>
             </button>

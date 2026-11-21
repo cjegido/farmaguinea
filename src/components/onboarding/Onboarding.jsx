@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Search, Coins, BadgeCheck, MessageCircle, Check } from 'lucide-react';
-import { IlustracionFarmacia, IlustracionMapa } from './Ilustraciones';
+import { MapPin, Check } from 'lucide-react';
 import UbicacionSelector from './UbicacionSelector';
 import { registrarOnboarding } from '@/lib/onboardingMetrics';
 import { guardarZona, leerZona, detectarZona, hayUbicacion, marcarOnboardingHecho } from '@/lib/zona';
 
-const BENEFICIOS = [
-  { icon: Search, texto: 'Busca por nombre, principio activo o síntoma' },
-  { icon: Coins, texto: 'Compara precios en XAF entre farmacias' },
-  { icon: BadgeCheck, texto: 'Solo farmacias verificadas por el Ministerio de Sanidad' },
-  { icon: MessageCircle, texto: 'Llama o escribe por WhatsApp directamente' },
+const PUNTOS = [
+  'Busca por nombre, principio activo o síntoma',
+  'Compara precios en XAF entre farmacias',
+  'Llama o escribe por WhatsApp directamente',
 ];
 
-// Bienvenida de 3 pasos, a pantalla completa y deslizable.
+// Bienvenida de 3 pasos: tipografía grande y una lista corta, sin ilustraciones.
 export default function Onboarding({ onFinish }) {
   const [paso, setPaso] = useState(0);
   const [zona, setZona] = useState(leerZona);
@@ -88,9 +86,9 @@ export default function Onboarding({ onFinish }) {
   return (
     <div className="fixed inset-0 z-[90] flex flex-col bg-background">
       <header className="flex h-14 shrink-0 items-center justify-between px-4">
-        <span className="text-sm font-bold tracking-tight text-primary">FarmaGuinea</span>
+        <span className="text-[17px] font-semibold tracking-tight text-foreground">FarmaGuinea</span>
         {paso < 2 ? (
-          <button type="button" onClick={saltar} className="px-2 py-2 text-sm font-medium text-muted-foreground">
+          <button type="button" onClick={saltar} className="px-2 py-2 text-[15px] text-muted-foreground">
             Saltar
           </button>
         ) : (
@@ -100,62 +98,63 @@ export default function Onboarding({ onFinish }) {
 
       <div className="flex-1 overflow-hidden" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div
-          className="flex h-full transition-transform duration-300 ease-out"
+          className="flex h-full transition-transform duration-150 ease-out"
           style={{ transform: `translateX(-${paso * 100}%)` }}
         >
           {/* Paso 1 */}
-          <section className="flex h-full w-full shrink-0 flex-col overflow-y-auto px-5 pb-4">
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-              <div className="flex justify-center"><IlustracionFarmacia /></div>
-              <h1 className="mt-6 text-[1.65rem] font-bold leading-tight tracking-tight text-foreground">
+          <section className="flex h-full w-full shrink-0 flex-col overflow-y-auto px-4 pb-4">
+            <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center">
+              <h1 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">
                 Encuentra tus medicamentos sin dar vueltas
               </h1>
-              <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-[17px] leading-[1.4] text-muted-foreground">
                 FarmaGuinea te dice qué farmacias de tu ciudad tienen el medicamento que buscas, y a qué precio.
               </p>
+              <ul className="mt-6 space-y-2">
+                {PUNTOS.map((p) => (
+                  <li key={p} className="text-[15px] leading-[1.4] text-foreground">{p}</li>
+                ))}
+              </ul>
             </div>
           </section>
 
           {/* Paso 2 */}
-          <section className="flex h-full w-full shrink-0 flex-col overflow-y-auto px-5 pb-4">
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-              <h1 className="text-[1.65rem] font-bold leading-tight tracking-tight text-foreground">
+          <section className="flex h-full w-full shrink-0 flex-col overflow-y-auto px-4 pb-4">
+            <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center">
+              <h1 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">
                 Ahorra tiempo, dinero y viajes
               </h1>
-              <ul className="mt-5 space-y-3">
-                {BENEFICIOS.map(({ icon: Icon, texto }) => (
-                  <li key={texto} className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <Icon className="h-5 w-5 text-primary" />
-                    </span>
-                    <span className="pt-1.5 text-[15px] leading-snug text-foreground">{texto}</span>
+              <ul className="mt-6 space-y-3 border-t border-border pt-4">
+                {PUNTOS.map((p, i) => (
+                  <li key={p} className="flex gap-3 text-[17px] leading-[1.4] text-foreground">
+                    <span className="num shrink-0 font-semibold text-muted-foreground">{i + 1}</span>
+                    {p}
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-sm text-muted-foreground">Gratis y sin registro.</p>
+              <p className="mt-6 text-[15px] text-muted-foreground">Gratis y sin registro.</p>
             </div>
           </section>
 
           {/* Paso 3 */}
-          <section className="flex h-full w-full shrink-0 flex-col overflow-y-auto px-5 pb-4">
-            <div className="mx-auto w-full max-w-md">
-              <div className="flex justify-center"><IlustracionMapa /></div>
-              <h1 className="mt-4 text-[1.65rem] font-bold leading-tight tracking-tight text-foreground">¿Dónde estás?</h1>
-              <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+          <section className="flex h-full w-full shrink-0 flex-col overflow-y-auto px-4 pb-4">
+            <div className="mx-auto w-full max-w-[520px] pt-4">
+              <h1 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">¿Dónde estás?</h1>
+              <p className="mt-2 text-[17px] leading-[1.4] text-muted-foreground">
                 Así te mostramos primero las farmacias más cercanas y las que están abiertas ahora.
               </p>
 
               {hayUbicacion(zona) && (
-                <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">
-                  <MapPin className="h-4 w-4 shrink-0" />
+                <p className="mt-4 flex items-center gap-1.5 border-l-2 border-primary pl-3 text-[15px] font-medium text-foreground">
+                  <MapPin className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     Estás en: {zona.city}{zona.barrio ? `, barrio ${zona.barrio}` : ''}
                   </span>
-                  <Check className="h-4 w-4 shrink-0" />
+                  <Check className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
                 </p>
               )}
 
-              {mensaje && <p className="mt-3 text-sm font-medium text-foreground">{mensaje}</p>}
+              {mensaje && <p className="mt-3 text-[15px] font-medium text-foreground">{mensaje}</p>}
 
               <div className="mt-4">
                 <UbicacionSelector
@@ -172,8 +171,8 @@ export default function Onboarding({ onFinish }) {
         </div>
       </div>
 
-      <footer className="shrink-0 border-t border-border px-5 pb-5 pt-3">
-        <div className="mx-auto max-w-md">
+      <footer className="shrink-0 border-t border-border px-4 pb-5 pt-3">
+        <div className="mx-auto max-w-[520px]">
           <div className="mb-3 flex items-center justify-center gap-2">
             {[0, 1, 2].map((i) => (
               <button
@@ -182,14 +181,14 @@ export default function Onboarding({ onFinish }) {
                 onClick={() => setPaso(i)}
                 aria-label={`Paso ${i + 1}`}
                 aria-current={paso === i}
-                className={`h-2 rounded-full transition-all ${paso === i ? 'w-6 bg-primary' : 'w-2 bg-border'}`}
+                className={`h-1.5 rounded-full transition-colors duration-150 ${paso === i ? 'w-6 bg-primary' : 'w-2 bg-border'}`}
               />
             ))}
           </div>
           <button
             type="button"
             onClick={() => (paso < 2 ? setPaso(paso + 1) : terminar())}
-            className="h-12 w-full rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground"
+            className="h-12 w-full rounded-lg bg-primary text-[17px] font-semibold text-primary-foreground"
           >
             {paso < 2 ? 'Siguiente' : 'Empezar a buscar'}
           </button>

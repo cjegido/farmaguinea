@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pill, Plus, Check } from 'lucide-react';
+import { Plus, Check } from 'lucide-react';
 import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
 import { timeAgo } from '@/lib/stockStatus';
@@ -32,46 +32,39 @@ export default function CategoryList({ medicines, stats = {}, ciudad = '', selec
   if (!filas.length) return null;
 
   return (
-    <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+    <ul className="mt-2">
       {filas.map(({ key, medicine: m, stats: st }) => {
         const hasStock = st && st.count > 0;
         return (
-          <li key={key} className="flex items-start gap-3 p-3.5">
-            <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${hasStock ? 'bg-primary/10' : 'bg-muted'}`}>
-              <Pill className={`h-4 w-4 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`} />
-            </span>
-
+          <li key={key} className="fila items-start">
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight text-foreground">
+              <p className="flex items-center gap-1.5 text-[17px] font-semibold leading-tight text-foreground">
                 <span className="truncate">{m.name}</span>
-                {m.requires_prescription && <RecetaBadge />}
               </p>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              <p className="mt-0.5 truncate text-[15px] text-muted-foreground">
                 {medicineSubtitle(m) || 'Sin datos adicionales'}
               </p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
-                {hasStock ? (
-                  <>
-                    <span className="font-medium text-foreground">
-                      {st.count} farmacia{st.count === 1 ? '' : 's'}{ciudad ? ` en ${ciudad}` : ''}
-                    </span>
-                    <span>· {rango(st)}</span>
-                  </>
-                ) : (
-                  <span>Sin stock ahora</span>
-                )}
-                {st?.last && <span>· actualizado {timeAgo(st.last)}</span>}
+              {m.requires_prescription && <p className="mt-1"><RecetaBadge /></p>}
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px]">
+                <span className={`inline-flex items-center gap-1.5 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <span className="punto" aria-hidden="true" />
+                  {hasStock ? `Disponible en ${st.count} farmacia${st.count === 1 ? '' : 's'}${ciudad ? ` de ${ciudad}` : ''}` : 'Sin stock ahora'}
+                </span>
+                {st?.last && <span className="text-muted-foreground">· actualizado {timeAgo(st.last)}</span>}
               </p>
               <button
                 type="button"
                 onClick={() => onAdd(m)}
-                className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 text-xs font-semibold text-primary"
+                className="mt-2 inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium text-foreground"
               >
                 {selectedIds.includes(m.id)
                   ? <><Check className="h-3.5 w-3.5" /> En mi lista</>
-                  : <><Plus className="h-3.5 w-3.5" /> Añadir a mi lista</>}
+                  : <><Plus className="h-4 w-4" strokeWidth={1.75} /> Añadir a mi lista</>}
               </button>
             </div>
+            <span className="num shrink-0 pt-1 text-right text-[15px] font-semibold text-foreground">
+              {hasStock ? rango(st) : ''}
+            </span>
           </li>
         );
       })}

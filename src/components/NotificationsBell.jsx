@@ -77,10 +77,7 @@ export default function NotificationsBell() {
           <ul className="max-h-96 divide-y divide-border overflow-y-auto">
             {items.map(n => (
               <li key={n.id}>
-                <button onClick={() => openItem(n)} className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-muted/60 ${n.read ? '' : 'bg-emerald-50/50'}`}>
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                    <Pill className="h-4 w-4 text-primary" />
-                  </span>
+                <button onClick={() => openItem(n)} className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-muted/60 ${n.read ? '' : 'bg-accent-soft'}`}>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm ${n.read ? 'text-foreground' : 'font-semibold text-foreground'}`}>{n.title}</span>
                     {n.body && <span className="mt-0.5 block text-xs text-muted-foreground">{n.body}</span>}

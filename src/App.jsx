@@ -26,6 +26,8 @@ const Unete = lazy(() => import('./pages/Unete'));
 const Invitar = lazy(() => import('./pages/Invitar'));
 const Dolencias = lazy(() => import('./pages/Dolencias'));
 const DolenciaDetalle = lazy(() => import('./pages/DolenciaDetalle'));
+const Explorar = lazy(() => import('./pages/Explorar'));
+const ComoFunciona = lazy(() => import('./pages/ComoFunciona'));
 import { base44 } from '@/api/base44Client';
 
 const AuthenticatedApp = () => {
@@ -73,6 +75,8 @@ const AuthenticatedApp = () => {
         <Route path="/invitar" element={<Invitar />} />
         <Route path="/dolencias" element={<Dolencias />} />
         <Route path="/dolencias/:id" element={<DolenciaDetalle />} />
+        <Route path="/explorar" element={<Explorar />} />
+        <Route path="/como-funciona" element={<ComoFunciona />} />
       </Route>
       <Route path="/acceder" element={<Acceder />} />
       <Route path="*" element={<PageNotFound />} />

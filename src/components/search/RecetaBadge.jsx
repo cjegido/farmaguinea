@@ -1,10 +1,11 @@
 import { FileText } from 'lucide-react';
 
 // Etiqueta para los medicamentos que necesitan receta medica.
+// Texto de 13px en color de aviso, con icono pequeno y sin caja.
 export default function RecetaBadge({ className = '' }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200 ${className}`}>
-      <FileText className="h-3 w-3" /> Requiere receta
+    <span className={`inline-flex shrink-0 items-center gap-1 text-[13px] leading-none text-warning ${className}`}>
+      <FileText className="h-4 w-4" aria-hidden="true" /> Requiere receta
     </span>
   );
 }

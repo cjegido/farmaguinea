@@ -1,79 +1,49 @@
 import { Link } from 'react-router-dom';
-import { Bug, Thermometer, Baby, ShieldPlus, Droplet, HeartPulse, Moon } from 'lucide-react';
-import { iconoServicio } from '@/lib/servicios';
+import { ChevronRight } from 'lucide-react';
 
-const ATAJOS = [
-  { to: '/medicamentos?categoria=antipaludico', label: 'Paludismo', icon: Bug, tone: 'bg-amber-50 text-amber-700' },
-  { to: '/medicamentos?categoria=analgesico_fiebre', label: 'Fiebre y dolor', icon: Thermometer, tone: 'bg-rose-50 text-rose-700' },
-  { to: '/medicamentos?categoria=pediatria', label: 'Niños', icon: Baby, tone: 'bg-sky-50 text-sky-700' },
-  { to: '/medicamentos?categoria=antibiotico', label: 'Antibióticos', icon: ShieldPlus, tone: 'bg-violet-50 text-violet-700' },
-  { to: '/medicamentos?categoria=diabetes', label: 'Diabetes', icon: Droplet, tone: 'bg-teal-50 text-teal-700' },
-  { to: '/medicamentos?categoria=hipertension', label: 'Tensión', icon: HeartPulse, tone: 'bg-red-50 text-red-700' },
+const CATEGORIAS = [
+  { to: '/medicamentos?categoria=antipaludico', label: 'Paludismo', detalle: 'Antipalúdicos y test' },
+  { to: '/medicamentos?categoria=analgesico_fiebre', label: 'Fiebre y dolor', detalle: 'Analgésicos y antitérmicos' },
+  { to: '/medicamentos?categoria=pediatria', label: 'Niños', detalle: 'Jarabes y pediatría' },
+  { to: '/farmacias?guardia=1', label: 'Farmacias de guardia', detalle: 'Abiertas ahora mismo' },
 ];
 
-// Los cuatro servicios que más se buscan, enlazados al listado de farmacias
-const ATAJOS_SERVICIO = [
-  { buscar: /paludismo/i, label: 'Test paludismo' },
-  { buscar: /tensi[oó]n/i, label: 'Tensión arterial' },
-  { buscar: /embarazo/i, label: 'Test embarazo' },
-  { buscar: /glucosa|az[uú]car/i, label: 'Glucosa' },
+const SERVICIOS = [
+  { buscar: /paludismo/i, label: 'Test de paludismo', detalle: 'Dónde hacértelo' },
+  { buscar: /tensi[oó]n/i, label: 'Toma de tensión', detalle: 'Dónde medirla' },
 ];
 
-// Accesos directos grandes: icono + texto, pensados para el pulgar.
+function Fila({ to, label, detalle }) {
+  return (
+    <Link to={to} className="fila group min-h-[48px] py-2">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[17px] font-semibold leading-tight text-foreground">{label}</span>
+        {detalle && <span className="mt-0.5 block truncate text-[15px] text-muted-foreground">{detalle}</span>}
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+    </Link>
+  );
+}
+
+// Accesos rápidos: filas de texto con separador, sin cuadrícula de iconos.
 export default function QuickAccess({ servicios = [] }) {
-  const atajosServicio = ATAJOS_SERVICIO
+  const atajosServicio = SERVICIOS
     .map((a) => ({ ...a, servicio: servicios.find((s) => a.buscar.test(s.nombre)) }))
     .filter((a) => a.servicio);
 
   return (
-    <>
-      <section className="mt-4">
-        <h2 className="mb-2 text-sm font-semibold text-foreground">Busca por categoría</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {ATAJOS.map(({ to, label, icon: Icon, tone }) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-2 text-center"
-            >
-              <span className={`flex h-9 w-9 items-center justify-center rounded-full ${tone}`}>
-                <Icon className="h-5 w-5" />
-              </span>
-              <span className="text-[12px] font-semibold leading-tight text-foreground">{label}</span>
-            </Link>
-          ))}
-          <Link
-            to="/farmacias?guardia=1"
-            className="col-span-3 flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 text-amber-900"
-          >
-            <Moon className="h-5 w-5" />
-            <span className="text-sm font-semibold">Farmacias de guardia</span>
-          </Link>
-        </div>
-      </section>
+    <section className="mt-6">
+      <h2 className="rotulo mb-1">Accesos rápidos</h2>
 
-      {atajosServicio.length > 0 && (
-        <section className="mt-4">
-          <h2 className="mb-2 text-sm font-semibold text-foreground">Servicios</h2>
-          <div className="grid grid-cols-4 gap-2">
-            {atajosServicio.map(({ servicio, label }) => {
-              const Icono = iconoServicio(servicio.icono);
-              return (
-                <Link
-                  key={servicio.id}
-                  to={`/farmacias?servicio=${servicio.id}`}
-                  className="flex min-h-[80px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-2 text-center"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Icono className="h-5 w-5" />
-                  </span>
-                  <span className="text-[11px] font-semibold leading-tight text-foreground">{label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </>
+      {CATEGORIAS.map((c) => <Fila key={c.to} {...c} />)}
+
+      {atajosServicio.map(({ servicio, label, detalle }) => (
+        <Fila key={servicio.id} to={`/farmacias?servicio=${servicio.id}`} label={label} detalle={detalle} />
+      ))}
+
+      <Link to="/explorar" className="mt-3 inline-flex h-11 items-center text-[15px] font-medium text-primary">
+        Ver todo: categorías, servicios y dolencias
+      </Link>
+    </section>
   );
 }

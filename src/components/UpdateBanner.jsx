@@ -83,7 +83,7 @@ export default function UpdateBanner() {
 
   return (
     <div className="fixed inset-x-0 bottom-16 z-50 px-3 pb-2 md:bottom-4">
-      <div className="mx-auto flex max-w-md items-center gap-3 rounded-xl border border-primary/30 bg-card px-3 py-2 shadow-lg">
+      <div className="mx-auto flex max-w-md items-center gap-3 rounded-xl border border-primary/30 bg-card px-3 py-2">
         <span className="min-w-0 flex-1 text-[11px] font-medium leading-snug text-foreground">
           Hay una versión nueva de FarmaGuinea
         </span>

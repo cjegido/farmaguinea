@@ -21,6 +21,8 @@ export default function SiteFooter() {
             <p className="font-semibold text-foreground">Pacientes</p>
             <Link to="/" className="block text-muted-foreground hover:text-foreground">Buscar medicamento</Link>
             <Link to="/medicamentos" className="block text-muted-foreground hover:text-foreground">Catálogo</Link>
+            <Link to="/dolencias" className="block text-muted-foreground hover:text-foreground">Dolencias</Link>
+            <Link to="/como-funciona" className="block text-muted-foreground hover:text-foreground">Cómo funciona</Link>
           </div>
           <div className="space-y-2">
             <p className="font-semibold text-foreground">Farmacias</p>

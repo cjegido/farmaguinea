@@ -162,11 +162,8 @@ export default function PublicaForm({ onSuccess }) {
 
   if (submitted) {
     return (
-      <div className="surface p-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-          <CheckCircle2 className="h-8 w-8 text-primary" />
-        </div>
-        <h2 className="mt-4 text-xl font-bold tracking-tight text-foreground">Solicitud enviada</h2>
+      <div className="surface p-6">
+        <h2 className="text-[26px] font-bold leading-[1.2] tracking-tight text-foreground">Solicitud enviada</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           <strong className="font-semibold text-foreground">{form.name}</strong> queda pendiente de verificación.
           Ya puedes cargar tu stock, pero todavía no aparecerás en el buscador público.
