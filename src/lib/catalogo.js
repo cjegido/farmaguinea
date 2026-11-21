@@ -3,6 +3,7 @@
 // usan las pantallas publicas (Medicine + StockItem) para no duplicar logica.
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
+import { esFarmaciaPublica } from '@/lib/pharmacyEstado';
 
 export const CATEGORIAS = [
   { value: 'antipaludico', label: 'Antipalúdicos' },
@@ -116,7 +117,8 @@ export async function loadPublicData() {
     store.StockItem.list().catch(() => []),
   ]);
 
-  const pharmacies = (farmacias || []).filter(esPublico);
+  // Solo farmacias verificadas: las pendientes pueden cargar stock pero no se publican
+  const pharmacies = (farmacias || []).filter(esFarmaciaPublica);
   const idsFarmacias = new Set(pharmacies.map((p) => p.id));
 
   const medicines = [
@@ -143,7 +145,7 @@ export async function getPublicMedicine(id) {
 
 export async function getPublicPharmacy(id) {
   const farmacia = await store.Pharmacy.get(id).catch(() => null);
-  return esPublico(farmacia) ? farmacia : null;
+  return esFarmaciaPublica(farmacia) ? farmacia : null;
 }
 
 // Stock de una farmacia en el modelo nuevo + el antiguo (aun sin migrar).

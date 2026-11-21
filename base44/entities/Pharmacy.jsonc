@@ -12,11 +12,11 @@
     },
     "address": {
       "type": "string",
-      "description": "Direcci\u00f3n completa"
+      "description": "Direcci\u00f3n descriptiva de la farmacia"
     },
     "street": {
       "type": "string",
-      "description": "Calle / barrio de la farmacia"
+      "description": "Barrio de la farmacia"
     },
     "city": {
       "type": "string",
@@ -24,7 +24,7 @@
     },
     "reference_point": {
       "type": "string",
-      "description": "Referencia cercana para encontrar la farmacia"
+      "description": "Punto de referencia cercano para encontrar la farmacia"
     },
     "weekly_schedule": {
       "type": "object",
@@ -157,6 +157,10 @@
       "type": "string",
       "description": "Tel\u00e9fono de contacto"
     },
+    "whatsapp": {
+      "type": "string",
+      "description": "N\u00famero de WhatsApp (con prefijo +240)"
+    },
     "phone_verified": {
       "type": "boolean",
       "default": false,
@@ -174,7 +178,50 @@
     },
     "health_permit_url": {
       "type": "string",
-      "description": "URL del documento de permiso del Ministerio de Sanidad"
+      "description": "URL del documento de permiso del Ministerio de Sanidad (legado)"
+    },
+    "license_number": {
+      "type": "string",
+      "description": "N\u00famero de licencia sanitaria del Ministerio de Sanidad"
+    },
+    "facade_photo_url": {
+      "type": "string",
+      "description": "Foto de la fachada de la farmacia"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "verificada",
+        "suspendida",
+        "rechazada"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "pendiente",
+      "description": "Estado de verificaci\u00f3n de la farmacia"
+    },
+    "rejection_reason": {
+      "type": "string",
+      "description": "Motivo del rechazo, visible para el propietario"
+    },
+    "admin_notes": {
+      "type": "string",
+      "description": "Notas internas de administraci\u00f3n"
+    },
+    "allow_resubmit": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si el propietario puede corregir y reenviar tras un rechazo"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltima vez que se envi\u00f3 la solicitud"
     },
     "latitude": {
       "type": "number",
@@ -228,28 +275,14 @@
     },
     "read": {},
     "update": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "id": "{{user.data.pharmacy_id}}"
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "id": "{{user.data.pharmacy_id}}"
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

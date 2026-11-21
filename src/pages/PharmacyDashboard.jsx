@@ -15,6 +15,7 @@ import PharmacyProfileForm from '@/components/pharmacy/PharmacyProfileForm';
 import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
 import StockAlerts from '@/components/pharmacy/StockAlerts';
 import StockHistory from '@/components/pharmacy/StockHistory';
+import EstadoFarmaciaBanner from '@/components/pharmacy/EstadoFarmaciaBanner';
 
 export default function PharmacyDashboard() {
   const { user, isAuthenticated, navigateToLogin } = useAuth();
@@ -118,13 +119,18 @@ export default function PharmacyDashboard() {
 
   if (loading) return <div className="min-h-[60vh]"><div className="max-w-lg mx-auto px-4 py-10 text-center text-muted-foreground">Cargando...</div></div>;
 
-  if (!pharmacyId) {
+  if (!pharmacyId || !pharmacy) {
     return (
       <div className="min-h-[60vh]">
-        <div className="max-w-lg mx-auto px-4 py-10 text-center">
-          <Store className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
-          <p className="text-foreground font-medium">No hay farmacias para mostrar</p>
-          <p className="text-sm text-muted-foreground mt-1">Vuelve más tarde o contacta al administrador.</p>
+        <div className="mx-auto max-w-lg px-4 py-10 text-center">
+          <Store className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" />
+          <p className="font-medium text-foreground">Todavía no gestionas ninguna farmacia</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Registra tu farmacia para cargar tu stock y aparecer en el buscador.
+          </p>
+          <Button asChild className="mt-5">
+            <Link to="/publica">Registrar mi farmacia</Link>
+          </Button>
         </div>
       </div>
     );
@@ -141,6 +147,8 @@ export default function PharmacyDashboard() {
           </p>
         </div>
       )}
+
+      <EstadoFarmaciaBanner pharmacy={pharmacy} onEdit={() => setTab('perfil')} />
 
       <header className="mb-6 flex flex-wrap items-center gap-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">

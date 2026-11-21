@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { store } from '@/lib/dataStore';
+import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -84,9 +84,15 @@ export default function PharmacyProfileForm({ pharmacy, onSaved }) {
         latitude: form.latitude === '' ? undefined : Number(form.latitude),
         longitude: form.longitude === '' ? undefined : Number(form.longitude),
       };
-      const updated = await store.Pharmacy.update(pharmacy.id, payload);
-      toast({ title: 'Perfil actualizado' });
-      onSaved?.({ ...pharmacy, ...payload, ...(updated || {}) });
+      // El estado de verificación solo lo cambia administración
+      const res = await base44.functions.invoke('guardarMiFarmacia', { pharmacy_id: pharmacy.id, ...payload });
+      const data = res?.data || res;
+      if (data?.error) throw new Error(data.error);
+      toast({
+        title: data?.resent ? 'Solicitud reenviada' : 'Perfil actualizado',
+        description: data?.resent ? 'Tu farmacia vuelve a estar pendiente de verificación.' : undefined,
+      });
+      onSaved?.({ ...pharmacy, ...payload, estado: data?.estado });
     } catch (err) {
       toast({ title: 'Error', description: err?.message, variant: 'destructive' });
     } finally {

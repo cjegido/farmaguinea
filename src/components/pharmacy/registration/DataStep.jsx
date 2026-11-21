@@ -1,0 +1,103 @@
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Store, UserRound, Phone, MessageCircle, Mail } from 'lucide-react';
+import FieldStatus from './FieldStatus';
+import { isEmail, isPhone, localPhone } from './registrationUtils';
+
+const LABEL_CLASS = 'flex items-center gap-1.5 text-sm';
+
+function PhoneField({ value, onChange, error, hint, icon: Icon, label, placeholder }) {
+  return (
+    <div>
+      <Label className={LABEL_CLASS}>
+        <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+      </Label>
+      <div className="mt-1 flex gap-2">
+        <span className="flex h-10 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-sm font-medium text-muted-foreground">
+          +240
+        </span>
+        <Input
+          type="tel"
+          inputMode="numeric"
+          placeholder={placeholder}
+          value={localPhone(value)}
+          onChange={(e) => onChange(e.target.value)}
+          className={`h-10 ${error ? 'border-destructive' : ''}`}
+        />
+      </div>
+      <FieldStatus error={error} valid={isPhone(value)} hint={hint} validLabel="Número correcto" />
+    </div>
+  );
+}
+
+export default function DataStep({ form, errors, onChange }) {
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label className={LABEL_CLASS}>
+          <Store className="h-3.5 w-3.5 text-primary" /> Nombre de la farmacia *
+        </Label>
+        <Input
+          placeholder="Ej: Farmacia San José"
+          value={form.name}
+          onChange={(e) => onChange('name', e.target.value)}
+          className={`mt-1 h-10 ${errors.name ? 'border-destructive' : ''}`}
+        />
+        <FieldStatus error={errors.name} hint="Es el nombre que verán los clientes en el buscador." />
+      </div>
+
+      <div>
+        <Label className={LABEL_CLASS}>
+          <UserRound className="h-3.5 w-3.5 text-primary" /> Farmacéutico titular *
+        </Label>
+        <Input
+          placeholder="Ej: Juan García Nzang"
+          value={form.owner_name}
+          onChange={(e) => onChange('owner_name', e.target.value)}
+          className={`mt-1 h-10 ${errors.owner_name ? 'border-destructive' : ''}`}
+        />
+        <FieldStatus error={errors.owner_name} hint="Nombre del propietario o responsable de la farmacia." />
+      </div>
+
+      <PhoneField
+        icon={Phone}
+        label="Teléfono *"
+        placeholder="555 123 456"
+        value={form.phone}
+        onChange={(v) => onChange('phone', v)}
+        error={errors.phone}
+        hint="Guardamos el prefijo +240 automáticamente."
+      />
+
+      <PhoneField
+        icon={MessageCircle}
+        label="WhatsApp *"
+        placeholder="555 123 456"
+        value={form.whatsapp}
+        onChange={(v) => onChange('whatsapp', v)}
+        error={errors.whatsapp}
+        hint="Por defecto el mismo número que el teléfono."
+      />
+
+      <div>
+        <Label className={LABEL_CLASS}>
+          <Mail className="h-3.5 w-3.5 text-primary" /> Correo electrónico
+          <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
+        </Label>
+        <Input
+          type="email"
+          placeholder="Ej: farmacia@correo.com"
+          value={form.email}
+          onChange={(e) => onChange('email', e.target.value)}
+          className={`mt-1 h-10 ${errors.email ? 'border-destructive' : ''}`}
+        />
+        <FieldStatus
+          error={errors.email}
+          valid={isEmail(form.email)}
+          hint="Sirve para avisarte de la verificación."
+          validLabel="Correo válido"
+        />
+      </div>
+    </div>
+  );
+}

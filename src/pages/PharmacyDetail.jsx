@@ -11,6 +11,8 @@ import PharmacyInventory from '@/components/pharmacy/PharmacyInventory';
 import SubscribeButton from '@/components/pharmacy/SubscribeButton';
 import { useSubscription } from '@/lib/subscriptions';
 import PharmacyHours from '@/components/pharmacy/PharmacyHours';
+import FacadePhoto from '@/components/pharmacy/FacadePhoto';
+import { estadoDe } from '@/lib/pharmacyEstado';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import { haversineKm, formatDistance } from '@/lib/geo';
 
@@ -145,9 +147,10 @@ export default function PharmacyDetail() {
               <div className="min-w-0">
                 <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-4xl">{pharmacy.name}</h1>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {pharmacy.verified && (
+                  {estadoDe(pharmacy) === 'verificada' && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                      <BadgeCheck className="h-3.5 w-3.5" /> Verificada
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      Verificada{pharmacy.license_number ? ` · Licencia nº ${pharmacy.license_number}` : ''}
                     </span>
                   )}
                   <OpenStatusBadge pharmacy={pharmacy} />
@@ -183,6 +186,8 @@ export default function PharmacyDetail() {
               </Button>
             </div>
           </div>
+
+          <FacadePhoto uri={pharmacy.facade_photo_url} name={pharmacy.name} />
         </div>
       </section>
 

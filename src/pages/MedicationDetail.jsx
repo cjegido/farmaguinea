@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
-import { getPublicMedicine, loadStockForMedicine, esPublico } from '@/lib/catalogo';
+import { getPublicMedicine, loadStockForMedicine } from '@/lib/catalogo';
+import { esFarmaciaPublica } from '@/lib/pharmacyEstado';
 import { ArrowLeft, MapPin, BadgeCheck, Navigation, Clock, Pill, FileText, ChevronRight, Store } from 'lucide-react';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
@@ -40,7 +41,7 @@ export default function MedicationDetail() {
       setMedicine(med);
       setStocks(list);
       const map = {};
-      pharms.filter(esPublico).forEach(p => { map[p.id] = p; });
+      pharms.filter(esFarmaciaPublica).forEach(p => { map[p.id] = p; });
       setPharmacies(map);
       setLoading(false);
     });

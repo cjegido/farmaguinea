@@ -24,8 +24,15 @@ export default async function(req: Request): Promise<Response> {
       status: 'convertido',
     });
 
+    // Alta directa o asistida: la ficha ya existe con este correo de contacto
     if (!leads || leads.length === 0) {
-      return Response.json({ linked: false, reason: 'No hay solicitud convertida' });
+      const pharmacies = await base44.asServiceRole.entities.Pharmacy.filter({
+        email: user.email.toLowerCase(),
+      });
+      const pending = (pharmacies || []).find((p: any) => p.estado !== 'rechazada');
+      if (!pending) return Response.json({ linked: false, reason: 'No hay farmacia con este correo' });
+      await base44.auth.updateMe({ pharmacy_id: pending.id });
+      return Response.json({ linked: true, pharmacy_id: pending.id });
     }
 
     const lead = leads[0];
