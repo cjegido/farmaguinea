@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import LocationSheet from '@/components/search/LocationSheet';
 import { leerZona, guardarZona, hayUbicacion, detectarZona } from '@/lib/zona';
 
@@ -38,7 +38,7 @@ export default function LocationBar({ onChange }) {
   return (
     <>
       <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
-        <MapPin className="h-4 w-4 shrink-0 text-primary" />
+        <Icono nombre="pin" size={18} className="shrink-0 text-primary" />
         <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
           Elige tu ciudad para ver farmacias cercanas
         </p>

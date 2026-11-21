@@ -1,18 +1,18 @@
-import { Store, ShieldCheck, Clock, TrendingUp, Users, BadgeCheck, Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import PublicaForm from '@/components/pharmacy/PublicaForm';
 import { usePageMeta } from '@/lib/seo';
 
 const BENEFITS = [
-  { icon: TrendingUp, title: 'Más visibilidad', text: 'Llega a los clientes que buscan medicamentos cerca de ti.' },
-  { icon: Clock, title: 'Gestión sencilla', text: 'Administra tu inventario y tu perfil desde el móvil, sin papeles.' },
-  { icon: ShieldCheck, title: 'Verificación oficial', text: 'Sello de farmacia verificada tras revisar tu permiso sanitario.' },
+  { icon: 'trend', title: 'Más visibilidad', text: 'Llega a los clientes que buscan medicamentos cerca de ti.' },
+  { icon: 'clock', title: 'Gestión sencilla', text: 'Administra tu inventario y tu perfil desde el móvil, sin papeles.' },
+  { icon: 'verified', title: 'Verificación oficial', text: 'Sello de farmacia verificada tras revisar tu permiso sanitario.' },
 ];
 
 const HIGHLIGHTS = [
-  { icon: Users, text: 'Aparición en el buscador público de FarmaGuinea' },
-  { icon: BadgeCheck, text: 'Sello de farmacia verificada' },
-  { icon: Store, text: 'Panel de inventario con escáner de códigos' },
-  { icon: ShieldCheck, text: 'Alertas de caducidad y de stock bajo' },
+  { text: 'Aparición en el buscador público de FarmaGuinea' },
+  { text: 'Sello de farmacia verificada' },
+  { text: 'Panel de inventario con escáner de códigos' },
+  { text: 'Alertas de caducidad y de stock bajo' },
 ];
 
 export default function PublicaTuFarmacia() {
@@ -38,7 +38,7 @@ export default function PublicaTuFarmacia() {
             {BENEFITS.map(b => (
               <div key={b.title} className="surface p-4">
                 <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10">
-                  <b.icon className="h-4 w-4 text-primary" />
+                  <Icono nombre={b.icon} size={18} className="text-primary" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-foreground">{b.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{b.text}</p>
@@ -51,7 +51,7 @@ export default function PublicaTuFarmacia() {
             <ul className="mt-3 space-y-2.5">
               {HIGHLIGHTS.map(h => (
                 <li key={h.text} className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                  <Check className="h-4 w-4 shrink-0 text-primary" /> {h.text}
+                  <Icono nombre="check" size={18} className="shrink-0 text-primary" /> {h.text}
                 </li>
               ))}
             </ul>

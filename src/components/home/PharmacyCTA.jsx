@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import { TrendingUp, Clock, ShieldCheck, ArrowRight } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Button } from '@/components/ui/button';
 
 const BENEFITS = [
-  { icon: TrendingUp, title: 'Más clientes', text: 'Aparece ante quienes buscan tus medicamentos en tu ciudad.' },
-  { icon: Clock, title: 'Inventario en minutos', text: 'Actualiza tu stock desde el móvil, incluso sin conexión.' },
-  { icon: ShieldCheck, title: 'Sello de verificación', text: 'Tras validar tu permiso sanitario del Ministerio.' },
+  { icon: 'store', title: 'Más clientes', text: 'Aparece ante quienes buscan tus medicamentos en tu ciudad.' },
+  { icon: 'clock', title: 'Inventario en minutos', text: 'Actualiza tu stock desde el móvil, incluso sin conexión.' },
+  { icon: 'verified', title: 'Sello de verificación', text: 'Tras validar tu permiso sanitario del Ministerio.' },
 ];
 
 export default function PharmacyCTA() {
@@ -23,7 +23,7 @@ export default function PharmacyCTA() {
           </p>
           <Button asChild size="lg" className="mt-7">
             <Link to="/publica">
-              Registrar mi farmacia <ArrowRight className="h-4 w-4" />
+              Registrar mi farmacia <Icono nombre="right" size={16} />
             </Link>
           </Button>
         </div>
@@ -32,7 +32,7 @@ export default function PharmacyCTA() {
           {BENEFITS.map((b) => (
             <div key={b.title} className="flex gap-4 rounded-lg border border-border bg-card p-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                <b.icon className="h-4 w-4 text-primary" />
+                <Icono nombre={b.icon} size={20} className="text-primary" />
               </span>
               <div>
                 <dt className="text-sm font-semibold text-foreground">{b.title}</dt>

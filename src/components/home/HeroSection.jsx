@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, MapPin, Wallet } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Button } from '@/components/ui/button';
 
 const POINTS = [
-  { icon: MapPin, text: 'Farmacias cercanas con stock' },
-  { icon: Wallet, text: 'Precios orientativos' },
-  { icon: BadgeCheck, text: 'Farmacias verificadas' },
+  { icon: 'pin', text: 'Farmacias cercanas con stock' },
+  { icon: 'wallet', text: 'Precios orientativos' },
+  { icon: 'verified', text: 'Farmacias verificadas' },
 ];
 
 export default function HeroSection({ children }) {
@@ -29,7 +29,7 @@ export default function HeroSection({ children }) {
       <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         {POINTS.map((p) => (
           <li key={p.text} className="flex items-center gap-2 text-sm text-foreground">
-            <p.icon className="h-4 w-4 text-primary" /> {p.text}
+            <Icono nombre={p.icon} size={18} className="text-primary" /> {p.text}
           </li>
         ))}
       </ul>
@@ -40,7 +40,7 @@ export default function HeroSection({ children }) {
         </Button>
         <Button asChild size="lg" variant="ghost" className="text-primary hover:text-primary">
           <Link to="/publica">
-            Soy farmacia <ArrowRight className="h-4 w-4" />
+            Soy farmacia <Icono nombre="right" size={16} />
           </Link>
         </Button>
       </div>

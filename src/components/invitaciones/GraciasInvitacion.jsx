@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PartyPopper } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { cargarMisInvitaciones, invitacionPorAgradecer, marcarAgradecida } from '@/lib/invitaciones';
@@ -34,7 +34,7 @@ export default function GraciasInvitacion() {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <PartyPopper className="h-6 w-6 text-primary" />
+            <Icono nombre="party" size={26} className="text-primary" />
           </span>
           <DialogTitle className="mt-2 text-center text-lg">¡Gracias!</DialogTitle>
           <DialogDescription className="text-center text-sm leading-relaxed">

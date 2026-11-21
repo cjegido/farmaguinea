@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
@@ -164,7 +164,7 @@ export default function PublicaForm({ onSuccess }) {
     return (
       <div className="surface p-8 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-          <CheckCircle2 className="h-8 w-8 text-primary" />
+          <Icono nombre="check-circle" size={32} className="text-primary" />
         </div>
         <h2 className="mt-4 text-xl font-bold tracking-tight text-foreground">Solicitud enviada</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -172,11 +172,11 @@ export default function PublicaForm({ onSuccess }) {
           Ya puedes cargar tu stock, pero todavía no aparecerás en el buscador público.
         </p>
         <div className="mt-4 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <ShieldCheck className="mr-1 inline h-4 w-4 text-primary" />
+          <Icono nombre="verified" size={18} className="mr-1 inline text-primary" />
           Revisaremos tu permiso sanitario y activaremos tu farmacia en el buscador.
         </div>
         <Button className="mt-6 h-11 w-full" onClick={() => window.location.assign('/mi-farmacia')}>
-          Ir a mi farmacia <ArrowRight className="h-4 w-4" />
+          Ir a mi farmacia <Icono nombre="right" size={16} />
         </Button>
       </div>
     );
@@ -249,18 +249,18 @@ export default function PublicaForm({ onSuccess }) {
         <div className="mt-6 flex items-center gap-3">
           {step > 0 && (
             <Button type="button" variant="outline" onClick={() => setStep((s) => Math.max(s - 1, 0))} className="h-11">
-              <ArrowLeft className="h-4 w-4" /> Atrás
+              <Icono nombre="left" size={18} /> Atrás
             </Button>
           )}
           <Button type="button" onClick={goNext} className="h-11 flex-1 font-semibold">
-            {step === 3 ? 'Documentos' : 'Continuar'} <ArrowRight className="h-4 w-4" />
+            {step === 3 ? 'Documentos' : 'Continuar'} <Icono nombre="right" size={16} />
           </Button>
         </div>
       )}
 
       {step === STEPS.length - 1 && (
         <Button type="button" variant="outline" onClick={() => setStep(3)} className="mt-3 h-10 w-full">
-          <ArrowLeft className="h-4 w-4" /> Atrás
+          <Icono nombre="left" size={18} /> Atrás
         </Button>
       )}
 

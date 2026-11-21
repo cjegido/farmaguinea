@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { X } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { CATEGORIAS, etiqueta, loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
@@ -162,7 +162,7 @@ export default function Medicamentos() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                 {etiqueta(CATEGORIAS, categoria)}
                 <button type="button" onClick={() => setSearchParams({})} aria-label="Quitar filtro">
-                  <X className="h-3 w-3" />
+                  <Icono nombre="close" size={14} />
                 </button>
               </span>
               <span className="text-xs text-muted-foreground">{visibles.length} medicamentos</span>

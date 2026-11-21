@@ -18,9 +18,9 @@ export default function DolenciasFrecuentes({ dolencias = [] }) {
         {lista.map((d) => {
           const Icono = iconoDolencia(d.icono);
           return (
-            <Link key={d.id} to={`/dolencias/${d.id}`} className="surface surface-hover flex items-center gap-2.5 p-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <Icono className="h-4 w-4 text-primary" />
+            <Link key={d.id} to={`/dolencias/${d.id}`} className="surface surface-hover flex items-center gap-3 p-3">
+              <span className="icono-tile icono-dolencia">
+                <Icono size={26} />
               </span>
               <span className="min-w-0 truncate text-sm font-semibold text-foreground">
                 {d.nombre_corto || d.nombre}

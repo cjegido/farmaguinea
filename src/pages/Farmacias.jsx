@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Moon, ShieldCheck } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { loadPublicData } from '@/lib/catalogo';
 import { openStatus, currentDuty } from '@/lib/openingHours';
 import { useZona } from '@/hooks/useZona';
@@ -91,10 +91,10 @@ export default function Farmacias() {
             guardia ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-border bg-background text-foreground'
           }`}
         >
-          <Moon className="h-4 w-4" /> De guardia
+          <Icono nombre="moon" size={18} /> De guardia
         </button>
         <span className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4 text-primary" /> Verificadas
+          <Icono nombre="verified" size={18} className="text-primary" /> Verificadas
         </span>
       </div>
 

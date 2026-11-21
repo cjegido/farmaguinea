@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ListChecks, Trash2, ChevronRight } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { loadMedicinesByIds } from '@/lib/catalogo';
@@ -44,7 +44,7 @@ export default function MisListas() {
   if (!isAuthenticated) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10 text-center">
-        <ListChecks className="mx-auto h-8 w-8 text-muted-foreground/60" />
+        <Icono nombre="list" size={32} className="mx-auto text-muted-foreground/60" />
         <p className="mt-3 font-semibold text-foreground">Inicia sesión para guardar tus listas</p>
         <p className="mt-1 text-sm text-muted-foreground">Guarda una receta completa y compruébala en cualquier farmacia.</p>
         <button
@@ -81,7 +81,7 @@ export default function MisListas() {
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold text-foreground">{l.name}</p>
                 <button type="button" onClick={() => borrar(l.id)} aria-label="Eliminar lista" className="p-1 text-muted-foreground">
-                  <Trash2 className="h-4 w-4" />
+                  <Icono nombre="trash" size={18} />
                 </button>
               </div>
               <ul className="mt-2 divide-y divide-border">
@@ -94,7 +94,7 @@ export default function MisListas() {
                         className="flex min-h-12 items-center justify-between gap-2 py-2 text-sm text-foreground"
                       >
                         <span className="min-w-0 truncate">{med?.name || m.medicine_name}</span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Icono nombre="caret-right" size={18} className="shrink-0 text-muted-foreground" />
                       </Link>
                     </li>
                   );

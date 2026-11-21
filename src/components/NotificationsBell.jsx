@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Pill, CheckCheck } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -52,7 +52,7 @@ export default function NotificationsBell() {
           className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
           aria-label={unread.length ? `Avisos, ${unread.length} sin leer` : 'Avisos'}
         >
-          <Bell className="h-5 w-5" />
+          <Icono nombre="bell" size={22} />
           {unread.length > 0 && (
             <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-[18px] text-primary-foreground ring-2 ring-background">
               {unread.length > 9 ? '9+' : unread.length}
@@ -65,7 +65,7 @@ export default function NotificationsBell() {
           <p className="text-sm font-semibold text-foreground">Avisos</p>
           {unread.length > 0 && (
             <button onClick={() => markRead(unread.map(n => n.id))} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-              <CheckCheck className="h-3.5 w-3.5" /> Marcar como leídos
+              <Icono nombre="checks" size={16} /> Marcar como leídos
             </button>
           )}
         </div>
@@ -79,7 +79,7 @@ export default function NotificationsBell() {
               <li key={n.id}>
                 <button onClick={() => openItem(n)} className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-muted/60 ${n.read ? '' : 'bg-emerald-50/50'}`}>
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                    <Pill className="h-4 w-4 text-primary" />
+                    <Icono nombre="pill" size={18} className="text-primary" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm ${n.read ? 'text-foreground' : 'font-semibold text-foreground'}`}>{n.title}</span>

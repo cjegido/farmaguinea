@@ -1,4 +1,4 @@
-import { Clock, X, CheckCircle2, XCircle, FileText } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
 
@@ -19,8 +19,8 @@ export default function RequestedMedicines({ requestedIds = [], stocks = [], med
         return (
           <li key={mid} className="flex items-start gap-3 p-4">
             {a
-              ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-              : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />}
+              ? <Icono nombre="check-circle" size={22} className="mt-0.5 shrink-0 text-primary" />
+              : <Icono nombre="x-circle" size={22} className="mt-0.5 shrink-0 text-destructive" />}
             <div className="min-w-0 flex-1">
               <p className="font-medium text-foreground">{m?.name || 'Medicamento'}</p>
               {detail && <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>}
@@ -30,12 +30,12 @@ export default function RequestedMedicines({ requestedIds = [], stocks = [], med
                   : <span className="font-medium text-red-600">No disponible ahora mismo</span>}
                 {m?.requires_prescription && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">
-                    <FileText className="h-3 w-3" /> Requiere receta
+                    <Icono nombre="prescription" size={14} /> Requiere receta
                   </span>
                 )}
                 {a?.last_updated_by_pharmacy && (
                   <span className="inline-flex items-center gap-1 text-muted-foreground">
-                    <Clock className="h-3 w-3" /> Actualizado {timeAgo(a.last_updated_by_pharmacy)}
+                    <Icono nombre="clock" size={14} /> Actualizado {timeAgo(a.last_updated_by_pharmacy)}
                   </span>
                 )}
               </div>
@@ -48,7 +48,7 @@ export default function RequestedMedicines({ requestedIds = [], stocks = [], med
                   aria-label="Quitar"
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <X className="h-4 w-4" />
+                  <Icono nombre="close" size={18} />
                 </button>
               )}
             </div>

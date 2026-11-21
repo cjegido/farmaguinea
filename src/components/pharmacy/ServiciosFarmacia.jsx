@@ -1,4 +1,4 @@
-import { iconoServicio, xaf } from '@/lib/servicios';
+import { iconoDeServicio, xaf } from '@/lib/servicios';
 
 // Bloque "Servicios" de la ficha pública de la farmacia.
 export default function ServiciosFarmacia({ items = [] }) {
@@ -6,12 +6,12 @@ export default function ServiciosFarmacia({ items = [] }) {
   return (
     <ul className="mt-3 grid gap-2 sm:grid-cols-2">
       {items.map(({ servicio, registro }) => {
-        const Icono = iconoServicio(servicio.icono);
+        const Icono = iconoDeServicio(servicio);
         const detalle = [registro.notas, registro.horario].filter(Boolean).join(' · ');
         return (
           <li key={servicio.id} className="flex items-start gap-2.5 rounded-lg border border-border p-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
-              <Icono className="h-4 w-4 text-primary" />
+            <span className="icono-tile icono-servicio">
+              <Icono size={26} />
             </span>
             <div className="min-w-0">
               <p className="text-sm font-medium leading-tight text-foreground">{servicio.nombre}</p>

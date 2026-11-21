@@ -4,9 +4,7 @@ import { getPublicPharmacy, loadPharmacyStock, getPublicMedicine } from '@/lib/c
 import { base44 } from '@/api/base44Client';
 import { cargarServicios, serviciosDeFarmacia } from '@/lib/servicios';
 import ServiciosFarmacia from '@/components/pharmacy/ServiciosFarmacia';
-import {
-  ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Landmark, Lock, BellRing, UserRound,
-} from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Button } from '@/components/ui/button';
 import PharmacyMap from '@/components/pharmacy/PharmacyMap';
 import RequestedMedicines from '@/components/pharmacy/RequestedMedicines';
@@ -139,10 +137,10 @@ export default function PharmacyDetail() {
   };
 
   const facts = [
-    { icon: MapPin, label: 'Dirección', value: fullAddress },
-    { icon: Landmark, label: 'Referencia cercana', value: pharmacy.reference_point },
-    { icon: Phone, label: 'Teléfono', value: pharmacy.phone, href: pharmacy.phone ? `tel:${pharmacy.phone}` : null },
-    { icon: UserRound, label: 'Farmacéutico titular', value: pharmacy.owner_name },
+    { icon: 'pin', label: 'Dirección', value: fullAddress },
+    { icon: 'route', label: 'Referencia cercana', value: pharmacy.reference_point },
+    { icon: 'phone-call', label: 'Teléfono', value: pharmacy.phone, href: pharmacy.phone ? `tel:${pharmacy.phone}` : null },
+    { icon: 'user', label: 'Farmacéutico titular', value: pharmacy.owner_name },
   ].filter(f => f.value);
 
   return (
@@ -158,7 +156,7 @@ export default function PharmacyDetail() {
             onClick={() => navigate(-1)}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="h-4 w-4" /> Volver
+            <Icono nombre="left" size={18} /> Volver
           </button>
 
           <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -171,14 +169,14 @@ export default function PharmacyDetail() {
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {estadoDe(pharmacy) === 'verificada' && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                      <BadgeCheck className="h-3.5 w-3.5" />
+                      <Icono nombre="verified" size={16} />
                       Verificada{pharmacy.license_number ? ` · Licencia nº ${pharmacy.license_number}` : ''}
                     </span>
                   )}
                   <OpenStatusBadge pharmacy={pharmacy} />
                   {pharmacy.city && (
                     <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" /> {pharmacy.city}
+                      <Icono nombre="pin" size={16} /> {pharmacy.city}
                       {distance != null && <span className="font-medium text-foreground"> · a {formatDistance(distance)}</span>}
                     </span>
                   )}
@@ -193,19 +191,20 @@ export default function PharmacyDetail() {
                     href={`tel:${pharmacy.phone}`}
                     onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_llamar' }])}
                   >
-                    <Phone className="h-4 w-4" /> Llamar
+                    <Icono nombre="phone-call" size={18} /> Llamar
                   </a>
                 </Button>
               )}
               {wa && (
-                <Button asChild variant="outline">
+                <Button asChild className="bg-[#25D366] text-white hover:bg-[#1EBE5A]">
                   <a
                     href={`https://wa.me/${wa}`}
                     target="_blank"
                     rel="noreferrer"
+                    aria-label={`Escribir por WhatsApp a ${pharmacy.name}`}
                     onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_whatsapp' }])}
                   >
-                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                    <Icono nombre="whatsapp" size={20} /> WhatsApp
                   </a>
                 </Button>
               )}
@@ -217,13 +216,13 @@ export default function PharmacyDetail() {
                     rel="noreferrer"
                     onClick={() => registrarEventos([{ farmacia_id: pharmacy.id, tipo: 'clic_como_llegar' }])}
                   >
-                    <Navigation className="h-4 w-4" /> Cómo llegar
+                    <Icono nombre="route" size={18} /> Cómo llegar
                   </a>
                 </Button>
               )}
               {sub.isSubscribed && <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />}
               <Button variant="ghost" onClick={share}>
-                {shared ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />} {shared ? 'Enlace copiado' : 'Compartir'}
+                {shared ? <Icono nombre="check" size={18} className="text-primary" /> : <Icono nombre="share" size={18} />} {shared ? 'Enlace copiado' : 'Compartir'}
               </Button>
             </div>
           </div>
@@ -269,7 +268,7 @@ export default function PharmacyDetail() {
                 </div>
                 {sub.isSubscribed && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
-                    <BellRing className="h-3 w-3" /> Suscrito
+                    <Icono nombre="bell-ring" size={14} /> Suscrito
                   </span>
                 )}
               </div>
@@ -279,7 +278,7 @@ export default function PharmacyDetail() {
             <section className="overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 lg:p-6">
               <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Lock className="h-5 w-5" />
+                  <Icono nombre="lock" size={20} />
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-lg font-semibold text-foreground">Consulta todo lo que tiene esta farmacia</h2>
@@ -288,8 +287,8 @@ export default function PharmacyDetail() {
                     un aviso cada vez que incorpore uno nuevo. Es gratis.
                   </p>
                   <ul className="mt-3 space-y-1.5 text-sm text-foreground">
-                    <li className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Buscador propio de la farmacia</li>
-                    <li className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Avisos de medicamentos nuevos</li>
+                    <li className="flex items-center gap-2"><Icono nombre="check" size={18} className="text-primary" /> Buscador propio de la farmacia</li>
+                    <li className="flex items-center gap-2"><Icono nombre="check" size={18} className="text-primary" /> Avisos de medicamentos nuevos</li>
                   </ul>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <SubscribeButton sub={sub} pharmacyName={pharmacy.name} />
@@ -316,7 +315,7 @@ export default function PharmacyDetail() {
             {facts.map(f => (
               <div key={f.label} className="flex gap-3 p-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                  <f.icon className="h-4 w-4 text-primary" />
+                  <Icono nombre={f.icon} size={18} className="text-primary" />
                 </span>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{f.label}</p>

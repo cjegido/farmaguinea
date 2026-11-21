@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pill, Plus, Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
 import { timeAgo } from '@/lib/stockStatus';
@@ -37,8 +37,8 @@ export default function CategoryList({ medicines, stats = {}, ciudad = '', selec
         const hasStock = st && st.count > 0;
         return (
           <li key={key} className="flex items-start gap-3 p-3.5">
-            <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${hasStock ? 'bg-primary/10' : 'bg-muted'}`}>
-              <Pill className={`h-4 w-4 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`} />
+            <span className={`mt-0.5 ${hasStock ? 'icono-tile icono-categoria' : 'icono-tile bg-muted text-muted-foreground'}`}>
+              <Icono nombre="pill" size={26} />
             </span>
 
             <div className="min-w-0 flex-1">
@@ -68,8 +68,8 @@ export default function CategoryList({ medicines, stats = {}, ciudad = '', selec
                 className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 text-xs font-semibold text-primary"
               >
                 {selectedIds.includes(m.id)
-                  ? <><Check className="h-3.5 w-3.5" /> En mi lista</>
-                  : <><Plus className="h-3.5 w-3.5" /> Añadir a mi lista</>}
+                  ? <><Icono nombre="check" size={16} /> En mi lista</>
+                  : <><Icono nombre="plus" size={16} /> Añadir a mi lista</>}
               </button>
             </div>
           </li>

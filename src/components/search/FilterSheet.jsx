@@ -1,6 +1,6 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
-import { Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 const PRECIOS = [
   { value: 0, label: 'Sin límite' },
@@ -49,7 +49,7 @@ export default function FilterSheet({ open, onOpenChange, filtros, setFiltros, b
               className="flex h-12 w-full items-center justify-between rounded-lg px-3 text-left text-base text-foreground hover:bg-muted"
             >
               {p.label}
-              {filtros.precio === p.value && <Check className="h-4 w-4 text-primary" />}
+              {filtros.precio === p.value && <Icono nombre="check" size={18} className="text-primary" />}
             </button>
           ))}
         </div>

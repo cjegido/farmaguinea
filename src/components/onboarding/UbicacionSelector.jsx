@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LocateFixed, Search, Check, Loader2 } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { CIUDADES, barriosDe } from '@/lib/zona';
 import { useBarrios, guardarBarrio } from '@/lib/barrios';
 
@@ -58,7 +58,7 @@ export default function UbicacionSelector({
           disabled={pidiendo}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-70"
         >
-          {pidiendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+          {pidiendo ? <Icono nombre="spinner" size={18} className="animate-spin" /> : <Icono nombre="crosshair" size={18} />}
           {pidiendo ? 'Buscando tu ubicación…' : 'Usar mi ubicación'}
         </button>
       )}
@@ -123,7 +123,7 @@ export default function UbicacionSelector({
                 Barrio en {ciudad} (opcional)
               </p>
               <div className="relative mt-2">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Icono nombre="search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={buscar}
                   onChange={(e) => setBuscar(e.target.value)}
@@ -142,7 +142,7 @@ export default function UbicacionSelector({
                       zona?.barrio === b ? 'border-primary bg-primary/5 font-medium text-primary' : 'border-border text-foreground'
                     }`}
                   >
-                    {zona?.barrio === b && <Check className="h-3.5 w-3.5" />}
+                    {zona?.barrio === b && <Icono nombre="check" size={16} />}
                     {b}
                   </button>
                 ))}

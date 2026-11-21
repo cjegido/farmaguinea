@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { cargarDolencias, iconoDolencia } from '@/lib/dolencias';
 import { usePageMeta } from '@/lib/seo';
 
@@ -32,15 +32,15 @@ export default function Dolencias() {
       ) : (
         <div className="mt-4 space-y-2">
           {dolencias.map((d) => {
-            const Icono = iconoDolencia(d.icono);
+            const IconoDolencia = iconoDolencia(d.icono);
             return (
               <Link
                 key={d.id}
                 to={`/dolencias/${d.id}`}
                 className="surface surface-hover flex items-center gap-3 p-3.5"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                  <Icono className="h-5 w-5 text-primary" />
+                <span className="icono-tile icono-dolencia">
+                  <IconoDolencia size={26} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground">{d.nombre}</span>
@@ -48,7 +48,7 @@ export default function Dolencias() {
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">{d.descripcion_corta}</span>
                   )}
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <Icono nombre="caret-right" size={18} className="shrink-0 text-muted-foreground" />
               </Link>
             );
           })}

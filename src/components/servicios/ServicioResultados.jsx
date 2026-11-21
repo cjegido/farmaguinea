@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, MessageCircle, MapPin } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { openStatus } from '@/lib/openingHours';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
 import {
-  buscarServicio, iconoServicio, xaf, numeroWhatsapp, mensajeServicio, registrarBusquedaServicio,
+  buscarServicio, iconoDeServicio, xaf, numeroWhatsapp, mensajeServicio, registrarBusquedaServicio,
 } from '@/lib/servicios';
 
 // "Farmacias que hacen [servicio] en [ciudad]": se muestra al buscar un servicio
@@ -37,14 +37,14 @@ export default function ServicioResultados({
 
   if (!encontrado) return null;
 
-  const Icono = iconoServicio(encontrado.icono);
+  const IconoServicio = iconoDeServicio(encontrado);
   const nombre = encontrado.nombre.toLowerCase();
 
   return (
     <section className="mt-3 overflow-hidden rounded-xl border border-primary/25 bg-card">
       <div className="flex items-center gap-2.5 border-b border-border bg-primary/5 px-3 py-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-          <Icono className="h-5 w-5 text-primary" />
+        <span className="icono-tile icono-servicio">
+          <IconoServicio size={26} />
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold leading-tight text-foreground">
@@ -69,7 +69,7 @@ export default function ServicioResultados({
             rel="noreferrer"
             className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
           >
-            <MessageCircle className="h-4 w-4" /> Pregúntanos por WhatsApp
+            <Icono nombre="whatsapp" size={18} /> Pregúntanos por WhatsApp
           </a>
         </div>
       ) : (
@@ -91,7 +91,7 @@ export default function ServicioResultados({
                     )}
                   </div>
                   <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
-                    <MapPin className="h-3 w-3 shrink-0" />
+                    <Icono nombre="pin" size={14} className="shrink-0" />
                     {[p.street, p.city].filter(Boolean).join(', ') || p.address}
                     {km != null && <span className="font-medium text-foreground"> · {formatDistance(km)}</span>}
                   </p>
@@ -109,7 +109,7 @@ export default function ServicioResultados({
                       aria-label={`Llamar a ${p.name}`}
                       className="flex h-10 w-10 items-center justify-center rounded-lg border border-input text-primary"
                     >
-                      <Phone className="h-4 w-4" />
+                      <Icono nombre="phone-call" size={18} />
                     </a>
                   )}
                   {wa && (
@@ -118,9 +118,9 @@ export default function ServicioResultados({
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`WhatsApp de ${p.name}`}
-                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25D366] text-white"
                     >
-                      <MessageCircle className="h-4 w-4" />
+                      <Icono nombre="whatsapp" size={20} />
                     </a>
                   )}
                 </div>

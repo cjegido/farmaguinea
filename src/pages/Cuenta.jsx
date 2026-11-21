@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, Shield, LogOut, Download, Plus, ChevronRight, UserRound, Sparkles, MessageCircle } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { useAuth } from '@/lib/AuthContext';
 import { usePageMeta } from '@/lib/seo';
 import { cargarMisInvitaciones, resumenInvitaciones } from '@/lib/invitaciones';
@@ -22,11 +22,11 @@ export default function Cuenta() {
 
   const filas = [
     pharmacyId || isAdmin
-      ? { to: '/mi-farmacia', icon: Store, label: 'Mi farmacia' }
-      : { to: '/publica', icon: Plus, label: 'Registrar mi farmacia' },
-    { to: '/invitar', icon: MessageCircle, label: 'Invitar a una farmacia' },
-    ...(isAdmin ? [{ to: '/admin/farmacias', icon: Shield, label: 'Administración' }] : []),
-    { to: '/instalar', icon: Download, label: 'Instalar la app' },
+      ? { to: '/mi-farmacia', icon: 'store', label: 'Mi farmacia' }
+      : { to: '/publica', icon: 'plus', label: 'Registrar mi farmacia' },
+    { to: '/invitar', icon: 'whatsapp', label: 'Invitar a una farmacia' },
+    ...(isAdmin ? [{ to: '/admin/farmacias', icon: 'shield', label: 'Administración' }] : []),
+    { to: '/instalar', icon: 'download', label: 'Instalar la app' },
   ];
 
   return (
@@ -48,7 +48,7 @@ export default function Cuenta() {
       ) : (
         <div className="mt-4 rounded-xl border border-border bg-card p-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <UserRound className="h-4 w-4 text-primary" /> No has iniciado sesión
+            <Icono nombre="user" size={18} className="text-primary" /> No has iniciado sesión
           </p>
           <p className="mt-1 text-xs text-muted-foreground">Entra para guardar listas y gestionar tu farmacia.</p>
           <button
@@ -62,11 +62,11 @@ export default function Cuenta() {
       )}
 
       <div className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-        {filas.map(({ to, icon: Icon, label }) => (
+        {filas.map(({ to, icon, label }) => (
           <Link key={to} to={to} className="flex min-h-14 items-center gap-3 px-4 text-sm font-medium text-foreground">
-            <Icon className="h-4 w-4 text-primary" />
+            <Icono nombre={icon} size={18} className="text-primary" />
             <span className="flex-1">{label}</span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <Icono nombre="caret-right" size={18} className="text-muted-foreground" />
           </Link>
         ))}
         <button
@@ -74,9 +74,9 @@ export default function Cuenta() {
           onClick={() => window.dispatchEvent(new Event('fg:ver-intro'))}
           className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-medium text-foreground"
         >
-          <Sparkles className="h-4 w-4 text-primary" />
+          <Icono nombre="sparkle" size={18} className="text-primary" />
           <span className="flex-1">Ver introducción</span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          <Icono nombre="caret-right" size={18} className="text-muted-foreground" />
         </button>
         {isAuthenticated && (
           <button
@@ -84,7 +84,7 @@ export default function Cuenta() {
             onClick={() => logout()}
             className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-medium text-red-700"
           >
-            <LogOut className="h-4 w-4" /> Cerrar sesión
+            <Icono nombre="logout" size={18} /> Cerrar sesión
           </button>
         )}
       </div>

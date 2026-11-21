@@ -1,34 +1,42 @@
 // Servicios de farmacia (tests rápidos, tensión, inyecciones…): catálogo,
 // búsqueda por nombre o sinónimos y utilidades compartidas.
-import {
-  Bug, Baby, HeartPulse, Droplet, Shield, Thermometer, Syringe, Scale,
-  ShieldPlus, MessageCircle, Truck, Moon, FlaskConical, Activity, Stethoscope, Pill, Info,
-} from 'lucide-react';
+import { ICONO } from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { normalizar } from '@/lib/catalogo';
 import { mejorCoincidencia } from '@/lib/coincidencia';
 
 const ICONOS = {
-  bug: Bug,
-  baby: Baby,
-  'heart-pulse': HeartPulse,
-  droplet: Droplet,
-  shield: Shield,
-  thermometer: Thermometer,
-  syringe: Syringe,
-  scale: Scale,
-  'shield-plus': ShieldPlus,
-  'message-circle': MessageCircle,
-  truck: Truck,
-  moon: Moon,
-  flask: FlaskConical,
-  activity: Activity,
-  stethoscope: Stethoscope,
-  pill: Pill,
+  bug: ICONO.testtube,
+  baby: ICONO.baby,
+  'heart-pulse': ICONO.heartbeat,
+  droplet: ICONO.drop,
+  shield: ICONO.shield,
+  thermometer: ICONO.thermometer,
+  syringe: ICONO.syringe,
+  scale: ICONO.scales,
+  'shield-plus': ICONO['shield-plus'],
+  'message-circle': ICONO.chat,
+  truck: ICONO.truck,
+  moon: ICONO.moon,
+  flask: ICONO.flask,
+  activity: ICONO.activity,
+  stethoscope: ICONO.stethoscope,
+  pill: ICONO.pill,
 };
 
 export function iconoServicio(clave) {
-  return ICONOS[clave] || Info;
+  return ICONOS[clave] || ICONO.info;
+}
+
+// Icono por lo que es el servicio (test de paludismo, tensión, embarazo, glucosa)
+// y, si no hay coincidencia, la clave del catálogo.
+export function iconoDeServicio(servicio) {
+  const texto = normalizar(terminosServicio(servicio).join(' '));
+  if (/paludismo|malaria/.test(texto)) return ICONO.testtube;
+  if (/tension|arterial|hipertension/.test(texto)) return ICONO.heartbeat;
+  if (/embarazo|gestacion/.test(texto)) return ICONO.female;
+  if (/glucosa|azucar|glucemia|diabetes/.test(texto)) return ICONO.drop;
+  return iconoServicio(servicio?.icono);
 }
 
 export const xaf = (n) => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
@@ -87,7 +87,7 @@ export default function DolenciaDetalle() {
   return (
     <div className="mx-auto max-w-2xl px-4 pb-8 pt-3">
       <Link to="/dolencias" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-        <ArrowLeft className="h-3.5 w-3.5" /> Dolencias
+        <Icono nombre="left" size={16} /> Dolencias
       </Link>
 
       <div className="surface mt-3 overflow-hidden">

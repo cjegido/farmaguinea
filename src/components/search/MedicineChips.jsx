@@ -1,4 +1,4 @@
-import { X, Pill } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 export default function MedicineChips({ selectedMeds, stats = {}, totalPharmacies = 0, onRemove, onOpen }) {
   if (!selectedMeds || selectedMeds.length === 0) return null;
@@ -12,7 +12,7 @@ export default function MedicineChips({ selectedMeds, stats = {}, totalPharmacie
           return (
             <div key={m.id} className="inline-flex items-center gap-2 rounded-lg border border-border bg-background py-1.5 pl-2 pr-1 shadow-sm">
               <span className={`flex h-7 w-7 items-center justify-center rounded-md ${ok ? 'bg-primary/10' : 'bg-red-50'}`}>
-                <Pill className={`h-3.5 w-3.5 ${ok ? 'text-primary' : 'text-red-600'}`} />
+                <Icono nombre="pill" size={16} className={ok ? 'text-primary' : 'text-destructive'} />
               </span>
               <button onClick={() => onOpen?.(m.id)} className="text-left leading-tight">
                 <span className="block text-sm font-medium text-foreground">{m.name}</span>
@@ -28,7 +28,7 @@ export default function MedicineChips({ selectedMeds, stats = {}, totalPharmacie
                 aria-label={`Quitar ${m.name}`}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <X className="h-3.5 w-3.5" />
+                <Icono nombre="close" size={16} />
               </button>
             </div>
           );

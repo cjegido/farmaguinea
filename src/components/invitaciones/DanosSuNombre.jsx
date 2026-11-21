@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 
 // "Danos su nombre": el visitante prefiere que el equipo contacte la farmacia.
@@ -39,7 +39,7 @@ export default function DanosSuNombre({ ciudad, codigo = '', onDone }) {
   if (enviado) {
     return (
       <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900">
-        <Check className="h-4 w-4 shrink-0" /> Gracias. Nuestro equipo contactará con la farmacia.
+        <Icono nombre="check" size={18} className="shrink-0" /> Gracias. Nuestro equipo contactará con la farmacia.
       </p>
     );
   }
@@ -75,7 +75,7 @@ export default function DanosSuNombre({ ciudad, codigo = '', onDone }) {
         disabled={enviando}
         className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-70"
       >
-        {enviando && <Loader2 className="h-4 w-4 animate-spin" />} Enviar recomendación
+        {enviando && <Icono nombre="spinner" size={18} className="animate-spin" />} Enviar recomendación
       </button>
     </form>
   );

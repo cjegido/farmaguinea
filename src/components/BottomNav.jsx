@@ -1,12 +1,12 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Search, ListChecks, Store, UserRound } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { cn } from '@/lib/utils';
 
 const ITEMS = [
-  { path: '/', icon: Search, label: 'Buscar' },
-  { path: '/mis-listas', icon: ListChecks, label: 'Mis listas' },
-  { path: '/farmacias', icon: Store, label: 'Farmacias' },
-  { path: '/cuenta', icon: UserRound, label: 'Cuenta' },
+  { path: '/', icon: 'search', label: 'Buscar' },
+  { path: '/mis-listas', icon: 'list', label: 'Mis listas' },
+  { path: '/farmacias', icon: 'cross', label: 'Farmacias' },
+  { path: '/cuenta', icon: 'user', label: 'Cuenta' },
 ];
 
 export default function BottomNav() {
@@ -20,7 +20,6 @@ export default function BottomNav() {
       <div className="mx-auto flex max-w-lg items-stretch">
         {ITEMS.map((item) => {
           const active = isActive(item.path);
-          const Icon = item.icon;
           return (
             <button
               key={item.path}
@@ -32,7 +31,7 @@ export default function BottomNav() {
                 active ? 'text-primary' : 'text-muted-foreground'
               )}
             >
-              <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 2} />
+              <Icono nombre={item.icon} size={24} />
               <span className={cn('text-[11px] leading-none', active ? 'font-semibold' : 'font-medium')}>
                 {item.label}
               </span>

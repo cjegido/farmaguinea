@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Search, Coins, BadgeCheck, MessageCircle, Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { IlustracionFarmacia, IlustracionMapa } from './Ilustraciones';
 import UbicacionSelector from './UbicacionSelector';
 import { registrarOnboarding } from '@/lib/onboardingMetrics';
 import { guardarZona, leerZona, detectarZona, hayUbicacion, marcarOnboardingHecho } from '@/lib/zona';
 
 const BENEFICIOS = [
-  { icon: Search, texto: 'Busca por nombre, principio activo o síntoma' },
-  { icon: Coins, texto: 'Compara precios en XAF entre farmacias' },
-  { icon: BadgeCheck, texto: 'Solo farmacias verificadas por el Ministerio de Sanidad' },
-  { icon: MessageCircle, texto: 'Llama o escribe por WhatsApp directamente' },
+  { icon: 'search', texto: 'Busca por nombre, principio activo o síntoma' },
+  { icon: 'wallet', texto: 'Compara precios en XAF entre farmacias' },
+  { icon: 'verified', texto: 'Solo farmacias verificadas por el Ministerio de Sanidad' },
+  { icon: 'whatsapp', texto: 'Llama o escribe por WhatsApp directamente' },
 ];
 
 // Bienvenida de 3 pasos, a pantalla completa y deslizable.
@@ -123,10 +123,10 @@ export default function Onboarding({ onFinish }) {
                 Ahorra tiempo, dinero y viajes
               </h1>
               <ul className="mt-5 space-y-3">
-                {BENEFICIOS.map(({ icon: Icon, texto }) => (
+                {BENEFICIOS.map(({ icon: icono, texto }) => (
                   <li key={texto} className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <Icon className="h-5 w-5 text-primary" />
+                    <span className="icono-tile icono-categoria">
+                      <Icono nombre={icono} size={26} />
                     </span>
                     <span className="pt-1.5 text-[15px] leading-snug text-foreground">{texto}</span>
                   </li>
@@ -147,11 +147,11 @@ export default function Onboarding({ onFinish }) {
 
               {hayUbicacion(zona) && (
                 <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">
-                  <MapPin className="h-4 w-4 shrink-0" />
+                  <Icono nombre="pin" size={18} className="shrink-0" />
                   <span className="min-w-0 flex-1">
                     Estás en: {zona.city}{zona.barrio ? `, barrio ${zona.barrio}` : ''}
                   </span>
-                  <Check className="h-4 w-4 shrink-0" />
+                  <Icono nombre="check" size={18} className="shrink-0" />
                 </p>
               )}
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Phone, MessageCircle } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import Logo from '@/components/Logo';
 import {
   enlaceWhatsAppFarmaGuinea, WHATSAPP_TEXTO, TELEFONO_FARMAGUINEA,
@@ -33,7 +33,7 @@ export default function SiteFooter() {
               href={`tel:${TELEFONO_FARMAGUINEA}`}
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
             >
-              <Phone className="h-4 w-4 shrink-0 text-primary" /> {WHATSAPP_TEXTO}
+              <Icono nombre="phone-call" size={18} className="shrink-0 text-primary" /> {WHATSAPP_TEXTO}
             </a>
             <a
               href={enlaceWhatsAppFarmaGuinea('Hola FarmaGuinea, tengo una consulta.')}
@@ -41,7 +41,7 @@ export default function SiteFooter() {
               rel="noreferrer"
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
             >
-              <MessageCircle className="h-4 w-4 shrink-0 text-primary" /> WhatsApp
+              <Icono nombre="whatsapp" size={18} className="shrink-0 text-[#25D366]" /> WhatsApp
             </a>
           </div>
         </nav>

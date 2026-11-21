@@ -1,6 +1,4 @@
-import {
-  Bug, Bug as Virus, Thermometer, Droplet, Milk, FlaskConical, Stethoscope, Activity, Shield, HeartPulse, Pill, Moon, Info
-} from 'lucide-react';
+import { ICONO } from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { normalizar } from '@/lib/catalogo';
 import { principiosActivos } from '@/lib/equivalencia';
@@ -11,24 +9,24 @@ import { mejorCoincidencia } from '@/lib/coincidencia';
 // test en farmacias o laboratorios, medicamentos y avisos. Todo editable
 // desde el panel de administración.
 const ICONOS = {
-  bug: Bug,
-  virus: Virus,
-  thermometer: Thermometer,
-  droplet: Droplet,
-  milk: Milk,
-  flask: FlaskConical,
-  stethoscope: Stethoscope,
-  activity: Activity,
-  shield: Shield,
-  'heart-pulse': HeartPulse,
-  pill: Pill,
-  moon: Moon,
+  bug: ICONO.mosquito,
+  virus: ICONO.virus,
+  thermometer: ICONO.thermometer,
+  droplet: ICONO.drop,
+  milk: ICONO.jar,
+  flask: ICONO.flask,
+  stethoscope: ICONO.stethoscope,
+  activity: ICONO.activity,
+  shield: ICONO.shield,
+  'heart-pulse': ICONO.heartbeat,
+  pill: ICONO.pill,
+  moon: ICONO.moon,
 };
 
 export const CLAVES_ICONO = Object.keys(ICONOS);
 
 export function iconoDolencia(clave) {
-  return ICONOS[clave] || Info;
+  return ICONOS[clave] || ICONO.info;
 }
 
 export async function cargarDolencias() {

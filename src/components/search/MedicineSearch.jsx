@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, X, Plus, Pill, MessageCircle } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Input } from '@/components/ui/input';
 import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
@@ -172,7 +172,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
         className={`flex w-full items-start gap-3 border-b border-border px-3 py-3 text-left last:border-b-0 ${i === active ? 'bg-muted' : ''} ${hasStock ? '' : 'opacity-60'}`}
       >
         <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${hasStock ? 'bg-primary/10' : 'bg-muted'}`}>
-          <Pill className={`h-4 w-4 ${hasStock ? 'text-primary' : 'text-muted-foreground'}`} />
+          <Icono nombre="pill" size={18} className={hasStock ? 'text-primary' : 'text-muted-foreground'} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold leading-tight text-foreground">{m.name}</span>
@@ -194,7 +194,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
             {st?.last && <span>· actualizado {timeAgo(st.last)}</span>}
           </span>
         </span>
-        <Plus className="mt-1 h-4 w-4 shrink-0 text-primary" />
+        <Icono nombre="plus" size={18} className="mt-1 shrink-0 text-primary" />
       </button>
     );
   };
@@ -202,7 +202,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
   return (
     <div ref={ref} className="relative w-full">
       <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
+        <Icono nombre="search" size={20} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary" />
         <Input
           ref={inputRef}
           value={query}
@@ -222,7 +222,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
             aria-label="Borrar"
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted-foreground"
           >
-            <X className="h-5 w-5" />
+            <Icono nombre="close" size={20} />
           </button>
         )}
       </div>
@@ -309,7 +309,7 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
                 onClick={preguntarWhatsapp}
                 className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-input text-sm font-medium text-foreground"
               >
-                <MessageCircle className="h-4 w-4 text-primary" /> Preguntar por WhatsApp a FarmaGuinea
+                <Icono nombre="whatsapp" size={18} className="text-[#25D366]" /> Preguntar por WhatsApp a FarmaGuinea
               </button>
 
               <InvitaFarmacia ciudad={ciudad} variante="compacta" className="mt-3" />

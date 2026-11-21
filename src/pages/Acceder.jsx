@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, ArrowLeft, MailCheck, CheckCircle2 } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ function PasswordInput({ value, onChange, autoComplete, id }) {
     <div className="relative mt-1">
       <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={onChange} autoComplete={autoComplete} className="pr-10" required minLength={8} />
       <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground">
-        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        {show ? <Icono nombre="eye-off" size={18} /> : <Icono nombre="eye" size={18} />}
       </button>
     </div>
   );
@@ -127,7 +127,7 @@ export default function Acceder() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 lg:px-8">
         <Link to="/" aria-label="FarmaGuinea, inicio"><Logo /></Link>
         <Link to={next} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Volver
+          <Icono nombre="left" size={18} /> Volver
         </Link>
       </header>
 
@@ -164,7 +164,7 @@ export default function Acceder() {
                   <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />} Iniciar sesión
+                  {busy && <Icono nombre="spinner" size={18} className="animate-spin" />} Iniciar sesión
                 </Button>
               </form>
             )}
@@ -189,7 +189,7 @@ export default function Acceder() {
                   <PasswordInput id="password-r2" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />} Crear cuenta
+                  {busy && <Icono nombre="spinner" size={18} className="animate-spin" />} Crear cuenta
                 </Button>
               </form>
             )}
@@ -197,7 +197,7 @@ export default function Acceder() {
             {mode === 'verify' && (
               <form onSubmit={verify} className="mt-5 space-y-4">
                 <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                  <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <Icono nombre="mail" size={18} className="mt-0.5 shrink-0 text-primary" />
                   <span>Hemos enviado un código a <strong className="text-foreground">{email}</strong>. Escríbelo aquí.</span>
                 </p>
                 <Input
@@ -211,7 +211,7 @@ export default function Acceder() {
                   autoFocus
                 />
                 <Button type="submit" className="w-full" disabled={busy || code.length < 4}>
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />} Confirmar
+                  {busy && <Icono nombre="spinner" size={18} className="animate-spin" />} Confirmar
                 </Button>
                 <p className="text-center text-sm text-muted-foreground">
                   ¿No te ha llegado? Mira en spam o{' '}
@@ -227,7 +227,7 @@ export default function Acceder() {
                   <Input id="email-f" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="mt-1" required autoFocus />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />} Enviar enlace
+                  {busy && <Icono nombre="spinner" size={18} className="animate-spin" />} Enviar enlace
                 </Button>
                 <button type="button" onClick={() => go('login')} className="w-full text-center text-sm text-muted-foreground hover:text-foreground">Volver a iniciar sesión</button>
               </form>
@@ -236,7 +236,7 @@ export default function Acceder() {
             {mode === 'forgotSent' && (
               <div className="mt-5 space-y-4">
                 <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <Icono nombre="check-circle" size={18} className="mt-0.5 shrink-0 text-primary" />
                   <span>Si existe una cuenta con <strong className="text-foreground">{email}</strong>, recibirás un enlace para crear una contraseña nueva.</span>
                 </p>
                 <Button variant="outline" className="w-full" onClick={() => go('login')}>Volver a iniciar sesión</Button>

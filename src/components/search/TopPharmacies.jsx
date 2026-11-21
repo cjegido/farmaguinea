@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { registrarEventos } from '@/lib/eventos';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, BadgeCheck, Check, X, Clock, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';
 import { openStatus, currentDuty } from '@/lib/openingHours';
@@ -155,7 +155,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
             onClick={() => setAbrirFiltros(true)}
             className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-foreground"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <Icono nombre="filter" size={16} />
             Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ''}
           </button>
           <div className="flex items-center rounded-lg border border-border p-0.5">
@@ -211,11 +211,11 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
                 <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-foreground lg:text-base">
                   {p.name}
                 </p>
-                {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
+                {p.verified && <Icono nombre="verified" size={18} className="shrink-0 text-primary" />}
               </div>
               <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> {p.street || p.city || p.address}
+                  <Icono nombre="pin" size={14} /> {p.street || p.city || p.address}
                 </span>
                 {locationSource === 'gps' && userLocation && dist !== Infinity && (
                   <span className="tabular-nums">{formatDistance(dist)}</span>
@@ -223,19 +223,19 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
                 <span className="tabular-nums">{coverage} de {selectedMeds.length}</span>
                 {latestUpdate && (
                   <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> {timeAgo(latestUpdate)}
+                    <Icono nombre="clock" size={14} /> {timeAgo(latestUpdate)}
                   </span>
                 )}
               </p>
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                 {covered.map((m) => (
                   <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-foreground/75">
-                    <Check className="h-3 w-3 text-primary" /> {m.name}
+                    <Icono nombre="check" size={14} className="text-primary" /> {m.name}
                   </span>
                 ))}
                 {missing.map((m) => (
                   <span key={m.id} className="inline-flex items-center gap-1 text-[11px] text-destructive/90">
-                    <X className="h-3 w-3" /> {m.name}
+                    <Icono nombre="close" size={14} /> {m.name}
                   </span>
                 ))}
               </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 
 // "Prefiero que me llaméis": la farmacia pide que el equipo la llame.
@@ -38,7 +38,7 @@ export default function PrefieroQueMeLlamen({ ciudad, codigo = '' }) {
   if (enviado) {
     return (
       <p className="mt-4 flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900">
-        <Check className="mt-0.5 h-4 w-4 shrink-0" /> Anotado. Te llamamos en horario de oficina.
+        <Icono nombre="check" size={18} className="mt-0.5 shrink-0" /> Anotado. Te llamamos en horario de oficina.
       </p>
     );
   }
@@ -81,7 +81,7 @@ export default function PrefieroQueMeLlamen({ ciudad, codigo = '' }) {
         disabled={enviando}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-70"
       >
-        {enviando && <Loader2 className="h-4 w-4 animate-spin" />} Pedir que me llamen
+        {enviando && <Icono nombre="spinner" size={18} className="animate-spin" />} Pedir que me llamen
       </button>
     </form>
   );

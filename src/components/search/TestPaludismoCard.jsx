@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { TestTube } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 // Tarjeta que manda al test rapido de paludismo antes de tratar (servicio de las farmacias).
 export default function TestPaludismoCard({ servicio, variante = 'fiebre' }) {
@@ -20,7 +20,7 @@ export default function TestPaludismoCard({ servicio, variante = 'fiebre' }) {
             to={`/farmacias?servicio=${servicio.id}`}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
           >
-            <TestTube className="h-3.5 w-3.5" /> Farmacias con test de paludismo
+            <Icono nombre="testtube" size={16} /> Farmacias con test de paludismo
           </Link>
         )}
         <Link

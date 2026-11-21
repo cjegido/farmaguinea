@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Users, Gift, Smartphone, MessageCircle, ArrowRight, Phone } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { base44 } from '@/api/base44Client';
 import { usePageMeta } from '@/lib/seo';
 import PrefieroQueMeLlamen from '@/components/invitaciones/PrefieroQueMeLlamen';
@@ -32,9 +32,9 @@ export default function Unete() {
   const lugar = ciudad || 'tu ciudad';
 
   const beneficios = [
-    { icon: Users, texto: `Más clientes: os encuentran quienes buscan vuestros medicamentos en ${lugar}.` },
-    { icon: Gift, texto: 'Gratis y sin comisiones.' },
-    { icon: Smartphone, texto: 'Gestión fácil desde el móvil, en pocos minutos al día.' },
+    { icon: 'users', texto: `Más clientes: os encuentran quienes buscan vuestros medicamentos en ${lugar}.` },
+    { icon: 'gift', texto: 'Gratis y sin comisiones.' },
+    { icon: 'device', texto: 'Gestión fácil desde el móvil, en pocos minutos al día.' },
   ];
 
   return (
@@ -53,10 +53,10 @@ export default function Unete() {
       </p>
 
       <ul className="mt-5 space-y-3">
-        {beneficios.map(({ icon: Icon, texto }) => (
+        {beneficios.map(({ icon, texto }) => (
           <li key={texto} className="flex items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-              <Icon className="h-4 w-4 text-primary" />
+              <Icono nombre={icon} size={18} className="text-primary" />
             </span>
             <span className="text-sm leading-relaxed text-foreground">{texto}</span>
           </li>
@@ -77,7 +77,7 @@ export default function Unete() {
         to={codigo ? `/publica?inv=${codigo}` : '/publica'}
         className="mt-6 flex h-12 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
       >
-        Registrar mi farmacia gratis <ArrowRight className="h-4 w-4" />
+        Registrar mi farmacia gratis <Icono nombre="right" size={16} />
       </Link>
 
       {!llamada && (
@@ -86,7 +86,7 @@ export default function Unete() {
           onClick={() => setLlamada(true)}
           className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-input text-sm font-medium text-foreground"
         >
-          <Phone className="h-4 w-4" /> Prefiero que me llaméis
+          <Icono nombre="phone-call" size={18} /> Prefiero que me llaméis
         </button>
       )}
 
@@ -98,7 +98,7 @@ export default function Unete() {
         rel="noreferrer"
         className="mt-6 flex items-center justify-center gap-2 text-xs font-medium text-primary underline underline-offset-4"
       >
-        <MessageCircle className="h-4 w-4" /> ¿Dudas? Escríbenos por WhatsApp
+        <Icono nombre="whatsapp" size={20} /> ¿Dudas? Escríbenos por WhatsApp
       </a>
     </div>
   );

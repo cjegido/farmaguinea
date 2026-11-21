@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Clock, BadgeCheck } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 export default function PharmacyCard({ pharmacy }) {
   const navigate = useNavigate();
@@ -19,14 +19,14 @@ export default function PharmacyCard({ pharmacy }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="font-semibold text-slate-800 truncate">{pharmacy.name}</h3>
-            {pharmacy.is_verified && <BadgeCheck className="h-4 w-4 text-emerald-600 shrink-0" />}
+            {pharmacy.is_verified && <Icono nombre="verified" size={18} className="shrink-0 text-primary" />}
           </div>
           <p className="text-sm text-slate-500 flex items-center gap-1 mt-0.5">
-            <MapPin className="h-3.5 w-3.5" /> {pharmacy.city || pharmacy.address}
+            <Icono nombre="pin" size={16} /> {pharmacy.city || pharmacy.address}
           </p>
           {pharmacy.opening_hours && (
             <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
-              <Clock className="h-3 w-3" /> {pharmacy.opening_hours}
+              <Icono nombre="clock" size={14} /> {pharmacy.opening_hours}
             </p>
           )}
         </div>

@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
-import { Bug, Thermometer, Baby, ShieldPlus, Droplet, HeartPulse, Moon } from 'lucide-react';
-import { iconoServicio } from '@/lib/servicios';
+import { IconoTile } from '@/components/icons/Icono';
+import { iconoDeServicio } from '@/lib/servicios';
 
+// Cada acceso con un icono que se entiende sin leer: mosquito, termometro,
+// bebe, capsula, gota y corazon con pulso. Todos en verde de la marca.
 const ATAJOS = [
-  { to: '/medicamentos?categoria=antipaludico', label: 'Paludismo', icon: Bug, tone: 'bg-amber-50 text-amber-700' },
-  { to: '/medicamentos?categoria=analgesico_fiebre', label: 'Fiebre y dolor', icon: Thermometer, tone: 'bg-rose-50 text-rose-700' },
-  { to: '/medicamentos?categoria=pediatria', label: 'Niños', icon: Baby, tone: 'bg-sky-50 text-sky-700' },
-  { to: '/medicamentos?categoria=antibiotico', label: 'Antibióticos', icon: ShieldPlus, tone: 'bg-violet-50 text-violet-700' },
-  { to: '/medicamentos?categoria=diabetes', label: 'Diabetes', icon: Droplet, tone: 'bg-teal-50 text-teal-700' },
-  { to: '/medicamentos?categoria=hipertension', label: 'Tensión', icon: HeartPulse, tone: 'bg-red-50 text-red-700' },
+  { to: '/medicamentos?categoria=antipaludico', label: 'Paludismo', icono: 'mosquito' },
+  { to: '/medicamentos?categoria=analgesico_fiebre', label: 'Fiebre y dolor', icono: 'thermometer' },
+  { to: '/medicamentos?categoria=pediatria', label: 'Niños', icono: 'baby' },
+  { to: '/medicamentos?categoria=antibiotico', label: 'Antibióticos', icono: 'pill' },
+  { to: '/medicamentos?categoria=diabetes', label: 'Diabetes', icono: 'drop' },
+  { to: '/medicamentos?categoria=hipertension', label: 'Tensión', icono: 'heartbeat' },
 ];
 
 // Los cuatro servicios que más se buscan, enlazados al listado de farmacias
@@ -30,24 +32,24 @@ export default function QuickAccess({ servicios = [] }) {
       <section className="mt-4">
         <h2 className="mb-2 text-sm font-semibold text-foreground">Busca por categoría</h2>
         <div className="grid grid-cols-3 gap-2">
-          {ATAJOS.map(({ to, label, icon: Icon, tone }) => (
+          {ATAJOS.map(({ to, label, icono }) => (
             <Link
               key={to}
               to={to}
-              className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-2 text-center"
+              aria-label={`Categoría ${label}`}
+              className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-2 text-center"
             >
-              <span className={`flex h-9 w-9 items-center justify-center rounded-full ${tone}`}>
-                <Icon className="h-5 w-5" />
-              </span>
+              <IconoTile grupo="categoria" nombre={icono} />
               <span className="text-[12px] font-semibold leading-tight text-foreground">{label}</span>
             </Link>
           ))}
           <Link
             to="/farmacias?guardia=1"
-            className="col-span-3 flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 text-amber-900"
+            aria-label="Farmacias de guardia"
+            className="col-span-3 flex min-h-[64px] items-center justify-center gap-3 rounded-xl border border-border bg-card px-3"
           >
-            <Moon className="h-5 w-5" />
-            <span className="text-sm font-semibold">Farmacias de guardia</span>
+            <IconoTile grupo="guardia" nombre="moon" />
+            <span className="text-sm font-semibold text-foreground">Farmacias de guardia</span>
           </Link>
         </div>
       </section>
@@ -57,15 +59,16 @@ export default function QuickAccess({ servicios = [] }) {
           <h2 className="mb-2 text-sm font-semibold text-foreground">Servicios</h2>
           <div className="grid grid-cols-4 gap-2">
             {atajosServicio.map(({ servicio, label }) => {
-              const Icono = iconoServicio(servicio.icono);
+              const Icono = iconoDeServicio(servicio);
               return (
                 <Link
                   key={servicio.id}
                   to={`/farmacias?servicio=${servicio.id}`}
-                  className="flex min-h-[80px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-2 text-center"
+                  aria-label={`Servicio ${label}`}
+                  className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-2 text-center"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Icono className="h-5 w-5" />
+                  <span className="icono-tile icono-servicio">
+                    <Icono size={26} />
                   </span>
                   <span className="text-[11px] font-semibold leading-tight text-foreground">{label}</span>
                 </Link>

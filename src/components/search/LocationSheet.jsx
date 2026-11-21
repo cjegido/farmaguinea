@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import UbicacionSelector from '@/components/onboarding/UbicacionSelector';
 import { CIUDADES } from '@/lib/zona';

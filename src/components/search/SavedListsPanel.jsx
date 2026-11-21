@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Save, FolderOpen, Trash2, Check } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -23,11 +23,11 @@ export default function SavedListsPanel({ savedLists, canSave, onSave, onLoad, o
           className="h-10 rounded-lg border-border bg-background"
         />
         <Button onClick={handleSave} disabled={!canSave || !name.trim()} size="sm" className="h-10 shrink-0 rounded-lg">
-          <Save className="h-4 w-4" /> Guardar
+          <Icono nombre="save" size={18} /> Guardar
         </Button>
         {savedLists.length > 0 && (
           <Button onClick={() => setOpen(o => !o)} variant="outline" size="sm" className="h-10 shrink-0 rounded-lg">
-            <FolderOpen className="h-4 w-4" /> Mis listas
+            <Icono nombre="folder" size={18} /> Mis listas
           </Button>
         )}
       </div>
@@ -41,10 +41,10 @@ export default function SavedListsPanel({ savedLists, canSave, onSave, onLoad, o
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <Button onClick={() => { onLoad(l); setOpen(false); }} size="sm" variant="ghost" className="h-8">
-                  <Check className="h-4 w-4 text-primary" /> Cargar
+                  <Icono nombre="check" size={18} className="text-primary" /> Cargar
                 </Button>
-                <Button onClick={() => onDelete(l)} size="sm" variant="ghost" className="h-8">
-                  <Trash2 className="h-4 w-4 text-red-600" />
+                <Button onClick={() => onDelete(l)} size="sm" variant="ghost" className="h-8" aria-label={`Eliminar ${l.name}`}>
+                  <Icono nombre="trash" size={18} className="text-destructive" />
                 </Button>
               </div>
             </div>

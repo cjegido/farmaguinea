@@ -1,4 +1,4 @@
-import { Clock, Moon } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import { DAYS, effectiveSchedule, malaboNow, upcomingDuties, currentDuty, formatDutyRange } from '@/lib/openingHours';
 
@@ -13,7 +13,7 @@ export default function PharmacyHours({ pharmacy }) {
     <div className="surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Clock className="h-4 w-4 text-primary" /> Horario
+          <Icono nombre="clock" size={18} className="text-primary" /> Horario
         </p>
         <OpenStatusBadge pharmacy={pharmacy} showDetail={false} size="sm" />
       </div>
@@ -48,7 +48,7 @@ export default function PharmacyHours({ pharmacy }) {
       {(duties.length > 0 || dutyNow) && (
         <div className="border-t border-border bg-sky-50/60 px-4 py-3">
           <p className="flex items-center gap-2 text-sm font-semibold text-sky-900">
-            <Moon className="h-4 w-4" /> Guardias
+            <Icono nombre="moon" size={18} /> Guardias
           </p>
           <ul className="mt-2 space-y-1.5">
             {duties.map((d, i) => {

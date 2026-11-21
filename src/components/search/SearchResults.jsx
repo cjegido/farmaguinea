@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Package, MapPin, BadgeCheck } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 export default function SearchResults({ medicine, pharmacies }) {
   const [stocks, setStocks] = useState([]);
@@ -57,17 +57,17 @@ export default function SearchResults({ medicine, pharmacies }) {
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <p className="font-semibold text-slate-800 truncate">{p.name}</p>
-                        {p.is_verified && <BadgeCheck className="h-4 w-4 text-emerald-600 shrink-0" />}
+                        {p.is_verified && <Icono nombre="verified" size={18} className="shrink-0 text-primary" />}
                       </div>
                       <p className="text-xs text-slate-500 flex items-center gap-1">
-                        <MapPin className="h-3 w-3" /> {p.city || p.address}
+                        <Icono nombre="pin" size={14} /> {p.city || p.address}
                       </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-bold text-emerald-700">{Number(s.price).toLocaleString()} XAF</p>
                     <p className={`text-xs flex items-center gap-1 justify-end ${available ? 'text-emerald-600' : 'text-red-500'}`}>
-                      <Package className="h-3 w-3" /> {available ? `${s.quantity} en stock` : 'Agotado'}
+                      <Icono nombre="package" size={14} /> {available ? `${s.quantity} en stock` : 'Agotado'}
                     </p>
                   </div>
                 </div>

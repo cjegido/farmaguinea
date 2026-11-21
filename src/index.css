@@ -94,4 +94,32 @@ html.pwa-instalada header nav {
     border-color: hsl(var(--primary) / 0.35);
     box-shadow: 0 2px 8px rgb(15 23 42 / 0.06);
   }
+
+  /* Cuadradito de icono: 44 px, radio 12 px, icono de 26 px dentro */
+  .icono-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+  }
+  /* Un color por grupo: dolencias, categorias, servicios y guardia */
+  .icono-dolencia {
+    background-color: #fef3e2;
+    color: #b45309;
+  }
+  .icono-categoria {
+    background-color: #e8f3ee;
+    color: #0a7552;
+  }
+  .icono-servicio {
+    background-color: #e8eefc;
+    color: #1d4ed8;
+  }
+  .icono-guardia {
+    background-color: #efe9fb;
+    color: #5b21b6;
+  }
 }

@@ -1,17 +1,17 @@
-import { Share, Download, MoreVertical, Plus, MessageCircle } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { usePageMeta } from '@/lib/seo';
 import { enlaceWhatsAppElegirContacto } from '@/lib/invitaciones';
 
 const PASOS_ANDROID = [
-  { icon: MoreVertical, title: 'Abre el menú del navegador', text: 'Los tres puntos arriba a la derecha en Chrome.' },
-  { icon: Download, title: 'Toca «Instalar aplicación»', text: 'O «Añadir a pantalla de inicio».' },
-  { icon: Plus, title: 'Confirma', text: 'FarmaGuinea aparecerá junto a tus otras apps.' },
+  { icon: 'dots', title: 'Abre el menú del navegador', text: 'Los tres puntos arriba a la derecha en Chrome.' },
+  { icon: 'download', title: 'Toca «Instalar aplicación»', text: 'O «Añadir a pantalla de inicio».' },
+  { icon: 'plus', title: 'Confirma', text: 'FarmaGuinea aparecerá junto a tus otras apps.' },
 ];
 
 const PASOS_IPHONE = [
-  { icon: Share, title: 'Pulsa Compartir', text: 'El botón del cuadrado con la flecha, abajo.' },
-  { icon: Plus, title: 'Elige «Añadir a pantalla de inicio»', text: 'Desliza la lista de opciones.' },
-  { icon: Download, title: 'Toca «Añadir»', text: 'Ya puedes abrir FarmaGuinea como una app.' },
+  { icon: 'share', title: 'Pulsa Compartir', text: 'El botón del cuadrado con la flecha, abajo.' },
+  { icon: 'plus', title: 'Elige «Añadir a pantalla de inicio»', text: 'Desliza la lista de opciones.' },
+  { icon: 'download', title: 'Toca «Añadir»', text: 'Ya puedes abrir FarmaGuinea como una app.' },
 ];
 
 function Pasos({ titulo, pasos }) {
@@ -19,14 +19,14 @@ function Pasos({ titulo, pasos }) {
     <section className="mt-5">
       <h2 className="text-sm font-semibold text-foreground">{titulo}</h2>
       <ol className="mt-2 space-y-2">
-        {pasos.map(({ icon: Icon, title, text }, i) => (
+        {pasos.map(({ icon, title, text }, i) => (
           <li key={title} className="flex gap-3 rounded-xl border border-border bg-card p-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
               {i + 1}
             </span>
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                <Icon className="h-4 w-4 text-primary" /> {title}
+                <Icono nombre={icon} size={18} className="text-primary" /> {title}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{text}</p>
             </div>
@@ -70,7 +70,7 @@ export default function Instalar() {
         onClick={compartir}
         className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
       >
-        <MessageCircle className="h-4 w-4" /> Compartir por WhatsApp
+        <Icono nombre="whatsapp" size={20} /> Compartir por WhatsApp
       </button>
 
       <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">

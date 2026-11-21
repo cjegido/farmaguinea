@@ -8,7 +8,7 @@ import {
   DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Store, Shield, Plus, LogOut } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 function initials(user) {
   const base = (user?.full_name || user?.email || '?').trim();
@@ -64,22 +64,22 @@ export default function ProfileMenu() {
         <DropdownMenuSeparator />
         {pharmacyId || isAdmin ? (
           <DropdownMenuItem onClick={() => navigate('/mi-farmacia')}>
-            <Store className="h-4 w-4 text-muted-foreground" /> Mi farmacia
+            <Icono nombre="store" size={18} className="text-muted-foreground" /> Mi farmacia
             {alerts > 0 && <span className="ml-auto rounded-full bg-red-50 px-1.5 text-[11px] font-semibold text-red-700">{alerts}</span>}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onClick={() => navigate('/publica')}>
-            <Plus className="h-4 w-4 text-muted-foreground" /> Registrar mi farmacia
+            <Icono nombre="plus" size={18} className="text-muted-foreground" /> Registrar mi farmacia
           </DropdownMenuItem>
         )}
         {isAdmin && (
           <DropdownMenuItem onClick={() => navigate('/admin/farmacias')}>
-            <Shield className="h-4 w-4 text-muted-foreground" /> Administración
+            <Icono nombre="shield" size={18} className="text-muted-foreground" /> Administración
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => logout()} className="text-red-700 focus:text-red-700">
-          <LogOut className="h-4 w-4" /> Cerrar sesión
+          <Icono nombre="logout" size={18} /> Cerrar sesión
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { TestTube, AlertTriangle, ShieldCheck, MessageCircle, ChevronDown } from 'lucide-react';
+import { ICONO } from '@/components/icons/Icono';
 import RecetaBadge from '@/components/search/RecetaBadge';
 import { iconoDolencia, registrarEventoDolencia } from '@/lib/dolencias';
 import { enlaceWhatsAppFarmaGuinea } from '@/lib/contacto';
@@ -15,8 +15,8 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
     <div className={className}>
       <div className="px-3 py-3">
         <div className="flex items-start gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-            <Icono className="h-5 w-5 text-primary" />
+          <span className="icono-tile icono-dolencia">
+            <Icono size={26} />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-bold leading-tight text-foreground">{dolencia.nombre}</p>
@@ -45,7 +45,7 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
             onClick={() => registrarEventoDolencia(dolencia, ciudad, 'clic_test')}
             className="mt-2.5 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
           >
-            <TestTube className="h-3.5 w-3.5" /> Dónde hacerse el test{ciudad ? ` en ${ciudad}` : ''}
+            <ICONO.testtube size={16} /> Dónde hacerse el test{ciudad ? ` en ${ciudad}` : ''}
           </Link>
         )}
       </div>
@@ -54,7 +54,7 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
         <details className="group border-t border-border">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5">
             <span className="text-xs font-semibold text-foreground">Tratamiento (requiere receta)</span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
+            <ICONO.caret size={16} className="text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <div className="px-3 pb-3">
             <p className="text-[11px] leading-snug text-muted-foreground">
@@ -81,9 +81,9 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
         <details className="group border-t border-border">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Señales de alarma
+              <ICONO.warning size={16} className="text-destructive" /> Señales de alarma
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
+            <ICONO.caret size={16} className="text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <p className="px-3 pb-3 text-[11px] leading-relaxed text-foreground">{dolencia.aviso_urgencia}</p>
         </details>
@@ -93,9 +93,9 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
         <details className="group border-t border-border">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Cómo prevenirla
+              <ICONO.shield size={16} className="text-primary" /> Cómo prevenirla
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
+            <ICONO.caret size={16} className="text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <ul className="space-y-1 px-3 pb-3">
             {(dolencia.prevencion || []).map((p) => (
@@ -114,7 +114,7 @@ export default function DolenciaCard({ dolencia, ciudad = '', servicio = null, t
           rel="noreferrer"
           className="flex h-10 items-center justify-center gap-2 rounded-lg border border-input text-xs font-medium text-foreground"
         >
-          <MessageCircle className="h-3.5 w-3.5 text-primary" /> Preguntar por WhatsApp a FarmaGuinea
+          <ICONO.whatsapp size={16} className="text-[#25D366]" /> Preguntar por WhatsApp a FarmaGuinea
         </a>
       </div>
     </div>

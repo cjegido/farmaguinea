@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 const log = (...args) => {
   if (import.meta.env.DEV) console.log('[update]', ...args);
@@ -92,7 +92,7 @@ export default function UpdateBanner() {
           onClick={actualizar}
           className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
         >
-          <RefreshCw className="h-3 w-3" /> Actualizar
+          <Icono nombre="refresh" size={14} /> Actualizar
         </button>
       </div>
     </div>

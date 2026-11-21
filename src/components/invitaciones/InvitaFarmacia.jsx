@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, Link2, Check, Share2 } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { useAuth } from '@/lib/AuthContext';
 import { leerZona } from '@/lib/zona';
 import { obtenerCodigoInvitacion, mensajeInvitacion, waInvitacion, enlaceInvitacion } from '@/lib/invitaciones';
@@ -55,7 +55,7 @@ export default function InvitaFarmacia({ ciudad, variante = 'completa', classNam
         rel="noreferrer"
         className={`flex items-center justify-center gap-2 text-xs font-medium text-primary underline underline-offset-4 ${className}`}
       >
-        <MessageCircle className="h-3.5 w-3.5" /> ¿Falta tu farmacia? Invítala por WhatsApp
+        <Icono nombre="whatsapp" size={16} className="text-[#25D366]" /> ¿Falta tu farmacia? Invítala por WhatsApp
       </a>
     );
   }
@@ -75,7 +75,7 @@ export default function InvitaFarmacia({ ciudad, variante = 'completa', classNam
         rel="noreferrer"
         className="mt-3 flex h-12 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
       >
-        <MessageCircle className="h-4 w-4" /> Invitar por WhatsApp
+        <Icono nombre="whatsapp" size={20} /> Invitar por WhatsApp
       </a>
 
       <div className="mt-2 flex gap-2">
@@ -84,8 +84,8 @@ export default function InvitaFarmacia({ ciudad, variante = 'completa', classNam
           onClick={copiar}
           className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-input text-sm font-medium text-foreground"
         >
-          {copiado ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
-          {copiado ? 'Copiado ✓' : 'Copiar enlace'}
+          {copiado ? <Icono nombre="check" size={18} className="text-primary" /> : <Icono nombre="share" size={18} />}
+          {copiado ? 'Copiado' : 'Copiar enlace'}
         </button>
         {typeof navigator !== 'undefined' && navigator.share && (
           <button
@@ -93,7 +93,7 @@ export default function InvitaFarmacia({ ciudad, variante = 'completa', classNam
             onClick={compartir}
             className="flex h-11 items-center justify-center gap-2 rounded-lg border border-input px-3 text-sm font-medium text-foreground"
           >
-            <Share2 className="h-4 w-4" /> Compartir
+            <Icono nombre="share" size={18} /> Compartir
           </button>
         )}
       </div>

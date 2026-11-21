@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, X } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { Input } from '@/components/ui/input';
 
 export default function MedicineSearchBar({ medicines, onSelect }) {
@@ -25,7 +25,7 @@ export default function MedicineSearchBar({ medicines, onSelect }) {
   return (
     <div ref={ref} className="relative w-full">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+        <Icono nombre="search" size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
@@ -35,7 +35,7 @@ export default function MedicineSearchBar({ medicines, onSelect }) {
         />
         {query && (
           <button onClick={() => { setQuery(''); setOpen(false); }} className="absolute right-3 top-1/2 -translate-y-1/2">
-            <X className="h-5 w-5 text-slate-400" />
+            <Icono nombre="close" size={20} className="text-muted-foreground" />
           </button>
         )}
       </div>

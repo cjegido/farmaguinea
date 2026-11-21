@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { store } from '@/lib/dataStore';
 import { getPublicMedicine, loadStockForMedicine } from '@/lib/catalogo';
 import { esFarmaciaPublica } from '@/lib/pharmacyEstado';
-import { ArrowLeft, MapPin, BadgeCheck, Navigation, Clock, Pill, FileText, ChevronRight, Store } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
 import { medicineSubtitle, looksLikeComposition } from '@/lib/medicineSanitize';
@@ -114,12 +114,12 @@ export default function MedicationDetail() {
       <section className="border-b border-border bg-gradient-to-b from-emerald-50/70 to-background">
         <div className="mx-auto max-w-4xl px-4 pb-8 pt-6 lg:px-8">
           <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Volver
+            <Icono nombre="left" size={18} /> Volver
           </button>
 
           <div className="mt-6 flex items-start gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white shadow-sm">
-              <Pill className="h-7 w-7 text-primary" />
+              <Icono nombre="pill" size={30} className="text-primary" />
             </div>
             <div className="min-w-0">
               <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-3xl">{medicine.name}</h1>
@@ -141,7 +141,7 @@ export default function MedicationDetail() {
                 )}
                 {medicine.requires_prescription && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
-                    <FileText className="h-3 w-3" /> Requiere receta
+                    <Icono nombre="prescription" size={14} /> Requiere receta
                   </span>
                 )}
               </div>
@@ -192,7 +192,7 @@ export default function MedicationDetail() {
 
         {rows.length === 0 ? (
           <div className="surface px-6 py-10 text-center">
-            <Store className="mx-auto h-8 w-8 text-muted-foreground/50" />
+            <Icono nombre="store" size={32} className="mx-auto text-muted-foreground/50" />
             <p className="mt-2 font-medium text-foreground">Ahora mismo ninguna farmacia lo tiene disponible</p>
             <p className="mt-1 text-sm text-muted-foreground">Vuelve a consultarlo más tarde o busca un medicamento equivalente.</p>
           </div>
@@ -214,7 +214,7 @@ export default function MedicationDetail() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <p className="truncate font-semibold text-foreground">{p.name}</p>
-                      {p.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />}
+                      {p.verified && <Icono nombre="verified" size={18} className="shrink-0 text-primary" />}
                       <span className="shrink-0"><OpenStatusBadge pharmacy={p} showDetail={false} size="sm" /></span>
                       {i === 0 && rows.length > 1 && (
                         <span className="ml-1 shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200">
@@ -223,10 +223,10 @@ export default function MedicationDetail() {
                       )}
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.city || p.address}</span>
+                      <span className="inline-flex items-center gap-1"><Icono nombre="pin" size={14} /> {p.city || p.address}</span>
                       {dist != null && <span className="font-medium text-foreground">{formatDistance(dist)}</span>}
                       {a.last_updated_by_pharmacy && (
-                        <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {timeAgo(a.last_updated_by_pharmacy)}</span>
+                        <span className="inline-flex items-center gap-1"><Icono nombre="clock" size={14} /> {timeAgo(a.last_updated_by_pharmacy)}</span>
                       )}
                       {routeUrl && (
                         <span
@@ -234,7 +234,7 @@ export default function MedicationDetail() {
                           onClick={(e) => { e.preventDefault(); window.open(routeUrl, '_blank'); }}
                           className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                         >
-                          <Navigation className="h-3 w-3" /> Cómo llegar
+                          <Icono nombre="route" size={14} /> Cómo llegar
                         </span>
                       )}
                     </p>
@@ -243,7 +243,7 @@ export default function MedicationDetail() {
                     <p className="font-semibold tabular-nums text-foreground">{formatXAF(a.price)}</p>
                     <p className="mt-0.5 text-xs font-medium text-emerald-700">Disponible</p>
                   </div>
-                  <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" />
+                  <Icono nombre="caret-right" size={18} className="hidden shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" />
                 </Link>
               );
             })}

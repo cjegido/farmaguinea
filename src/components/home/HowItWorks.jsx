@@ -1,9 +1,9 @@
-import { Search, Store, Phone } from 'lucide-react';
+import Icono from '@/components/icons/Icono';
 
 const STEPS = [
-  { icon: Search, title: 'Busca el medicamento', text: 'Escribe el nombre comercial, el genérico o el principio activo.' },
-  { icon: Store, title: 'Compara farmacias', text: 'Consulta cuáles lo tienen, su precio orientativo y la distancia.' },
-  { icon: Phone, title: 'Contacta y recoge', text: 'Llama a la farmacia y pasa a recoger tu pedido.' },
+  { icon: 'search', title: 'Busca el medicamento', text: 'Escribe el nombre comercial, el genérico o el principio activo.' },
+  { icon: 'store', title: 'Compara farmacias', text: 'Consulta cuáles lo tienen, su precio orientativo y la distancia.' },
+  { icon: 'phone-call', title: 'Contacta y recoge', text: 'Llama a la farmacia y pasa a recoger tu pedido.' },
 ];
 
 export default function HowItWorks() {
@@ -20,8 +20,8 @@ export default function HowItWorks() {
         {STEPS.map((s, i) => (
           <li key={s.title} className="surface p-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
-                <s.icon className="h-5 w-5 text-primary" />
+              <span className="icono-tile icono-categoria">
+                <Icono nombre={s.icon} size={26} />
               </span>
               <span className="text-sm font-medium text-muted-foreground">Paso {i + 1}</span>
             </div>
