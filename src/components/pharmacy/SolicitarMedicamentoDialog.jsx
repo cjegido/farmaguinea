@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { FORMAS } from '@/lib/catalogo';
 import { useToast } from '@/components/ui/use-toast';
-import { Upload } from 'lucide-react';
+import { Upload } from '@/components/icons/IconosPanel';
 
 export default function SolicitarMedicamentoDialog({ open, onOpenChange, pharmacyId, onSent }) {
   const [form, setForm] = useState({ nombre_comercial: '', principio_activo: '', concentracion: '', forma: 'comprimido', notas: '' });

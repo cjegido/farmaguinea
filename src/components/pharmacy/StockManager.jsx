@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { store } from '@/lib/dataStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Pencil, Trash2, Package, Minus, Search, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, Package, Minus, Search, MapPin } from '@/components/icons/IconosPanel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StockForm from '@/components/pharmacy/StockForm';
 import { useToast } from '@/components/ui/use-toast';

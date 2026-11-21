@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, FileText, Pill } from 'lucide-react';
+import { Search, FileText, Pill } from '@/components/icons/IconosPanel';
 import { Input } from '@/components/ui/input';
 import { loadPharmacyStock, getPublicMedicine } from '@/lib/catalogo';
 import { availabilityByPharmacy, formatXAF } from '@/lib/stockStatus';

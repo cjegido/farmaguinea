@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, PackageX, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, PackageX, CheckCircle2 } from '@/components/icons/IconosPanel';
 import { stockStatus, daysUntilExpiry, LOW_STOCK_THRESHOLD, EXPIRY_WARNING_DAYS } from '@/lib/stockStatus';
 
 const GROUPS = [

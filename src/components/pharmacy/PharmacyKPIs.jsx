@@ -1,4 +1,4 @@
-import { Boxes, PackageCheck, AlertTriangle, PackageX, CalendarClock } from 'lucide-react';
+import { Boxes, PackageCheck, AlertTriangle, PackageX, CalendarClock } from '@/components/icons/IconosPanel';
 import { alertCounts, stockStatus } from '@/lib/stockStatus';
 
 export default function PharmacyKPIs({ items, onSelect }) {

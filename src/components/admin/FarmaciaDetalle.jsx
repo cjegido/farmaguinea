@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import {
   BadgeCheck, Phone, Mail, MapPin, UserRound, ShieldCheck, FileText, Image as ImageIcon,
   Loader2, Check, X, Ban, RotateCcw, Trash2, Save, Landmark, Clock, MessageCircle,
-} from 'lucide-react';
+} from '@/components/icons/IconosPanel';
 import { useToast } from '@/components/ui/use-toast';
 import { estadoConfig, estadoDe } from '@/lib/pharmacyEstado';
 import { scheduleSummary } from '@/lib/openingHours';

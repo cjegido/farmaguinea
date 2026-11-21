@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link2, Eye, Store, BadgeCheck } from 'lucide-react';
+import { Link2, Eye, Store, BadgeCheck } from '@/components/icons/IconosPanel';
 import { base44 } from '@/api/base44Client';
 
 const ESTADOS_CON_FARMACIA = ['registrada', 'verificada'];

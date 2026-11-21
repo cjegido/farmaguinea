@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Button } from '@/components/ui/button';
-import { ScanLine, X, Camera, AlertTriangle, Flashlight, FlashlightOff } from 'lucide-react';
+import { ScanLine, X, Camera, AlertTriangle, Flashlight, FlashlightOff } from '@/components/icons/IconosPanel';
 
 const FORMATS = [
   Html5QrcodeSupportedFormats.EAN_13,

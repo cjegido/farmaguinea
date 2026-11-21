@@ -1,4 +1,4 @@
-import { Plus, X, Copy } from 'lucide-react';
+import { Plus, X, Copy } from '@/components/icons/IconosPanel';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { DAYS } from '@/lib/openingHours';

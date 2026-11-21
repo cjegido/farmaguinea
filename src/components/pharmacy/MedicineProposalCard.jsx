@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { ShieldCheck, AlertTriangle, CircleAlert } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, CircleAlert } from '@/components/icons/IconosPanel';
 
 const FORMAS = ['comprimidos', 'capsulas', 'jarabe', 'crema', 'inyectable', 'otros'];
 const CATEGORIAS = ['analgesico', 'antibiotico', 'antihistaminico', 'cardiovascular', 'digestivo', 'respiratorio', 'dermatologico', 'antiparasitario', 'antimalarico', 'vacuna', 'otros'];

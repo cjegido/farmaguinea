@@ -1,5 +1,5 @@
 import { useAuth } from '@/lib/AuthContext';
-import { Shield, Package, CopyCheck, Brain, Database, Sparkles, Stethoscope, MapPin, Megaphone, HeartPulse, Pill } from 'lucide-react';
+import { Shield, Package, CopyCheck, Brain, Database, Sparkles, Stethoscope, MapPin, Megaphone, HeartPulse, Pill } from '@/components/icons/IconosPanel';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import FarmaciasPanel from '@/components/admin/FarmaciasPanel';
 import LearningPanel from '@/components/admin/LearningPanel';

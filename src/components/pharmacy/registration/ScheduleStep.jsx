@@ -1,6 +1,6 @@
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Clock, MoonStar } from 'lucide-react';
+import { Clock, MoonStar } from '@/components/icons/IconosPanel';
 import ScheduleEditor from '@/components/pharmacy/ScheduleEditor';
 import DutyShiftsEditor from '@/components/pharmacy/DutyShiftsEditor';
 import { malaboNow } from '@/lib/openingHours';

@@ -1,4 +1,4 @@
-import { Check, AlertCircle } from 'lucide-react';
+import { Check, AlertCircle } from '@/components/icons/IconosPanel';
 
 export default function FieldStatus({ error, valid, hint, validLabel = 'Correcto' }) {
   if (error) {

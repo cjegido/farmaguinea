@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { TrendingUp, MousePointerClick } from 'lucide-react';
+import { TrendingUp, MousePointerClick } from '@/components/icons/IconosPanel';
 
 const lunes = (dia) => {
   const d = new Date(`${dia}T00:00:00`);

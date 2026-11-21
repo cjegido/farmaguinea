@@ -22,7 +22,7 @@ import {
   ExternalLink,
   Clock,
   Loader2,
-} from 'lucide-react';
+} from '@/components/icons/IconosPanel';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { base44 } from '@/api/base44Client';

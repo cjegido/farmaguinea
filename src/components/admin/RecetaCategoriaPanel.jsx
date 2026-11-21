@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { CATEGORIAS, etiqueta } from '@/lib/catalogo';
-import { Loader2, Pill } from 'lucide-react';
+import { Loader2, Pill } from '@/components/icons/IconosPanel';
 
 // Edición rápida de «requiere receta» para toda una categoría del catálogo
 // maestro (por ejemplo, dejar todos los antipalúdicos iguales).

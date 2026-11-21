@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, TrendingUp, EyeOff } from 'lucide-react';
+import { Search, TrendingUp, EyeOff } from '@/components/icons/IconosPanel';
 import { base44 } from '@/api/base44Client';
 
 // Estadísticas de servicios: qué se busca en la ciudad de la farmacia y qué

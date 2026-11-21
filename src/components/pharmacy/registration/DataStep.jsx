@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Store, UserRound, Phone, MessageCircle, Mail, Building2 } from 'lucide-react';
+import { Store, UserRound, Phone, MessageCircle, Mail, Building2 } from '@/components/icons/IconosPanel';
 import FieldStatus from './FieldStatus';
 import { isEmail, isPhone, localPhone } from './registrationUtils';
 

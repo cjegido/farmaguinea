@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CloudOff, RefreshCw } from 'lucide-react';
+import { CloudOff, RefreshCw } from '@/components/icons/IconosPanel';
 import { getPending, subscribe, flushStock } from '@/lib/stockSync';
 
 export default function SyncStatusBar() {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, BellRing, Loader2 } from 'lucide-react';
+import { Bell, BellRing, Loader2 } from '@/components/icons/IconosPanel';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 

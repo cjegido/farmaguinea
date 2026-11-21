@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Clock3, Ban, XCircle } from 'lucide-react';
+import { Clock3, Ban, XCircle } from '@/components/icons/IconosPanel';
 import { estadoDe } from '@/lib/pharmacyEstado';
 
 // Aviso del estado de verificacion en el panel de la farmacia

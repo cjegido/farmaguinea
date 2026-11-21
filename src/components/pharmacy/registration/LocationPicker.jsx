@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, CircleMarker, useMap, useMapEvents } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
-import { LocateFixed, Loader2, MapPin } from 'lucide-react';
+import { LocateFixed, Loader2, MapPin } from '@/components/icons/IconosPanel';
 import { cityCoords } from './registrationUtils';
 
 function ClickHandler({ onPick }) {

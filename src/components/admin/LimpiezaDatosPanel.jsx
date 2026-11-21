@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { AlertTriangle, Trash2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Trash2, RefreshCw } from '@/components/icons/IconosPanel';
 import { useToast } from '@/components/ui/use-toast';
 
 const ENTIDADES = [

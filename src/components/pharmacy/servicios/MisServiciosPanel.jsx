@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons/IconosPanel';
 import { Switch } from '@/components/ui/switch';
 import { base44 } from '@/api/base44Client';
 import { cargarServicios, iconoServicio } from '@/lib/servicios';

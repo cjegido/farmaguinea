@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from '@/components/icons/IconosPanel';
 
 const FILAS = [
   { tipo: 'paso', paso: 1, label: 'Vieron el paso 1' },

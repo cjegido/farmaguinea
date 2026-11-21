@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { store } from '@/lib/dataStore';
-import { ArrowDownToLine, ArrowUpFromLine, History } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, History } from '@/components/icons/IconosPanel';
 
 export default function StockHistory({ pharmacyId }) {
   const [movements, setMovements] = useState([]);

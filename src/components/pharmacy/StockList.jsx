@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Package, AlertTriangle, Clock } from 'lucide-react';
-import { format, isAfter, isBefore, addMonths } from 'date-fns';
+import { Package, AlertTriangle, Clock } from '@/components/icons/IconosPanel';
+import { format, isBefore, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 function ExpiryBadge({ expiryDate }) {

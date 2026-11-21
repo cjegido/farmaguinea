@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
-import { Inbox, CheckCircle2, XCircle, Loader2, Mail, MapPin, Clock } from 'lucide-react';
+import { Inbox, Loader2, Mail, MapPin } from '@/components/icons/IconosPanel';
 import LeadDetailModal from '@/components/admin/LeadDetailModal';
 
 const statusConfig = {

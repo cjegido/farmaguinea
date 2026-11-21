@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { FileText, ImagePlus, X, Loader2, ShieldCheck, Check, BadgeCheck, MapPin, Phone } from 'lucide-react';
+import { FileText, ImagePlus, X, Loader2, ShieldCheck, Check, BadgeCheck, MapPin, Phone } from '@/components/icons/IconosPanel';
 import FieldStatus from './FieldStatus';
 
 function UploadBox({ label, hint, fileName, onPick, onClear, required }) {

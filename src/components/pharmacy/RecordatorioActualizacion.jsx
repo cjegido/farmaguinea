@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Clock, ArrowRight } from 'lucide-react';
+import { Clock, ArrowRight } from '@/components/icons/IconosPanel';
 
 const DIAS_AVISO = 5;
 

@@ -1,6 +1,4 @@
-import { Wifi, WifiOff, CloudUpload, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-
+import { Wifi, WifiOff, CloudUpload, Loader2 } from '@/components/icons/IconosPanel';
 export default function OfflineSyncIndicator({ isOnline, pendingCount, isSyncing }) {
   if (isOnline && pendingCount === 0 && !isSyncing) {
     return (

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Pencil, Trash2, RefreshCw } from 'lucide-react';
-import { iconoDolencia, cargarDolencias } from '@/lib/dolencias';
+import { Plus, Pencil, Trash2, RefreshCw } from '@/components/icons/IconosPanel';
+import { iconoDolencia } from '@/lib/dolencias';
 import { cargarServicios } from '@/lib/servicios';
 import DolenciaForm from './DolenciaForm';
 

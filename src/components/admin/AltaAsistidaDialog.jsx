@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, Store } from 'lucide-react';
+import { Loader2, Store } from '@/components/icons/IconosPanel';
 import { useToast } from '@/components/ui/use-toast';
 import { CITY_NAMES } from '@/components/pharmacy/registration/registrationUtils';
 

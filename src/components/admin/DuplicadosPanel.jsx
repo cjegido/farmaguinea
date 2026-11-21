@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { CopyCheck, RefreshCw } from 'lucide-react';
+import { CopyCheck, RefreshCw } from '@/components/icons/IconosPanel';
 import { claveDuplicado, etiqueta, FORMAS } from '@/lib/catalogo';
 import { useToast } from '@/components/ui/use-toast';
 

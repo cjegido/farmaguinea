@@ -16,7 +16,7 @@ import {
   Loader2,
   CheckCircle2,
   ShieldCheck,
-} from 'lucide-react';
+} from '@/components/icons/IconosPanel';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 

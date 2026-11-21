@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Loader2, Store, Plus, MapPin, UserRound, ShieldCheck, Inbox } from 'lucide-react';
+import { Loader2, Plus, MapPin, UserRound, ShieldCheck, Inbox } from '@/components/icons/IconosPanel';
 import { useToast } from '@/components/ui/use-toast';
 import { estadoConfig, ESTADO_OPCIONES, estadoDe } from '@/lib/pharmacyEstado';
 import FarmaciaDetalle from '@/components/admin/FarmaciaDetalle';

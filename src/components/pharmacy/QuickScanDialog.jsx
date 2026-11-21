@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import BarcodeScanner from '@/components/pharmacy/BarcodeScanner';
 import StockForm from '@/components/pharmacy/StockForm';
-import { ScanLine, CheckCircle2 } from 'lucide-react';
+import { ScanLine, CheckCircle2 } from '@/components/icons/IconosPanel';
 
 export default function QuickScanDialog({ pharmacyId, medicines = [], onSaved, trigger }) {
   const [open, setOpen] = useState(false);

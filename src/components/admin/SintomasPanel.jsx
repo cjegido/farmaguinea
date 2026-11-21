@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import { SINTOMAS_INICIALES } from '@/lib/sintomas';
-import { Plus, Save, Trash2, RefreshCw, Pencil } from 'lucide-react';
+import { Plus, Save, Trash2, RefreshCw, Pencil } from '@/components/icons/IconosPanel';
 
 const VACIO = { nombre: '', sinonimos: '', principios: '', aviso: '', orden: 99, activo: true };
 

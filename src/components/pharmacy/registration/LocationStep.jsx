@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MapPin, Landmark, Building2 } from 'lucide-react';
+import { MapPin, Landmark, Building2 } from '@/components/icons/IconosPanel';
 import FieldStatus from './FieldStatus';
 import LocationPicker from './LocationPicker';
 import { CITY_NAMES } from './registrationUtils';

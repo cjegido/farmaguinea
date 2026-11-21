@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MessageCircle, Phone } from 'lucide-react';
+import { MessageCircle, Phone } from '@/components/icons/IconosPanel';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 

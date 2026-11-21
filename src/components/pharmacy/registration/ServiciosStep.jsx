@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons/IconosPanel';
 import { cargarServicios, iconoServicio } from '@/lib/servicios';
 
 // Paso opcional del registro: casillas grandes (icono + nombre) y precio opcional.

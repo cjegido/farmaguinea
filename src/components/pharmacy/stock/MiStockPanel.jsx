@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Plus, CheckCheck, Upload, ListChecks, AlertTriangle, Package } from 'lucide-react';
+import { Search, Plus, CheckCheck, Upload, ListChecks, AlertTriangle, Package } from '@/components/icons/IconosPanel';
 import { CATEGORIAS, normalizar } from '@/lib/catalogo';
 import { useToast } from '@/components/ui/use-toast';
 import StockRow from './StockRow';

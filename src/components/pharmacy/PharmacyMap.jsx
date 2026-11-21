@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import { Navigation, MapPin } from 'lucide-react';
+import { Navigation, MapPin } from '@/components/icons/IconosPanel';
 
 export default function PharmacyMap({ pharmacy, userLocation }) {
   const [abierto, setAbierto] = useState(false);

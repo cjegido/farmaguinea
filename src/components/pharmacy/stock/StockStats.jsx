@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Search, Phone, MessageCircle, Navigation, PackageX } from 'lucide-react';
+import { Search, Phone, MessageCircle, Navigation, PackageX } from '@/components/icons/IconosPanel';
 
 const ICONOS = {
   aparicion_busqueda: Search,

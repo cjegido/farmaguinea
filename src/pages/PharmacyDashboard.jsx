@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDashboard, Settings, BarChart3, Stethoscope } from 'lucide-react';
+import { Store, Package, AlertTriangle, History, Info, Bell, LayoutDashboard, Settings, BarChart3, Stethoscope } from '@/components/icons/IconosPanel';
 import { Button } from '@/components/ui/button';
 import PharmacyQR from '@/components/pharmacy/PharmacyQR';
 import { alertCounts } from '@/lib/stockStatus';

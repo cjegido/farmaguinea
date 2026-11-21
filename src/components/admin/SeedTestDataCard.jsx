@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Database, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Database, Loader2, CheckCircle2, AlertTriangle } from '@/components/icons/IconosPanel';
 import { apiErrorMessage } from '@/lib/apiError';
 
 // Carga el catalogo de 100 medicamentos y la farmacia de prueba "Farmacia Annobón" con 50 en stock.

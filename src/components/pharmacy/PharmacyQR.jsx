@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, Printer, QrCode, Copy, Check } from 'lucide-react';
+import { Download, Printer, QrCode, Copy, Check } from '@/components/icons/IconosPanel';
 import { Button } from '@/components/ui/button';
 import { LogoMark } from '@/components/Logo';
 

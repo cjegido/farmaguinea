@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Search, Check } from 'lucide-react';
+import { Search, Check } from '@/components/icons/IconosPanel';
 import { DISPONIBILIDAD, normalizar, etiqueta, FORMAS } from '@/lib/catalogo';
 import { useToast } from '@/components/ui/use-toast';
 

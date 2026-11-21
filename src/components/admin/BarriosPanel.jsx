@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { CIUDADES, BARRIOS } from '@/lib/zona';
 import { invalidarBarrios } from '@/lib/barrios';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '@/components/icons/IconosPanel';
 
 export default function BarriosPanel() {
   const [ciudad, setCiudad] = useState(CIUDADES[0]);

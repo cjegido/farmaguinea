@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Check, AlertTriangle } from 'lucide-react';
+import { Search, Check, AlertTriangle } from '@/components/icons/IconosPanel';
 import { normalizar } from '@/lib/catalogo';
 import { esencialesComoFilas } from '@/lib/esenciales';
 import { mejorCoincidencia } from '@/lib/catalogoMatch';
