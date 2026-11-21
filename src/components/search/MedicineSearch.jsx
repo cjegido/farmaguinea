@@ -17,7 +17,7 @@ function rango(st) {
   return st.min === st.max ? `${xaf(st.min)} XAF` : `${xaf(st.min)}–${xaf(st.max)} XAF`;
 }
 
-export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd }) {
+export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -42,12 +42,12 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
   useEffect(() => { setRecientes(leerRecientes()); }, []);
   useEffect(() => { setActive(0); }, [q]);
 
-  const { principales, alternativas, sintoma, hayResultados } = useMemo(() => {
-    if (!buscando) return { principales: [], alternativas: [], sintoma: null, hayResultados: false };
-    const r = buscarMedicamentos(medicines, diferido);
+  const { principales, alternativas, sintoma, avisos, hayResultados } = useMemo(() => {
+    if (!buscando) return { principales: [], alternativas: [], sintoma: null, avisos: [], hayResultados: false };
+    const r = buscarMedicamentos(medicines, diferido, { sintomas, stats });
     const g = agrupar(r.resultados, medicines, stats);
-    // Los que no tienen stock quedan al final
-    const orden = [...g.principales].sort((a, b) => {
+    // Por sintoma manda el orden recomendado; si no, los que no tienen stock al final
+    const orden = r.porSintoma ? g.principales : [...g.principales].sort((a, b) => {
       const ca = stats[a.id]?.count > 0 ? 1 : 0;
       const cb = stats[b.id]?.count > 0 ? 1 : 0;
       return cb - ca;
@@ -56,13 +56,19 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       principales: consolidateMedicines(orden, stats, selectedIds),
       alternativas: g.alternativas,
       sintoma: r.sintoma,
+      avisos: r.avisos,
       hayResultados: orden.length > 0,
     };
-  }, [diferido, buscando, medicines, stats, selectedIds]);
+  }, [diferido, buscando, medicines, stats, selectedIds, sintomas]);
 
+  // El aviso de instalacion solo cuenta si la busqueda encontro algo con stock
+  const conStock = useMemo(
+    () => principales.some(({ medicine }) => (stats[medicine.id]?.count || 0) > 0),
+    [principales, stats]
+  );
   useEffect(() => {
-    if (hayResultados) window.dispatchEvent(new CustomEvent('fg:busqueda-ok'));
-  }, [hayResultados]);
+    if (conStock) window.dispatchEvent(new CustomEvent('fg:busqueda-ok'));
+  }, [conStock]);
 
   useEffect(() => {
     const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -190,9 +196,11 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       {open && buscando && (
         <div className="absolute z-30 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-xl border border-border bg-popover shadow-xl shadow-slate-900/10">
           {sintoma && (
-            <p className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-900">
-              Orientativo. Consulta siempre a tu farmacéutico.
-            </p>
+            <div className="border-b border-amber-200 bg-amber-50 px-3 py-2">
+              {avisos.map((aviso) => (
+                <p key={aviso} className="text-[11px] leading-snug text-amber-900">{aviso}</p>
+              ))}
+            </div>
           )}
 
           {!hayResultados ? (
@@ -240,9 +248,14 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
 
               {alternativas.length > 0 && (
                 <>
-                  <p className="border-y border-border bg-muted/60 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Mismo principio activo (alternativas)
-                  </p>
+                  <div className="border-y border-border bg-muted/60 px-3 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Mismo principio activo (alternativas)
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                      Mismo principio activo y dosis. Confirma siempre con tu farmacéutico.
+                    </p>
+                  </div>
                   {alternativas.map((m) => {
                     const st = stats[m.id];
                     const hasStock = st && st.count > 0;

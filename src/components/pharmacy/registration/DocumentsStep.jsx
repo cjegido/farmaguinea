@@ -53,10 +53,11 @@ export default function DocumentsStep({
   return (
     <div className="space-y-5">
       <div>
-        <Label className="flex items-center gap-1.5 text-sm">
+        <Label htmlFor="reg-licencia" className="flex items-center gap-1.5 text-sm">
           <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Nº de licencia sanitaria *
         </Label>
         <Input
+          id="reg-licencia"
           placeholder="Ej: MS-2024-00123"
           value={form.license_number}
           onChange={(e) => onChange('license_number', e.target.value)}

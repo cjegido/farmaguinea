@@ -1,5 +1,6 @@
 import { Store, ShieldCheck, Clock, TrendingUp, Users, BadgeCheck, Check } from 'lucide-react';
 import PublicaForm from '@/components/pharmacy/PublicaForm';
+import { usePageMeta } from '@/lib/seo';
 
 const BENEFITS = [
   { icon: TrendingUp, title: 'Más visibilidad', text: 'Llega a los clientes que buscan medicamentos cerca de ti.' },
@@ -15,6 +16,11 @@ const HIGHLIGHTS = [
 ];
 
 export default function PublicaTuFarmacia() {
+  usePageMeta({
+    title: 'Registra tu farmacia gratis en FarmaGuinea | Más clientes en Guinea Ecuatorial',
+    description: 'Publica tu farmacia gratis en FarmaGuinea y aparece en el buscador de medicamentos de Guinea Ecuatorial. Sin comisiones, con panel de inventario y sello de farmacia verificada.',
+  });
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 lg:px-8 lg:py-14">
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_460px] lg:gap-14">

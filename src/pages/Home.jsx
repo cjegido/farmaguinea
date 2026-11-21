@@ -12,6 +12,7 @@ import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
 import CityPicker from '@/components/search/CityPicker';
 import LocationBar from '@/components/search/LocationBar';
+import CaptacionCard from '@/components/search/CaptacionCard';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
 import InstallPrompt from '@/components/InstallPrompt';
 import { useZona } from '@/hooks/useZona';
@@ -22,6 +23,7 @@ export default function Home() {
   const [medicines, setMedicines] = useState([]);
   const [pharmacies, setPharmacies] = useState([]);
   const [stockItems, setStockItems] = useState([]);
+  const [sintomas, setSintomas] = useState(null);
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [cargando, setCargando] = useState(true);
   const { zona, setZona, location, source, gpsStatus, useMyLocation } = useZona(pharmacies);
@@ -29,10 +31,11 @@ export default function Home() {
 
   useEffect(() => {
     loadPublicData()
-      .then(({ medicines: m, pharmacies: p, stockItems: s }) => {
+      .then(({ medicines: m, pharmacies: p, stockItems: s, sintomas: sx }) => {
         setMedicines(m);
         setPharmacies(p);
         setStockItems(s);
+        setSintomas(sx || null);
       })
       .catch(() => {})
       .finally(() => setCargando(false));
@@ -90,6 +93,7 @@ export default function Home() {
               ciudad={zona.city}
               selectedIds={selectedMeds.map((m) => m.id)}
               onAdd={addMed}
+              sintomas={sintomas}
             />
           </div>
 
@@ -105,6 +109,10 @@ export default function Home() {
 
       <div className="mx-auto max-w-6xl px-4 pb-4 lg:px-8">
         <QuickAccess />
+
+        {!cargando && farmaciasZona.length < 3 && (
+          <CaptacionCard ciudad={zona.city} total={farmaciasZona.length} />
+        )}
 
         {cargando && (
           <div className="mt-4 space-y-2" aria-hidden="true">

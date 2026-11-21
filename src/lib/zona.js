@@ -16,8 +16,8 @@ const CENTROS = {
 };
 
 export const BARRIOS = {
-  Malabo: ['Centro', 'Ela Nguema', 'Los Ángeles', 'Caracolas', 'Semu', 'Banapá', 'Paraíso', 'Buena Esperanza', 'Santa Isabel', 'Campo Yaoundé', 'Ewaiso', 'Sampaka'],
-  Bata: ['Centro', 'Ncolombong', 'Comandachina', 'Mondoasi', 'Ikunde', 'Asonga', 'Bomudi', 'Utonde', 'Nkoantoma', 'Alena'],
+  Malabo: ['Centro', 'Ela Nguema', 'Los Ángeles', 'Caracolas', 'Semu', 'Banapá', 'Sampaka', 'Campo Yaoundé', 'Lampert', 'Paraíso', 'Malabo II', 'Buena Esperanza', 'Alcaide'],
+  Bata: ['Centro', 'Ncolombong', 'Comandachina', 'Mondoasi', 'Ikunde', 'Asonga', 'Ntobo', 'Lia', 'Ekuku', 'Bome', 'Mbangan'],
   'Ebebiyín': ['Centro', 'Bidjap', 'Eyang', 'Nsomo', 'Kié-Osí'],
   Mongomo: ['Centro', 'Nsangayong', 'Bisún', 'Mengomé', 'Abumnsok'],
   Luba: ['Centro', 'Batete', 'Boniche', 'Sampaka', 'Musola'],

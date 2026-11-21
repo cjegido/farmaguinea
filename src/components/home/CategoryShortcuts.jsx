@@ -25,6 +25,7 @@ export default function CategoryShortcuts() {
         <Link
           key={to}
           to={to}
+          aria-label={`Categoría ${label}`}
           className={`group flex items-center gap-3 rounded-xl border p-3 transition-shadow hover:shadow-md ${tone}`}
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/70">

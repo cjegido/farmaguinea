@@ -74,6 +74,11 @@
       "default": false,
       "description": "Medicamento sensible (VIH, salud sexual, anticonceptivos)"
     },
+    "excluir_de_busqueda_por_sintoma": {
+      "type": "boolean",
+      "default": false,
+      "description": "No mostrar nunca en las busquedas por sintoma"
+    },
     "activo": {
       "type": "boolean",
       "default": true,

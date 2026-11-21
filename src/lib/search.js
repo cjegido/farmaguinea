@@ -1,28 +1,18 @@
 import { normalizar } from '@/lib/catalogo';
+import { principiosActivos, sonEquivalentes } from '@/lib/equivalencia';
+import { SINTOMAS_INICIALES } from '@/lib/sintomas';
 
 // Busqueda tolerante: ignora tildes, mayusculas, espacios y signos; admite faltas
-// de ortografia habituales y entiende sinonimos, categorias y sintomas.
+// de ortografia habituales. Las busquedas por sintoma usan la tabla editable de
+// administracion y solo devuelven medicamentos seguros y relevantes.
 
-// Sintomas y palabras populares -> terminos que existen en el catalogo maestro.
-export const SINTOMAS = {
-  paludismo: ['antipaludico', 'artemeter', 'lumefantrina', 'artesunato', 'quinina', 'coartem', 'malaria'],
-  malaria: ['antipaludico', 'artemeter', 'lumefantrina', 'artesunato', 'quinina', 'coartem'],
-  fiebre: ['analgesico', 'paracetamol', 'ibuprofeno', 'antipiretico'],
-  dolor: ['analgesico', 'paracetamol', 'ibuprofeno', 'diclofenaco', 'naproxeno', 'tramadol'],
-  cabeza: ['analgesico', 'paracetamol', 'ibuprofeno', 'aspirina'],
-  tos: ['jarabe', 'dextrometorfano', 'ambroxol', 'bromhexina', 'salbutamol'],
-  garganta: ['antibiotico', 'amoxicilina', 'antiinflamatorio'],
-  diarrea: ['rehidratacion', 'sro', 'sales', 'loperamida', 'zinc'],
-  vomito: ['rehidratacion', 'sro', 'metoclopramida'],
-  alergia: ['antihistaminico', 'cetirizina', 'loratadina', 'clorfenamina'],
-  infeccion: ['antibiotico', 'amoxicilina', 'azitromicina', 'ciprofloxacino'],
-  tension: ['hipertension', 'amlodipino', 'enalapril', 'atenolol', 'losartan', 'captopril'],
-  azucar: ['diabetes', 'metformina', 'insulina', 'glibenclamida'],
-  parasitos: ['antiparasitario', 'albendazol', 'mebendazol', 'ivermectina'],
-  hongos: ['antimicotico', 'clotrimazol', 'fluconazol', 'terbinafina'],
-  herida: ['antiseptico', 'povidona', 'clorhexidina'],
-  ninos: ['pediatria', 'jarabe', 'gotas', 'suspension'],
-};
+// Nunca se ofrecen en una busqueda por sintoma.
+const OPIOIDES = [
+  'tramadol', 'codeina', 'morfina', 'fentanilo', 'oxicodona', 'hidromorfona',
+  'buprenorfina', 'metadona', 'tapentadol', 'dihidrocodeina', 'petidina',
+];
+
+const AVISO_BASE = 'Orientativo. Consulta siempre a tu farmacéutico.';
 
 function distancia(a, b) {
   if (a === b) return 0;
@@ -78,48 +68,107 @@ export function puntuar(med, q) {
   return 0;
 }
 
-export function buscarMedicamentos(medicines, query) {
+// Sintoma de la tabla que corresponde a lo escrito (gana el nombre mas especifico).
+export function buscarSintoma(query, sintomas) {
   const q = normalizar(query);
-  if (q.length < 2) return { resultados: [], sintoma: null, soloSintoma: false };
-
-  const sintoma = Object.keys(SINTOMAS).find((s) => q.length >= 3 && (s.startsWith(q) || q.includes(s)));
-  const terminos = sintoma ? SINTOMAS[sintoma] : [];
-
-  const scored = [];
-  (medicines || []).forEach((m) => {
-    let score = puntuar(m, q);
-    if (sintoma) {
-      const heno = normalizar([m.name, m.active_ingredient, m.category, ...(m.sinonimos || [])].join(' '));
-      if (terminos.some((t) => heno.includes(t))) score = Math.max(score, 35);
-    }
-    if (score > 0) scored.push({ m, score });
+  if (q.length < 3) return null;
+  const tabla = sintomas && sintomas.length ? sintomas : SINTOMAS_INICIALES;
+  let mejor = null;
+  tabla.filter((s) => s.activo !== false && s.nombre).forEach((s) => {
+    const claves = [s.nombre, ...(s.sinonimos || [])].map(normalizar).filter((c) => c.length >= 3);
+    claves.forEach((c) => {
+      const coincide = c === q || c.startsWith(q) || q.startsWith(c) || (q.length >= 4 && c.includes(q));
+      if (!coincide) return;
+      if (!mejor || c.length > mejor.longitud) mejor = { sintoma: s, longitud: c.length };
+    });
   });
-
-  scored.sort((a, b) => b.score - a.score);
-  return {
-    resultados: scored.map((s) => s.m),
-    sintoma,
-    soloSintoma: !!sintoma && scored.every((s) => s.score < 50),
-  };
+  return mejor ? mejor.sintoma : null;
 }
 
-// Primeros resultados y, aparte, alternativas con el mismo principio activo (mas baratas primero).
-export function agrupar(resultados, medicines, stats = {}) {
-  const principales = resultados.slice(0, 5);
-  const ids = new Set(principales.map((m) => m.id));
-  const principios = new Set();
-  principales.forEach((m) => {
-    tokens(m.active_ingredient || m.generic_name).forEach((t) => {
-      if (t.length > 4) principios.add(t);
+// Opioides, inyectables, con receta y exclusiones especiales quedan fuera.
+export function esSeguroPorSintoma(med) {
+  if (med?.requires_prescription) return false;
+  if (med?.excluir_de_busqueda_por_sintoma) return false;
+  const forma = normalizar(med?.forma_farmaceutica || '');
+  const nombre = normalizar(med?.name || '');
+  if (forma.includes('inyectable') || nombre.includes('ampolla') || nombre.includes('inyectable')) return false;
+  const principios = principiosActivos(med);
+  return !principios.some((p) => OPIOIDES.some((o) => p.includes(o)));
+}
+
+function buscarPorSintoma(medicines, sintoma, stats) {
+  const objetivos = (sintoma.principios || []).map(normalizar).filter(Boolean);
+  const formas = (sintoma.formas || []).map(normalizar).filter(Boolean);
+  if (!objetivos.length) return [];
+
+  const encontrados = [];
+  (medicines || []).forEach((m) => {
+    if (!esSeguroPorSintoma(m)) return;
+    const principios = principiosActivos(m);
+    const indice = objetivos.findIndex((o) => principios.some((p) => p === o || p.includes(o) || o.includes(p)));
+    if (indice < 0) return;
+    if (formas.length) {
+      const forma = normalizar(m.forma_farmaceutica || '');
+      if (!formas.some((f) => forma.includes(f))) return;
+    }
+    encontrados.push({
+      m,
+      indice,
+      combinacion: principios.length > 1 ? 1 : 0,
+      sinStock: stats[m.id]?.count > 0 ? 0 : 1,
     });
   });
 
-  const alternativas = principios.size
-    ? (medicines || [])
-        .filter((m) => !ids.has(m.id) && tokens(m.active_ingredient || m.generic_name).some((t) => principios.has(t)))
-        .sort((a, b) => (stats[a.id]?.min ?? Number.MAX_SAFE_INTEGER) - (stats[b.id]?.min ?? Number.MAX_SAFE_INTEGER))
-        .slice(0, 3)
-    : [];
+  encontrados.sort((a, b) => a.indice - b.indice
+    || a.combinacion - b.combinacion
+    || a.sinStock - b.sinStock
+    || normalizar(a.m.name).localeCompare(normalizar(b.m.name)));
 
-  return { principales, alternativas };
+  return encontrados.map((e) => e.m);
+}
+
+export function buscarMedicamentos(medicines, query, opciones = {}) {
+  const { sintomas = null, stats = {} } = opciones;
+  const q = normalizar(query);
+  if (q.length < 2) return { resultados: [], sintoma: null, avisos: [], porSintoma: false };
+
+  const sintoma = buscarSintoma(query, sintomas);
+  if (sintoma) {
+    return {
+      resultados: buscarPorSintoma(medicines, sintoma, stats),
+      sintoma,
+      avisos: [AVISO_BASE, sintoma.aviso].filter(Boolean),
+      porSintoma: true,
+    };
+  }
+
+  const scored = [];
+  (medicines || []).forEach((m) => {
+    const score = puntuar(m, q);
+    if (score > 0) scored.push({ m, score });
+  });
+  scored.sort((a, b) => b.score - a.score);
+
+  return { resultados: scored.map((s) => s.m), sintoma: null, avisos: [], porSintoma: false };
+}
+
+// Primeros resultados y, aparte, solo los equivalentes reales (mismos principios,
+// misma dosis y misma forma o comprimido/capsula).
+export function agrupar(resultados, medicines, stats = {}) {
+  const principales = resultados.slice(0, 5);
+  const alternativas = [];
+
+  principales.forEach((base) => {
+    (medicines || []).forEach((m) => {
+      if (principales.some((p) => p.id === m.id)) return;
+      if (alternativas.some((a) => a.id === m.id)) return;
+      if (!sonEquivalentes(base, m)) return;
+      alternativas.push(m);
+    });
+  });
+
+  alternativas.sort((a, b) =>
+    (stats[a.id]?.min ?? Number.MAX_SAFE_INTEGER) - (stats[b.id]?.min ?? Number.MAX_SAFE_INTEGER));
+
+  return { principales, alternativas: alternativas.slice(0, 3) };
 }

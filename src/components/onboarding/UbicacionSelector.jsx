@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LocateFixed, Search, Check, Loader2 } from 'lucide-react';
 import { CIUDADES, barriosDe } from '@/lib/zona';
+import { useBarrios, guardarBarrio } from '@/lib/barrios';
 
 // Selector de ubicación reutilizado por la bienvenida y por el cambio de zona.
 export default function UbicacionSelector({
@@ -17,6 +18,9 @@ export default function UbicacionSelector({
   const [otra, setOtra] = useState(false);
   const [otraTexto, setOtraTexto] = useState('');
   const [buscar, setBuscar] = useState('');
+  const mapaBarrios = useBarrios();
+  const [otroBarrio, setOtroBarrio] = useState(false);
+  const [barrioTexto, setBarrioTexto] = useState('');
 
   useEffect(() => {
     if (zona?.city) { setCiudad(zona.city); setVerCiudades(true); }
@@ -30,10 +34,10 @@ export default function UbicacionSelector({
   const listaCiudades = useMemo(() => [...new Set([...CIUDADES, ...(ciudades || [])])], [ciudades]);
 
   const barrios = useMemo(() => {
-    const base = barriosDe(ciudad);
+    const base = mapaBarrios?.[ciudad] || barriosDe(ciudad);
     const q = buscar.trim().toLowerCase();
     return q ? base.filter((b) => b.toLowerCase().includes(q)) : base;
-  }, [ciudad, buscar]);
+  }, [ciudad, buscar, mapaBarrios]);
 
   const seleccionarCiudad = (c) => {
     setCiudad(c);
@@ -143,13 +147,48 @@ export default function UbicacionSelector({
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => onSelect?.({ city: ciudad, barrio: '' })}
-                className="mt-2 h-10 w-full rounded-lg border border-dashed border-border text-sm text-muted-foreground"
-              >
-                Omitir barrio
-              </button>
+              {!otroBarrio ? (
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelect?.({ city: ciudad, barrio: '' })}
+                    className="h-10 flex-1 rounded-lg border border-dashed border-border text-sm text-muted-foreground"
+                  >
+                    Omitir barrio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOtroBarrio(true)}
+                    className="h-10 flex-1 rounded-lg border border-dashed border-border text-sm text-muted-foreground"
+                  >
+                    Otro barrio
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    value={barrioTexto}
+                    onChange={(e) => setBarrioTexto(e.target.value)}
+                    placeholder="Escribe tu barrio"
+                    aria-label="Otro barrio"
+                    className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base text-foreground"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nombre = barrioTexto.trim();
+                      if (!nombre) return;
+                      guardarBarrio(ciudad, nombre);
+                      onSelect?.({ city: ciudad, barrio: nombre });
+                      setOtroBarrio(false);
+                      setBarrioTexto('');
+                    }}
+                    className="h-11 shrink-0 rounded-lg border border-input px-4 text-sm font-semibold text-foreground"
+                  >
+                    Usar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

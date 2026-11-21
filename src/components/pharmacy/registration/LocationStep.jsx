@@ -12,10 +12,11 @@ export default function LocationStep({ form, errors, onChange, onPickLocation })
   return (
     <div className="space-y-4">
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-ciudad" className={LABEL_CLASS}>
           <MapPin className="h-3.5 w-3.5 text-primary" /> Ciudad *
         </Label>
         <select
+          id="reg-ciudad"
           value={form.city}
           onChange={(e) => onChange('city', e.target.value)}
           className={`${SELECT_CLASS} ${errors.city ? 'border-destructive' : 'border-input'}`}
@@ -29,10 +30,11 @@ export default function LocationStep({ form, errors, onChange, onPickLocation })
       </div>
 
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-barrio" className={LABEL_CLASS}>
           <Building2 className="h-3.5 w-3.5 text-primary" /> Barrio *
         </Label>
         <Input
+          id="reg-barrio"
           placeholder="Ej: Barrio Caracolas"
           value={form.street}
           onChange={(e) => onChange('street', e.target.value)}
@@ -42,10 +44,11 @@ export default function LocationStep({ form, errors, onChange, onPickLocation })
       </div>
 
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-direccion" className={LABEL_CLASS}>
           <MapPin className="h-3.5 w-3.5 text-primary" /> Dirección *
         </Label>
         <Input
+          id="reg-direccion"
           placeholder="Ej: Calle de la Independencia, local 4"
           value={form.address}
           onChange={(e) => onChange('address', e.target.value)}
@@ -55,10 +58,11 @@ export default function LocationStep({ form, errors, onChange, onPickLocation })
       </div>
 
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-referencia" className={LABEL_CLASS}>
           <Landmark className="h-3.5 w-3.5 text-primary" /> Punto de referencia
         </Label>
         <Input
+          id="reg-referencia"
           placeholder="Ej: frente al mercado central"
           value={form.reference_point}
           onChange={(e) => onChange('reference_point', e.target.value)}

@@ -5,6 +5,8 @@ import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { esFarmaciaPublica } from '@/lib/pharmacyEstado';
 import { leerCachePublica, guardarCachePublica } from '@/lib/catalogCache';
+import { tablaSintomas } from '@/lib/sintomas';
+import { dosisDe } from '@/lib/dosis';
 
 export const CATEGORIAS = [
   { value: 'antipaludico', label: 'Antipalúdicos' },
@@ -61,14 +63,17 @@ export function normalizar(v) {
     .trim();
 }
 
-// Clave para detectar duplicados: principio activo + concentracion + forma
+// Clave para detectar duplicados: principios activos (sin orden, sin tildes ni
+// signos) + dosis normalizada por componente + forma.
 export function claveDuplicado(med) {
   const principios = (Array.isArray(med?.principio_activo) ? med.principio_activo : [med?.principio_activo])
     .filter(Boolean)
-    .map(normalizar)
+    .map((p) => normalizar(p).replace(/\s+/g, ' ').trim())
     .sort()
     .join('+');
-  return `${principios}|${normalizar(med?.concentracion)}|${normalizar(med?.forma)}`;
+  const dosis = dosisDe(med).join('+');
+  const forma = normalizar(med?.forma).replace(/s$/, '');
+  return `${principios}|${dosis}|${forma}`;
 }
 
 export function catalogoToMedicine(c) {
@@ -78,10 +83,12 @@ export function catalogoToMedicine(c) {
     name: c.nombre_comercial,
     generic_name: principios.join(', '),
     active_ingredient: principios.join(', '),
+    principios,
     concentration: c.concentracion,
     forma_farmaceutica: c.forma,
     category: c.categoria,
     requires_prescription: !!c.requiere_receta,
+    excluir_de_busqueda_por_sintoma: !!c.excluir_de_busqueda_por_sintoma,
     manufacturer: c.laboratorio,
     description: c.presentacion || '',
     sinonimos: Array.isArray(c.sinonimos) ? c.sinonimos : [],
@@ -117,12 +124,13 @@ export async function loadPublicData() {
     return { ...cache.datos, cacheTs: cache.ts };
   }
 
-  const [catalogo, stockNuevo, farmacias, medicamentosAntiguos, stockAntiguo] = await Promise.all([
+  const [catalogo, stockNuevo, farmacias, medicamentosAntiguos, stockAntiguo, sintomas] = await Promise.all([
     base44.entities.CatalogoMaestro.list().catch(() => []),
     base44.entities.StockFarmacia.list().catch(() => []),
     store.Pharmacy.list().catch(() => []),
     store.Medicine.list().catch(() => []),
     store.StockItem.list().catch(() => []),
+    base44.entities.Sintoma.list().catch(() => []),
   ]);
 
   // Solo farmacias verificadas: las pendientes pueden cargar stock pero no se publican
@@ -145,8 +153,9 @@ export async function loadPublicData() {
     return { ...cache.datos, cacheTs: cache.ts };
   }
 
-  guardarCachePublica({ medicines, stockItems, pharmacies });
-  return { medicines, stockItems, pharmacies, cacheTs: Date.now() };
+  const tabla = tablaSintomas(sintomas);
+  guardarCachePublica({ medicines, stockItems, pharmacies, sintomas: tabla });
+  return { medicines, stockItems, pharmacies, sintomas: tabla, cacheTs: Date.now() };
 }
 
 export async function getPublicMedicine(id) {

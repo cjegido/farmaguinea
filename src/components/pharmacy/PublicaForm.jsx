@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, ArrowLeft, CheckCircle2, ShieldCheck, Clock3 } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
@@ -10,7 +10,8 @@ import LocationStep from './registration/LocationStep';
 import ScheduleStep from './registration/ScheduleStep';
 import DocumentsStep from './registration/DocumentsStep';
 import { isEmail, isPhone, normalizePhone } from './registration/registrationUtils';
-import { defaultSchedule, scheduleSummary } from '@/lib/openingHours';
+import { defaultSchedule } from '@/lib/openingHours';
+import { waSoporte, HORARIO_SOPORTE } from '@/lib/contacto';
 
 const STEPS = ['Datos', 'Ubicación', 'Horario', 'Documentos'];
 
@@ -250,8 +251,17 @@ export default function PublicaForm({ onSuccess }) {
         </Button>
       )}
 
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-        <Clock3 className="h-3.5 w-3.5" /> {form.is_24h ? 'Abierta 24 horas' : scheduleSummary(schedule) || 'Horario por definir'}
+      <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+        ¿Necesitas ayuda?{' '}
+        <a
+          href={waSoporte()}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-primary underline underline-offset-4"
+        >
+          Escríbenos por WhatsApp
+        </a>{' '}
+        ({HORARIO_SOPORTE})
       </p>
     </div>
   );

@@ -1,11 +1,24 @@
-const VERSION = 'farmaguinea-v1';
+// El número de versión se sustituye en cada publicación (ver vite.config.js), así
+// los usuarios reciben siempre la versión nueva y se borran las cachés antiguas.
+const VERSION = 'farmaguinea-__BUILD_VERSION__';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
+const MAX_ASSETS = 60;
 const PRECACHE = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/favicon.svg'];
+
+// Caché de estáticos limitada: al pasar del máximo se borran las entradas más antiguas.
+async function limitarCache(cache, maximo) {
+  const claves = await cache.keys();
+  if (claves.length <= maximo) return;
+  await Promise.all(claves.slice(0, claves.length - maximo).map((clave) => cache.delete(clave)));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL).then((c) => c.addAll(PRECACHE)).catch(() => {})
+    caches.open(SHELL)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => caches.open(SHELL).then((cache) => limitarCache(cache, MAX_ASSETS)))
+      .catch(() => {})
   );
 });
 
@@ -17,7 +30,7 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-// La pagina avisa cuando hay una version nueva lista para activar.
+// La página avisa cuando hay una versión nueva lista para activar.
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
@@ -29,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/functions')) return;
 
-  // Navegacion: red primero (datos frescos) y copia en cache para abrir sin conexion.
+  // Navegación: red primero (datos frescos) y copia en caché para abrir sin conexión.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
@@ -45,7 +58,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estaticos (JS, CSS, iconos, imagenes): cache primero, luego red.
+  // Estáticos (JS, CSS, iconos, imágenes): caché primero, luego red.
   event.respondWith((async () => {
     const cache = await caches.open(ASSETS);
     const hit = await cache.match(req);
@@ -53,7 +66,8 @@ self.addEventListener('fetch', (event) => {
     try {
       const res = await fetch(req);
       if (res.ok && /\.(js|css|png|svg|jpe?g|webp|woff2?|ico)$/.test(url.pathname)) {
-        cache.put(req, res.clone());
+        await cache.put(req, res.clone());
+        await limitarCache(cache, MAX_ASSETS);
       }
       return res;
     } catch {

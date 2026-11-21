@@ -25,6 +25,7 @@ export default function BottomNav() {
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
+              aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex h-16 w-full flex-col items-center justify-center gap-1 transition-colors',

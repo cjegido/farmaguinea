@@ -7,6 +7,7 @@ import { medicineStats } from '@/lib/stockStatus';
 import { useToast } from '@/components/ui/use-toast';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
+import CategoryList from '@/components/search/CategoryList';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
 import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
@@ -20,6 +21,7 @@ export default function Medicamentos() {
   const [medicines, setMedicines] = useState([]);
   const [pharmacies, setPharmacies] = useState([]);
   const [stockItems, setStockItems] = useState([]);
+  const [sintomas, setSintomas] = useState(null);
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [savedLists, setSavedLists] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -28,10 +30,11 @@ export default function Medicamentos() {
 
   useEffect(() => {
     loadPublicData()
-      .then(({ medicines: m, pharmacies: p, stockItems: s }) => {
+      .then(({ medicines: m, pharmacies: p, stockItems: s, sintomas: sx }) => {
         setMedicines(m);
         setPharmacies(p);
         setStockItems(s);
+        setSintomas(sx || null);
       })
       .catch(() => {})
       .finally(() => setCargando(false));
@@ -149,6 +152,7 @@ export default function Medicamentos() {
               ciudad={zona.city}
               selectedIds={selectedMeds.map((m) => m.id)}
               onAdd={addMed}
+              sintomas={sintomas}
             />
           </div>
 
@@ -166,6 +170,22 @@ export default function Medicamentos() {
           <div className="mt-4 space-y-2" aria-hidden="true">
             {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}
           </div>
+        )}
+
+        {categoria && !cargando && (
+          <CategoryList
+            medicines={visibles}
+            stats={stats}
+            ciudad={zona.city}
+            selectedIds={selectedMeds.map((m) => m.id)}
+            onAdd={addMed}
+          />
+        )}
+
+        {categoria && !cargando && visibles.length === 0 && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Todavía no hay medicamentos en esta categoría.
+          </p>
         )}
 
         <SavedListsPanel

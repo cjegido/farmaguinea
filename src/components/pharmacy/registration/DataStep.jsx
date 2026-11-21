@@ -6,10 +6,10 @@ import { isEmail, isPhone, localPhone } from './registrationUtils';
 
 const LABEL_CLASS = 'flex items-center gap-1.5 text-sm';
 
-function PhoneField({ value, onChange, error, hint, icon: Icon, label, placeholder }) {
+function PhoneField({ id, value, onChange, error, hint, icon: Icon, label, placeholder }) {
   return (
     <div>
-      <Label className={LABEL_CLASS}>
+      <Label htmlFor={id} className={LABEL_CLASS}>
         <Icon className="h-3.5 w-3.5 text-primary" /> {label}
       </Label>
       <div className="mt-1 flex gap-2">
@@ -17,6 +17,7 @@ function PhoneField({ value, onChange, error, hint, icon: Icon, label, placehold
           +240
         </span>
         <Input
+          id={id}
           type="tel"
           inputMode="numeric"
           placeholder={placeholder}
@@ -34,10 +35,11 @@ export default function DataStep({ form, errors, onChange }) {
   return (
     <div className="space-y-4">
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-nombre" className={LABEL_CLASS}>
           <Store className="h-3.5 w-3.5 text-primary" /> Nombre de la farmacia *
         </Label>
         <Input
+          id="reg-nombre"
           placeholder="Ej: Farmacia San José"
           value={form.name}
           onChange={(e) => onChange('name', e.target.value)}
@@ -47,10 +49,11 @@ export default function DataStep({ form, errors, onChange }) {
       </div>
 
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-titular" className={LABEL_CLASS}>
           <UserRound className="h-3.5 w-3.5 text-primary" /> Farmacéutico titular *
         </Label>
         <Input
+          id="reg-titular"
           placeholder="Ej: Juan García Nzang"
           value={form.owner_name}
           onChange={(e) => onChange('owner_name', e.target.value)}
@@ -60,6 +63,7 @@ export default function DataStep({ form, errors, onChange }) {
       </div>
 
       <PhoneField
+        id="reg-telefono"
         icon={Phone}
         label="Teléfono *"
         placeholder="555 123 456"
@@ -70,6 +74,7 @@ export default function DataStep({ form, errors, onChange }) {
       />
 
       <PhoneField
+        id="reg-whatsapp"
         icon={MessageCircle}
         label="WhatsApp *"
         placeholder="555 123 456"
@@ -80,11 +85,12 @@ export default function DataStep({ form, errors, onChange }) {
       />
 
       <div>
-        <Label className={LABEL_CLASS}>
+        <Label htmlFor="reg-correo" className={LABEL_CLASS}>
           <Mail className="h-3.5 w-3.5 text-primary" /> Correo electrónico
           <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
         </Label>
         <Input
+          id="reg-correo"
           type="email"
           placeholder="Ej: farmacia@correo.com"
           value={form.email}

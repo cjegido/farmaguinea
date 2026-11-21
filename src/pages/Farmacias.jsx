@@ -7,6 +7,7 @@ import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 import CityPicker from '@/components/search/CityPicker';
 import PharmacyListItem from '@/components/pharmacy/PharmacyListItem';
+import CaptacionCard from '@/components/search/CaptacionCard';
 
 export default function Farmacias() {
   const [params, setParams] = useSearchParams();
@@ -72,11 +73,13 @@ export default function Farmacias() {
           {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />)}
         </div>
       ) : lista.length === 0 ? (
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          {guardia
-            ? 'No hay farmacias de guardia en esta zona ahora mismo.'
-            : 'Todavía no hay farmacias publicadas en esta zona.'}
-        </p>
+        guardia ? (
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            No hay farmacias de guardia en esta zona ahora mismo.
+          </p>
+        ) : (
+          <CaptacionCard ciudad={zona.city} total={0} />
+        )
       ) : (
         <>
           <p className="mt-4 text-xs text-muted-foreground">
