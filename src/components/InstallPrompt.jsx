@@ -1,21 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { esAppInstalada, puedeInstalar, instalarApp } from '@/lib/pwa';
 
 const KEY = 'farmaguinea_install';
 const VISITAS = 'farmaguinea_visitas';
 const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
+const TRES_DIAS = 3 * 24 * 60 * 60 * 1000;
+const PRIMERA_VISITA_MS = 20000;
 
-// Aviso de instalación: solo tras una búsqueda con resultados con stock o en la
-// segunda visita. El botón instala de verdad (diálogo del navegador); si el
-// navegador no puede instalar, el aviso no se muestra (salvo la pista de iPhone).
+const log = (...args) => {
+  if (import.meta.env.DEV) console.log('[install]', ...args);
+};
+
+// Aviso de instalación: primera visita a los 20 s, tras cualquier búsqueda o en la
+// segunda visita. Nunca encima de la bienvenida. Si el navegador no ofrece el
+// diálogo, muestra las instrucciones en el propio aviso (no manda a otra página).
 export default function InstallPrompt() {
   const [visible, setVisible] = useState(false);
   const [instalable, setInstalable] = useState(false);
-  const [instalando, setInstalando] = useState(false);
+  const [instrucciones, setInstrucciones] = useState(false);
+  const [onboarding, setOnboarding] = useState(false);
+  const [actualizacion, setActualizacion] = useState(false);
   const [ios, setIos] = useState(false);
+  const mostrado = useRef(false);
 
   useEffect(() => {
-    if (esAppInstalada()) return;
+    if (esAppInstalada()) {
+      log('app ya instalada: no se muestra el aviso');
+      return;
+    }
+
+    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+    setInstalable(puedeInstalar());
 
     let visitas = 1;
     try {
@@ -25,54 +40,66 @@ export default function InstallPrompt() {
       localStorage.setItem(VISITAS, String(visitas));
     } catch { /* modo privado */ }
 
-    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
-    setInstalable(puedeInstalar());
+    const mostrar = (motivo) => {
+      if (mostrado.current) return;
+      mostrado.current = true;
+      log('mostrando aviso de instalación por:', motivo);
+      setVisible(true);
+    };
 
     let timer;
-    const onBusqueda = () => setVisible(true);
-    const onInstalable = () => setInstalable(true);
-    const onInstalled = () => {
-      setVisible(false);
-      setInstalable(false);
-      try { localStorage.setItem(KEY, JSON.stringify({ noMostrarHasta: Date.now() + SIETE_DIAS * 52 })); } catch { /* nada */ }
+    if (visitas >= 2) timer = setTimeout(() => mostrar('segunda visita'), 1500);
+    else timer = setTimeout(() => mostrar('20 s de uso'), PRIMERA_VISITA_MS);
+
+    const onBusqueda = () => mostrar('búsqueda');
+    const onInstalable = () => {
+      log('banner: diálogo de instalación disponible');
+      setInstalable(true);
     };
+    const onInstalled = () => setVisible(false);
+    const onOnboarding = (e) => setOnboarding(Boolean(e.detail?.abierto));
+    const onActualizacion = (e) => setActualizacion(Boolean(e.detail?.visible));
 
     window.addEventListener('fg:busqueda-ok', onBusqueda);
     window.addEventListener('fg:instalable', onInstalable);
     window.addEventListener('appinstalled', onInstalled);
-
-    if (visitas >= 2) timer = setTimeout(() => setVisible(true), 2000);
+    window.addEventListener('fg:onboarding', onOnboarding);
+    window.addEventListener('fg:actualizacion', onActualizacion);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener('fg:busqueda-ok', onBusqueda);
       window.removeEventListener('fg:instalable', onInstalable);
       window.removeEventListener('appinstalled', onInstalled);
+      window.removeEventListener('fg:onboarding', onOnboarding);
+      window.removeEventListener('fg:actualizacion', onActualizacion);
     };
   }, []);
 
-  const cerrar = () => {
+  const cerrar = (dias) => {
     setVisible(false);
-    try { localStorage.setItem(KEY, JSON.stringify({ noMostrarHasta: Date.now() + SIETE_DIAS })); } catch { /* nada */ }
+    setInstrucciones(false);
+    try { localStorage.setItem(KEY, JSON.stringify({ noMostrarHasta: Date.now() + dias })); } catch { /* nada */ }
   };
 
   const instalar = async () => {
-    setInstalando(true);
-    const aceptado = await instalarApp();
-    setInstalando(false);
-    if (aceptado) {
-      setVisible(false);
-      try { localStorage.setItem(KEY, JSON.stringify({ noMostrarHasta: Date.now() + SIETE_DIAS * 52 })); } catch { /* nada */ }
-    } else {
-      cerrar();
+    if (!puedeInstalar()) {
+      log('sin evento guardado: se muestran instrucciones');
+      setInstrucciones(true);
+      return;
     }
+    const resultado = await instalarApp();
+    if (resultado === 'accepted') {
+      setVisible(false);
+      return;
+    }
+    cerrar(TRES_DIAS);
   };
 
-  if (!visible) return null;
-  if (!instalable && !ios) return null;
+  if (!visible || onboarding) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-16 z-40 px-3 pb-2 md:bottom-4">
+    <div className={`fixed inset-x-0 z-40 px-3 pb-2 ${actualizacion ? 'bottom-28 md:bottom-20' : 'bottom-16 md:bottom-4'}`}>
       <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-3 shadow-lg">
         <div className="flex items-center gap-3">
           <img src="/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-lg" loading="lazy" />
@@ -83,30 +110,43 @@ export default function InstallPrompt() {
             </p>
           </div>
         </div>
-        <div className="mt-2 flex gap-2">
-          {instalable && (
-            <button
-              type="button"
-              onClick={instalar}
-              disabled={instalando}
-              className="h-10 flex-1 rounded-lg bg-primary text-xs font-semibold text-primary-foreground disabled:opacity-60"
-            >
-              {instalando ? 'Instalando…' : 'Instalar'}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={cerrar}
-            className="h-10 flex-1 rounded-lg border border-input text-xs font-medium text-foreground"
-          >
-            {instalable ? 'Ahora no' : 'Entendido'}
-          </button>
-        </div>
-        {!instalable && ios && (
-          <p className="mt-1.5 text-center text-[10px] leading-snug text-muted-foreground">
-            En iPhone: Compartir y «Añadir a pantalla de inicio».
+
+        {instrucciones && (
+          <p className="mt-2 rounded-lg bg-muted p-2.5 text-[11px] leading-snug text-foreground">
+            {ios
+              ? 'Pulsa Compartir y luego «Añadir a pantalla de inicio».'
+              : 'Abre el menú ⋮ de Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio».'}
           </p>
         )}
+
+        <div className="mt-2 flex gap-2">
+          {instrucciones ? (
+            <button
+              type="button"
+              onClick={() => cerrar(SIETE_DIAS)}
+              className="h-10 flex-1 rounded-lg bg-primary text-xs font-semibold text-primary-foreground"
+            >
+              Entendido
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={instalar}
+                className="h-10 flex-1 rounded-lg bg-primary text-xs font-semibold text-primary-foreground"
+              >
+                Instalar
+              </button>
+              <button
+                type="button"
+                onClick={() => cerrar(SIETE_DIAS)}
+                className="h-10 flex-1 rounded-lg border border-input text-xs font-medium text-foreground"
+              >
+                Ahora no
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

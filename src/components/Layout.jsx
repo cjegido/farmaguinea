@@ -4,6 +4,7 @@ import SiteFooter from '@/components/SiteFooter';
 import BottomNav from '@/components/BottomNav';
 import UpdateBanner from '@/components/UpdateBanner';
 import OnboardingGate from '@/components/onboarding/OnboardingGate';
+import InstallPrompt from '@/components/InstallPrompt';
 
 export default function Layout() {
   return (
@@ -17,6 +18,7 @@ export default function Layout() {
       {/* Espacio para la barra inferior en movil */}
       <div className="h-16 md:hidden" />
       <BottomNav />
+      <InstallPrompt />
       <OnboardingGate />
     </div>
   );

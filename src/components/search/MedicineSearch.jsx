@@ -61,14 +61,10 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
     };
   }, [diferido, buscando, medicines, stats, selectedIds, sintomas]);
 
-  // El aviso de instalacion solo cuenta si la busqueda encontro algo con stock
-  const conStock = useMemo(
-    () => principales.some(({ medicine }) => (stats[medicine.id]?.count || 0) > 0),
-    [principales, stats]
-  );
+  // Cualquier busqueda cuenta para el aviso de instalacion (haya o no stock)
   useEffect(() => {
-    if (conStock) window.dispatchEvent(new CustomEvent('fg:busqueda-ok'));
-  }, [conStock]);
+    if (buscando) window.dispatchEvent(new CustomEvent('fg:busqueda-ok'));
+  }, [buscando, q]);
 
   useEffect(() => {
     const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };

@@ -19,6 +19,11 @@ export default function OnboardingGate() {
     return () => window.removeEventListener('fg:ver-intro', abrir);
   }, []);
 
+  // El aviso de instalación escucha esto para no tapar nunca la bienvenida
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('fg:onboarding', { detail: { abierto } }));
+  }, [abierto]);
+
   useEffect(() => {
     if (abierto || forzado || isLoadingAuth) return;
     if (onboardingHecho()) return;

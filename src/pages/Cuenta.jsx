@@ -15,7 +15,7 @@ export default function Cuenta() {
       ? { to: '/mi-farmacia', icon: Store, label: 'Mi farmacia' }
       : { to: '/publica', icon: Plus, label: 'Registrar mi farmacia' },
     ...(isAdmin ? [{ to: '/admin/farmacias', icon: Shield, label: 'Administración' }] : []),
-    { to: '/instalar', icon: Download, label: 'Instalar FarmaGuinea' },
+    { to: '/instalar', icon: Download, label: 'Instalar la app' },
   ];
 
   return (

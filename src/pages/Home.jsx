@@ -14,7 +14,6 @@ import CityPicker from '@/components/search/CityPicker';
 import LocationBar from '@/components/search/LocationBar';
 import CaptacionCard from '@/components/search/CaptacionCard';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
-import InstallPrompt from '@/components/InstallPrompt';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 
@@ -150,8 +149,6 @@ export default function Home() {
         <HowItWorks />
         <PharmacyCTA />
       </div>
-
-      <InstallPrompt />
     </div>
   );
 }

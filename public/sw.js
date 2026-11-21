@@ -41,6 +41,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/functions')) return;
+  // El propio service worker nunca se cachea: si no, no llegarían las versiones nuevas.
+  if (url.pathname === '/sw.js') return;
 
   // Navegación: red primero (datos frescos) y copia en caché para abrir sin conexión.
   if (req.mode === 'navigate') {
