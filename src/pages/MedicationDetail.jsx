@@ -8,6 +8,7 @@ import { haversineKm, formatDistance } from '@/lib/geo';
 import { availabilityByPharmacy, formatXAF, timeAgo } from '@/lib/stockStatus';
 import { medicineSubtitle, looksLikeComposition } from '@/lib/medicineSanitize';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
+import { usePageMeta } from '@/lib/seo';
 
 const FORMA_LABEL = {
   comprimidos: 'Comprimidos', capsulas: 'Cápsulas', jarabe: 'Jarabe',
@@ -74,6 +75,15 @@ export default function MedicationDetail() {
       .map(pid => pharmacies[pid]);
     return { rows: avail, withoutStock: others };
   }, [stocks, pharmacies, userLocation]);
+
+  // Titulo propio: "Coartem – farmacias y precios en Bata | FarmaGuinea"
+  const ciudad = rows.find((r) => r.p.city)?.p.city || 'Guinea Ecuatorial';
+  usePageMeta({
+    title: medicine ? `${medicine.name} – farmacias y precios en ${ciudad} | FarmaGuinea` : undefined,
+    description: medicine
+      ? `${medicine.name}: precio y farmacias con stock en ${ciudad}. Compara en XAF y contacta por WhatsApp.`
+      : undefined,
+  });
 
   if (loading) {
     return (

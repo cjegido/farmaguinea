@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { MapPin, LocateFixed } from 'lucide-react';
 
 // Selector de zona: ciudad y barrio, con boton opcional para usar el GPS.
-export default function WhereAreYou({ pharmacies = [], zona, onChange, onUseMyLocation, gpsStatus }) {
+export default function WhereAreYou({ pharmacies = [], zona, onChange, onUseMyLocation, gpsStatus, gpsActive }) {
   const ciudades = useMemo(
     () => [...new Set((pharmacies || []).map((p) => p.city).filter(Boolean))].sort(),
     [pharmacies]
@@ -23,7 +23,11 @@ export default function WhereAreYou({ pharmacies = [], zona, onChange, onUseMyLo
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <MapPin className="h-3.5 w-3.5 text-primary" /> ¿Dónde estás?
         </p>
-        {onUseMyLocation && (
+        {gpsActive ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+            <LocateFixed className="h-3.5 w-3.5" /> Usando tu ubicación
+          </span>
+        ) : onUseMyLocation && (
           <button
             type="button"
             onClick={onUseMyLocation}

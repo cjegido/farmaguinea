@@ -23,7 +23,7 @@ function timeAgo(iso) {
   return `hace ${days} d`;
 }
 
-export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus }) {
+export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus, locationSource, locationControl }) {
   const navigate = useNavigate();
   const [sortBy, setSortBy] = useState('distancia');
 
@@ -142,6 +142,8 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
         </div>
       </div>
 
+      {locationControl && <div className="pt-4">{locationControl}</div>}
+
       {top.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">
           Ninguna farmacia tiene estos medicamentos ahora mismo.
@@ -170,7 +172,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> {p.city || p.address}
                 </span>
-                {userLocation && dist !== Infinity && (
+                {locationSource !== 'zona' && userLocation && dist !== Infinity && (
                   <span className="tabular-nums">{formatDistance(dist)}</span>
                 )}
                 <span className="tabular-nums">{coverage} de {selectedMeds.length} medicamentos</span>
@@ -207,11 +209,6 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
         ))}
       </div>
 
-      {locationStatus !== 'active' && top.length > 0 && sortBy === 'distancia' && (
-        <p className="mt-5 text-[11px] leading-relaxed text-muted-foreground">
-          Cercanía no activa — ordenando por cobertura y precio. Activa la ubicación para ordenar por distancia.
-        </p>
-      )}
     </section>
   );
 }

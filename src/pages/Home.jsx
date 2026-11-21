@@ -10,6 +10,10 @@ import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
 import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
+import WhereAreYou from '@/components/search/WhereAreYou';
+import CategoryShortcuts from '@/components/home/CategoryShortcuts';
+import { useZona } from '@/hooks/useZona';
+import { usePageMeta } from '@/lib/seo';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -17,8 +21,8 @@ export default function Home() {
   const [pharmacies, setPharmacies] = useState([]);
   const [stockItems, setStockItems] = useState([]);
   const [selectedMeds, setSelectedMeds] = useState([]);
-  const [userLocation, setUserLocation] = useState(null);
-  const [locationStatus, setLocationStatus] = useState('pending');
+  const { zona, setZona, location, source, gpsStatus, useMyLocation } = useZona(pharmacies);
+  usePageMeta();
 
   useEffect(() => {
     loadPublicData().then(({ medicines: m, pharmacies: p, stockItems: s }) => {
@@ -26,16 +30,6 @@ export default function Home() {
       setPharmacies(p);
       setStockItems(s);
     }).catch(() => {});
-
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => { setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }); setLocationStatus('active'); },
-        () => setLocationStatus('denied'),
-        { timeout: 8000, enableHighAccuracy: true }
-      );
-    } else {
-      setLocationStatus('denied');
-    }
   }, []);
 
   const stats = useMemo(() => medicineStats(stockItems), [stockItems]);
@@ -84,6 +78,8 @@ export default function Home() {
 
           </div>
 
+          <CategoryShortcuts />
+
           <TrustStats
             pharmacies={pharmacies.length}
             medicines={medicines.length}
@@ -100,8 +96,19 @@ export default function Home() {
             selectedMeds={selectedMeds}
             stockItems={stockItems}
             pharmacies={pharmacies}
-            userLocation={userLocation}
-            locationStatus={locationStatus}
+            userLocation={location}
+            locationStatus={source ? 'active' : 'idle'}
+            locationSource={source}
+            locationControl={
+              <WhereAreYou
+                pharmacies={pharmacies}
+                zona={zona}
+                onChange={setZona}
+                onUseMyLocation={useMyLocation}
+                gpsStatus={gpsStatus}
+                gpsActive={source === 'gps'}
+              />
+            }
           />
         )}
 

@@ -16,6 +16,7 @@ import { estadoDe } from '@/lib/pharmacyEstado';
 import OpenStatusBadge from '@/components/pharmacy/OpenStatusBadge';
 import { haversineKm, formatDistance } from '@/lib/geo';
 import { registrarEventos } from '@/lib/eventos';
+import { usePageMeta } from '@/lib/seo';
 
 function initials(name = '') {
   return name.replace(/^farmacia\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'F';
@@ -44,6 +45,16 @@ export default function PharmacyDetail() {
   const [userLocation, setUserLocation] = useState(null);
   const [shared, setShared] = useState(false);
   const sub = useSubscription(id);
+
+  // Titulo propio: "Farmacia Isabel 2 – Bata | FarmaGuinea"
+  usePageMeta({
+    title: pharmacy
+      ? `${pharmacy.name}${pharmacy.city ? ` – ${pharmacy.city}` : ''} | FarmaGuinea`
+      : undefined,
+    description: pharmacy
+      ? `${pharmacy.name}${pharmacy.city ? ` en ${pharmacy.city}` : ''}: horario, teléfono, WhatsApp y medicamentos disponibles.`
+      : undefined,
+  });
 
   useEffect(() => {
     if (!id) return;

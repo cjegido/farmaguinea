@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import BottomNav from '@/components/BottomNav';
+import InstallPrompt from '@/components/InstallPrompt';
 
 export default function Layout() {
   return (
@@ -13,6 +14,7 @@ export default function Layout() {
       <SiteFooter />
       {/* Espacio para la barra inferior en movil */}
       <div className="h-16 md:hidden" />
+      <InstallPrompt />
       <BottomNav />
     </div>
   );

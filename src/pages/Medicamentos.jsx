@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { loadPublicData } from '@/lib/catalogo';
+import { CATEGORIAS, etiqueta, loadPublicData } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
 import { useToast } from '@/components/ui/use-toast';
 import MedicineSearch from '@/components/search/MedicineSearch';
@@ -8,16 +10,20 @@ import MedicineChips from '@/components/search/MedicineChips';
 import SavedListsPanel from '@/components/search/SavedListsPanel';
 import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
+import WhereAreYou from '@/components/search/WhereAreYou';
+import { useZona } from '@/hooks/useZona';
+import { usePageMeta } from '@/lib/seo';
 
 export default function Medicamentos() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoria = searchParams.get('categoria') || '';
   const [medicines, setMedicines] = useState([]);
   const [pharmacies, setPharmacies] = useState([]);
   const [stockItems, setStockItems] = useState([]);
   const [selectedMeds, setSelectedMeds] = useState([]);
-  const [userLocation, setUserLocation] = useState(null);
-  const [locationStatus, setLocationStatus] = useState('pending');
   const [savedLists, setSavedLists] = useState([]);
   const { toast } = useToast();
+  const { zona, setZona, location, source, gpsStatus, useMyLocation } = useZona(pharmacies);
 
   useEffect(() => {
     loadPublicData().then(({ medicines: m, pharmacies: p, stockItems: s }) => {
@@ -26,16 +32,6 @@ export default function Medicamentos() {
       setStockItems(s);
     }).catch(() => {});
 
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => { setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude }); setLocationStatus('active'); },
-        () => setLocationStatus('denied'),
-        { timeout: 8000, enableHighAccuracy: true }
-      );
-    } else {
-      setLocationStatus('denied');
-    }
-
     base44.auth.me()
       .then(user => user ? base44.entities.MedicineList.filter({ user_id: user.id }) : [])
       .then(lists => setSavedLists(lists || []))
@@ -43,6 +39,21 @@ export default function Medicamentos() {
   }, []);
 
   const stats = useMemo(() => medicineStats(stockItems), [stockItems]);
+
+  // Acceso directo por categoria desde la portada (Paludismo, Niños...)
+  const visibles = useMemo(
+    () => (categoria ? medicines.filter((m) => m.category === categoria) : medicines),
+    [medicines, categoria]
+  );
+
+  usePageMeta({
+    title: categoria
+      ? `${etiqueta(CATEGORIAS, categoria)} – farmacias y precios | FarmaGuinea`
+      : 'Medicamentos – busca y compara precios | FarmaGuinea',
+    description: categoria
+      ? `Encuentra ${etiqueta(CATEGORIAS, categoria).toLowerCase()} en farmacias verificadas de Guinea Ecuatorial. Compara precios en XAF y contacta por WhatsApp.`
+      : undefined,
+  });
 
   const addMed = (m) => setSelectedMeds(prev => prev.find(x => x.id === m.id) ? prev : [...prev, m]);
   const removeMed = (id) => setSelectedMeds(prev => prev.filter(x => x.id !== id));
@@ -89,9 +100,21 @@ export default function Medicamentos() {
         Busca y compara medicamentos
       </h1>
 
+      {categoria && (
+        <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            {etiqueta(CATEGORIAS, categoria)}
+            <button type="button" onClick={() => setSearchParams({})} aria-label="Quitar filtro">
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+          <span className="text-xs text-muted-foreground">{visibles.length} medicamentos en esta categoría</span>
+        </div>
+      )}
+
       <div className="panel p-5 lg:p-6">
       <MedicineSearch
-        medicines={medicines}
+        medicines={visibles}
         stats={stats}
         totalPharmacies={pharmacies.length}
         selectedIds={selectedMeds.map(m => m.id)}
@@ -115,8 +138,19 @@ export default function Medicamentos() {
         selectedMeds={selectedMeds}
         stockItems={stockItems}
         pharmacies={pharmacies}
-        userLocation={userLocation}
-        locationStatus={locationStatus}
+        userLocation={location}
+        locationStatus={source ? 'active' : 'idle'}
+        locationSource={source}
+        locationControl={
+          <WhereAreYou
+            pharmacies={pharmacies}
+            zona={zona}
+            onChange={setZona}
+            onUseMyLocation={useMyLocation}
+            gpsStatus={gpsStatus}
+            gpsActive={source === 'gps'}
+          />
+        }
       />
       {selectedMeds.length === 0 && (
         <p className="text-center text-muted-foreground text-sm mt-8">
