@@ -17,7 +17,7 @@ function rango(st) {
   return st.min === st.max ? `${xaf(st.min)} XAF` : `${xaf(st.min)}–${xaf(st.max)} XAF`;
 }
 
-export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null }) {
+export default function MedicineSearch({ medicines, stats = {}, ciudad = '', selectedIds = [], onAdd, sintomas = null, onQuery }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -65,6 +65,9 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
   useEffect(() => {
     if (buscando) window.dispatchEvent(new CustomEvent('fg:busqueda-ok'));
   }, [buscando, q]);
+
+  // La pagina usa el texto buscado para mostrar los servicios que coinciden
+  useEffect(() => { onQuery?.(diferido); }, [diferido, onQuery]);
 
   useEffect(() => {
     const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };

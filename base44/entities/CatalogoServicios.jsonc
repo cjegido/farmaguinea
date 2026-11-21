@@ -1,0 +1,75 @@
+{
+  "name": "CatalogoServicios",
+  "type": "object",
+  "properties": {
+    "nombre": {
+      "type": "string",
+      "description": "Nombre del servicio (ej: Test r\u00e1pido de paludismo)"
+    },
+    "icono": {
+      "type": "string",
+      "description": "Icono del servicio (clave interna: bug, baby, heart-pulse, droplet, shield, thermometer, syringe, scale, shield-plus, message-circle, truck, moon)"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "prueba",
+        "medicion",
+        "cuidado",
+        "atencion",
+        "disponibilidad"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "yellow",
+        "gray"
+      ],
+      "description": "Familia del servicio"
+    },
+    "sinonimos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Otras formas de buscar el servicio (test malaria, tensi\u00f3n, az\u00facar\u2026)"
+    },
+    "es_sensible": {
+      "type": "boolean",
+      "default": false,
+      "description": "Servicio sensible (embarazo, VIH): no se guarda en el historial y el mensaje es neutro"
+    },
+    "activo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si aparece en la b\u00fasqueda y en el registro de farmacias"
+    },
+    "orden": {
+      "type": "number",
+      "default": 99,
+      "description": "Orden en las listas"
+    }
+  },
+  "required": [
+    "nombre"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

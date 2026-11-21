@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { store } from '@/lib/dataStore';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDashboard, Settings, BarChart3 } from 'lucide-react';
+import { Store, Package, AlertTriangle, History, ScanLine, Info, Bell, LayoutDashboard, Settings, BarChart3, Stethoscope } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PharmacyQR from '@/components/pharmacy/PharmacyQR';
 import { alertCounts } from '@/lib/stockStatus';
@@ -18,6 +18,8 @@ import PharmacyKPIs from '@/components/pharmacy/PharmacyKPIs';
 import StockAlerts from '@/components/pharmacy/StockAlerts';
 import StockHistory from '@/components/pharmacy/StockHistory';
 import EstadoFarmaciaBanner from '@/components/pharmacy/EstadoFarmaciaBanner';
+import MisServiciosPanel from '@/components/pharmacy/servicios/MisServiciosPanel';
+import EstadisticasServicios from '@/components/pharmacy/servicios/EstadisticasServicios';
 
 export default function PharmacyDashboard() {
   const { user, isAuthenticated, navigateToLogin } = useAuth();
@@ -182,6 +184,7 @@ export default function PharmacyDashboard() {
         <TabsList className="mb-5 h-auto w-full justify-start gap-1 overflow-x-auto bg-muted p-1 sm:w-auto">
           <TabsTrigger value="resumen" className="gap-1.5 px-3 py-1.5"><LayoutDashboard className="h-4 w-4" /> Resumen</TabsTrigger>
           <TabsTrigger value="stock" className="gap-1.5 px-3 py-1.5"><Package className="h-4 w-4" /> Mi stock</TabsTrigger>
+          <TabsTrigger value="servicios" className="gap-1.5 px-3 py-1.5"><Stethoscope className="h-4 w-4" /> Servicios</TabsTrigger>
           <TabsTrigger value="estadisticas" className="gap-1.5 px-3 py-1.5"><BarChart3 className="h-4 w-4" /> Estadísticas</TabsTrigger>
           <TabsTrigger value="alertas" className="gap-1.5 px-3 py-1.5">
             <AlertTriangle className="h-4 w-4" /> Avisos
@@ -203,6 +206,11 @@ export default function PharmacyDashboard() {
 
         <TabsContent value="stock" className="mt-0">
           <MiStockPanel pharmacyId={pharmacyId} onMutated={loadDashboard} />
+        </TabsContent>
+
+        <TabsContent value="servicios" className="mt-0 space-y-4">
+          <MisServiciosPanel pharmacyId={pharmacyId} />
+          {!isDemo && <EstadisticasServicios />}
         </TabsContent>
 
         <TabsContent value="estadisticas" className="mt-0">

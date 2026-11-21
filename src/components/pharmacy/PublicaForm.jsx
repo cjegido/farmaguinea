@@ -8,12 +8,13 @@ import RegistrationStepper from './registration/RegistrationStepper';
 import DataStep from './registration/DataStep';
 import LocationStep from './registration/LocationStep';
 import ScheduleStep from './registration/ScheduleStep';
+import ServiciosStep from './registration/ServiciosStep';
 import DocumentsStep from './registration/DocumentsStep';
 import { isEmail, isPhone, normalizePhone } from './registration/registrationUtils';
 import { defaultSchedule } from '@/lib/openingHours';
 import { waSoporte, HORARIO_SOPORTE } from '@/lib/contacto';
 
-const STEPS = ['Datos', 'Ubicación', 'Horario', 'Documentos'];
+const STEPS = ['Datos', 'Ubicación', 'Horario', 'Servicios', 'Documentos'];
 
 const EMPTY_FORM = {
   name: '',
@@ -39,6 +40,7 @@ export default function PublicaForm({ onSuccess }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, email: user?.email || '' });
   const [schedule, setSchedule] = useState(defaultSchedule());
   const [duties, setDuties] = useState([]);
+  const [servicios, setServicios] = useState([]);
   const [permitFile, setPermitFile] = useState(null);
   const [facadeFile, setFacadeFile] = useState(null);
   const [errors, setErrors] = useState({});
@@ -91,7 +93,7 @@ export default function PublicaForm({ onSuccess }) {
       const hasOpenDay = Object.values(schedule).some((slots) => Array.isArray(slots) && slots.length > 0);
       if (!hasOpenDay) next.schedule = 'Indica al menos un día de apertura';
     }
-    if (index === 3) {
+    if (index === 4) {
       if (!form.license_number.trim()) next.license_number = 'Indica el número de licencia';
       if (!permitFile) next.permit = 'Adjunta la foto del permiso sanitario';
     }
@@ -104,7 +106,7 @@ export default function PublicaForm({ onSuccess }) {
   };
 
   const handleSubmit = async () => {
-    for (const i of [0, 1, 2, 3]) {
+    for (const i of [0, 1, 2, 4]) {
       if (!validate(i)) {
         setStep(i);
         return;
@@ -137,6 +139,9 @@ export default function PublicaForm({ onSuccess }) {
         license_number: form.license_number.trim(),
         health_permit_url: permit.file_uri,
         facade_photo_url: facadeUrl,
+        servicios: servicios
+          .filter((s) => s.servicio_id)
+          .map((s) => ({ servicio_id: s.servicio_id, precio_xaf: Number(s.precio_xaf) || 0 })),
       });
       const data = res?.data || res;
       if (data?.error) throw new Error(data.error);
@@ -201,7 +206,8 @@ export default function PublicaForm({ onSuccess }) {
           {errors.schedule && <p className="mt-2 text-xs text-destructive">{errors.schedule}</p>}
         </>
       )}
-      {step === 3 && (
+      {step === 3 && <ServiciosStep seleccion={servicios} onChange={setServicios} />}
+      {step === 4 && (
         <DocumentsStep
           form={form}
           errors={errors}
@@ -240,13 +246,13 @@ export default function PublicaForm({ onSuccess }) {
             </Button>
           )}
           <Button type="button" onClick={goNext} className="h-11 flex-1 font-semibold">
-            {step === 2 ? 'Documentos' : 'Continuar'} <ArrowRight className="h-4 w-4" />
+            {step === 3 ? 'Documentos' : 'Continuar'} <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       )}
 
       {step === STEPS.length - 1 && (
-        <Button type="button" variant="outline" onClick={() => setStep(2)} className="mt-3 h-10 w-full">
+        <Button type="button" variant="outline" onClick={() => setStep(3)} className="mt-3 h-10 w-full">
           <ArrowLeft className="h-4 w-4" /> Atrás
         </Button>
       )}

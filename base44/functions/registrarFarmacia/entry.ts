@@ -54,6 +54,7 @@ export default async function (req: Request): Promise<Response> {
       );
     }
 
+    const servicios = Array.isArray(body.servicios) ? body.servicios.slice(0, 40) : [];
     const now = new Date().toISOString();
     const pharmacy = await base44.asServiceRole.entities.Pharmacy.create({
       name,
@@ -86,6 +87,22 @@ export default async function (req: Request): Promise<Response> {
       numero_licencia: (body.license_number || '').trim(),
       subido_por: user.email || '',
     });
+
+    // Servicios marcados en el paso opcional del registro
+    if (servicios.length) {
+      await Promise.all(servicios.map((s: any) => {
+        const servicioId = (s?.servicio_id || '').toString();
+        if (!servicioId) return Promise.resolve(null);
+        const precio = Number(s?.precio_xaf);
+        return base44.asServiceRole.entities.ServicioFarmacia.create({
+          farmacia_id: pharmacy.id,
+          servicio_id: servicioId,
+          disponible: 'si',
+          precio_xaf: Number.isFinite(precio) && precio > 0 ? precio : undefined,
+          fecha_actualizacion: now,
+        }).catch(() => null);
+      }));
+    }
 
     await base44.auth.updateMe({ pharmacy_id: pharmacy.id });
 

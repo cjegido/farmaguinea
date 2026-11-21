@@ -1,6 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { getPublicPharmacy, loadPharmacyStock, getPublicMedicine } from '@/lib/catalogo';
+import { base44 } from '@/api/base44Client';
+import { cargarServicios, serviciosDeFarmacia } from '@/lib/servicios';
+import ServiciosFarmacia from '@/components/pharmacy/ServiciosFarmacia';
 import {
   ArrowLeft, BadgeCheck, MapPin, Phone, Navigation, Share2, MessageCircle, Check, Landmark, Lock, BellRing, UserRound,
 } from 'lucide-react';
@@ -44,6 +47,7 @@ export default function PharmacyDetail() {
   const [pharmacy, setPharmacy] = useState(null);
   const [stocks, setStocks] = useState([]);
   const [medicines, setMedicines] = useState({});
+  const [serviciosFarmacia, setServiciosFarmacia] = useState([]);
   const [loading, setLoading] = useState(true);
   const [zona, setZona] = useState(leerZona);
   const [shared, setShared] = useState(false);
@@ -65,8 +69,11 @@ export default function PharmacyDetail() {
     Promise.all([
       getPublicPharmacy(id),
       loadPharmacyStock(id),
-    ]).then(async ([p, all]) => {
+      cargarServicios(),
+      base44.entities.ServicioFarmacia.filter({ farmacia_id: id }).catch(() => []),
+    ]).then(async ([p, all, catalogoServicios, registrosServicios]) => {
       setPharmacy(p);
+      setServiciosFarmacia(serviciosDeFarmacia(registrosServicios, catalogoServicios, id));
       setStocks(requestedIds.length ? all.filter(x => requestedIds.includes(x.medicine_id)) : []);
       const meds = {};
       await Promise.all(requestedIds.map(async (mid) => {
@@ -239,6 +246,16 @@ export default function PharmacyDetail() {
                 medicines={medicines}
                 onRemove={removeRequested}
               />
+            </section>
+          )}
+
+          {serviciosFarmacia.length > 0 && (
+            <section className="surface p-5 lg:p-6">
+              <h2 className="text-lg font-semibold text-foreground">Servicios</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Lo que puedes hacer en {pharmacy.name}, con precio orientativo.
+              </p>
+              <ServiciosFarmacia items={serviciosFarmacia} />
             </section>
           )}
 

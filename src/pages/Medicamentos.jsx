@@ -12,6 +12,8 @@ import SavedListsPanel from '@/components/search/SavedListsPanel';
 import TopPharmacies from '@/components/search/TopPharmacies';
 import OfflineBanner from '@/components/search/OfflineBanner';
 import CityPicker from '@/components/search/CityPicker';
+import ServicioResultados from '@/components/servicios/ServicioResultados';
+import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 
@@ -22,6 +24,9 @@ export default function Medicamentos() {
   const [pharmacies, setPharmacies] = useState([]);
   const [stockItems, setStockItems] = useState([]);
   const [sintomas, setSintomas] = useState(null);
+  const [servicios, setServicios] = useState([]);
+  const [serviciosFarmacias, setServiciosFarmacias] = useState([]);
+  const [textoBusqueda, setTextoBusqueda] = useState('');
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [savedLists, setSavedLists] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -43,6 +48,12 @@ export default function Medicamentos() {
       .then((user) => (user ? base44.entities.MedicineList.filter({ user_id: user.id }) : []))
       .then((lists) => setSavedLists(lists || []))
       .catch(() => setSavedLists([]));
+  }, []);
+
+  // Servicios de las farmacias (búsqueda por servicio y categorías Tensión/Diabetes)
+  useEffect(() => {
+    cargarServicios().then(setServicios).catch(() => {});
+    cargarServiciosFarmacias().then(setServiciosFarmacias).catch(() => {});
   }, []);
 
   const ciudades = useMemo(
@@ -67,6 +78,13 @@ export default function Medicamentos() {
     () => (categoria ? medicines.filter((m) => m.category === categoria) : medicines),
     [medicines, categoria]
   );
+
+  // Tensión y Diabetes muestran arriba las farmacias que hacen el servicio
+  const servicioCategoria = useMemo(() => {
+    if (categoria === 'hipertension') return servicios.find((s) => /tensi[oó]n/i.test(s.nombre)) || null;
+    if (categoria === 'diabetes') return servicios.find((s) => /glucosa|az[uú]car/i.test(s.nombre)) || null;
+    return null;
+  }, [categoria, servicios]);
 
   usePageMeta({
     title: categoria
@@ -153,6 +171,7 @@ export default function Medicamentos() {
               selectedIds={selectedMeds.map((m) => m.id)}
               onAdd={addMed}
               sintomas={sintomas}
+              onQuery={setTextoBusqueda}
             />
           </div>
 
@@ -162,6 +181,15 @@ export default function Medicamentos() {
             totalPharmacies={farmaciasZona.length}
             onRemove={removeMed}
           />
+
+          <ServicioResultados
+            texto={textoBusqueda}
+            ciudad={zona.city}
+            servicios={servicios}
+            registros={serviciosFarmacias}
+            farmacias={farmaciasZona}
+            userLocation={location}
+          />
         </div>
       </section>
 
@@ -170,6 +198,18 @@ export default function Medicamentos() {
           <div className="mt-4 space-y-2" aria-hidden="true">
             {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}
           </div>
+        )}
+
+        {servicioCategoria && !cargando && (
+          <ServicioResultados
+            servicio={servicioCategoria}
+            titulo={categoria === 'hipertension' ? 'Farmacias que toman la tensión' : 'Farmacias que miden la glucosa'}
+            ciudad={zona.city}
+            servicios={servicios}
+            registros={serviciosFarmacias}
+            farmacias={farmaciasZona}
+            userLocation={location}
+          />
         )}
 
         {categoria && !cargando && (

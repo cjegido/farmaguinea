@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
 import { formatDistance } from '@/lib/geo';
+import { iconoServicio } from '@/lib/servicios';
 
-export default function PharmacyListItem({ pharmacy, distanceKm }) {
+export default function PharmacyListItem({ pharmacy, distanceKm, servicios = [] }) {
   const navigate = useNavigate();
   return (
     <button
@@ -43,6 +44,25 @@ export default function PharmacyListItem({ pharmacy, distanceKm }) {
               </span>
             )}
           </div>
+          {servicios.length > 0 && (
+            <div className="mt-2 flex items-center gap-1.5">
+              {servicios.slice(0, 3).map(({ servicio }) => {
+                const Icono = iconoServicio(servicio.icono);
+                return (
+                  <span
+                    key={servicio.id}
+                    title={servicio.nombre}
+                    className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10"
+                  >
+                    <Icono className="h-3.5 w-3.5 text-primary" />
+                  </span>
+                );
+              })}
+              {servicios.length > 3 && (
+                <span className="text-[10px] font-medium text-muted-foreground">+{servicios.length - 3}</span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </button>

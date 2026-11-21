@@ -14,6 +14,8 @@ import CityPicker from '@/components/search/CityPicker';
 import LocationBar from '@/components/search/LocationBar';
 import CaptacionCard from '@/components/search/CaptacionCard';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
+import ServicioResultados from '@/components/servicios/ServicioResultados';
+import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
 
@@ -23,6 +25,9 @@ export default function Home() {
   const [pharmacies, setPharmacies] = useState([]);
   const [stockItems, setStockItems] = useState([]);
   const [sintomas, setSintomas] = useState(null);
+  const [servicios, setServicios] = useState([]);
+  const [serviciosFarmacias, setServiciosFarmacias] = useState([]);
+  const [textoBusqueda, setTextoBusqueda] = useState('');
   const [selectedMeds, setSelectedMeds] = useState([]);
   const [cargando, setCargando] = useState(true);
   const { zona, setZona, location, source, gpsStatus, useMyLocation } = useZona(pharmacies);
@@ -38,6 +43,12 @@ export default function Home() {
       })
       .catch(() => {})
       .finally(() => setCargando(false));
+  }, []);
+
+  // Servicios de las farmacias: búsqueda por servicio y accesos directos
+  useEffect(() => {
+    cargarServicios().then(setServicios).catch(() => {});
+    cargarServiciosFarmacias().then(setServiciosFarmacias).catch(() => {});
   }, []);
 
   const ciudades = useMemo(
@@ -93,6 +104,7 @@ export default function Home() {
               selectedIds={selectedMeds.map((m) => m.id)}
               onAdd={addMed}
               sintomas={sintomas}
+              onQuery={setTextoBusqueda}
             />
           </div>
 
@@ -103,11 +115,20 @@ export default function Home() {
             onRemove={removeMed}
             onOpen={openMed}
           />
+
+          <ServicioResultados
+            texto={textoBusqueda}
+            ciudad={zona.city}
+            servicios={servicios}
+            registros={serviciosFarmacias}
+            farmacias={farmaciasZona}
+            userLocation={location}
+          />
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-4 lg:px-8">
-        <QuickAccess />
+        <QuickAccess servicios={servicios} />
 
         {!cargando && farmaciasZona.length < 3 && (
           <CaptacionCard ciudad={zona.city} total={farmaciasZona.length} />
