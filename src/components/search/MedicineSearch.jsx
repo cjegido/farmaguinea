@@ -6,7 +6,6 @@ import { consolidateMedicines } from '@/lib/medicineDedupe';
 import { medicineSubtitle } from '@/lib/medicineSanitize';
 import { buscarMedicamentos, agrupar } from '@/lib/search';
 import { normalizar } from '@/lib/catalogo';
-import { timeAgo } from '@/lib/stockStatus';
 import { leerRecientes, guardarReciente, borrarRecientes } from '@/lib/recientes';
 import useDebounced from '@/hooks/useDebounced';
 import { base44 } from '@/api/base44Client';
@@ -191,7 +190,6 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
             ) : (
               <span>Sin stock ahora</span>
             )}
-            {st?.last && <span>· actualizado {timeAgo(st.last)}</span>}
           </span>
         </span>
         <Icono nombre="plus" size={18} className="mt-1 shrink-0 text-primary" />

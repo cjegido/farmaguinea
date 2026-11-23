@@ -15,17 +15,6 @@ const SORT_OPTIONS = [
   { value: 'precio', label: 'Precio' },
 ];
 
-function timeAgo(iso) {
-  if (!iso) return '—';
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'ahora';
-  if (mins < 60) return `hace ${mins} min`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `hace ${hrs} h`;
-  return `hace ${Math.floor(hrs / 24)} d`;
-}
-
 export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, userLocation, locationStatus, locationSource, ciudad = '', barrio = '' }) {
   const navigate = useNavigate();
   const [sortBy, setSortBy] = useState('distancia');
@@ -61,16 +50,12 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       const missing = [];
       let totalPrice = 0;
       let totalVolume = 0;
-      let latestUpdate = null;
       selectedMeds.forEach((m) => {
         const s = meds[m.id];
         if (s && s.quantity > 0) {
           covered.push(m);
           totalPrice += s.price;
           totalVolume += s.quantity;
-          if (s.last_updated_by_pharmacy && (!latestUpdate || new Date(s.last_updated_by_pharmacy) > new Date(latestUpdate))) {
-            latestUpdate = s.last_updated_by_pharmacy;
-          }
         } else missing.push(m);
       });
       if (covered.length === 0) return null;
@@ -80,7 +65,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       }
       // Barrio elegido: mismo barrio, luego otros barrios de la ciudad
       const rankBarrio = !barrio ? 0 : p.street === barrio ? 0 : p.street ? 1 : 2;
-      return { p, covered, missing, totalPrice, totalVolume, dist, coverage: covered.length, latestUpdate, rankBarrio };
+      return { p, covered, missing, totalPrice, totalVolume, dist, coverage: covered.length, rankBarrio };
     }).filter(Boolean);
 
     const hasDist = locationStatus === 'active';
@@ -140,7 +125,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
   if (!selectedMeds || selectedMeds.length === 0) return null;
 
   return (
-    <section className="mt-5 rounded-xl border border-border bg-card p-4 shadow-sm lg:mt-10 lg:p-8">
+    <section className="mt-4 rounded-xl border border-border bg-card p-4 shadow-sm lg:mt-6 lg:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <div>
           <p className="eyebrow">Resultados</p>
@@ -196,7 +181,7 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
       )}
 
       <div>
-        {top.map(({ p, covered, missing, totalPrice, dist, coverage, latestUpdate }, index) => (
+        {top.map(({ p, covered, missing, totalPrice, dist, coverage }, index) => (
           <button
             key={p.id}
             onClick={() => navigate(`/pharmacy/${p.id}?meds=${selectedMeds.map((m) => m.id).join(',')}`)}
@@ -221,11 +206,6 @@ export default function TopPharmacies({ selectedMeds, stockItems, pharmacies, us
                   <span className="tabular-nums">{formatDistance(dist)}</span>
                 )}
                 <span className="tabular-nums">{coverage} de {selectedMeds.length}</span>
-                {latestUpdate && (
-                  <span className="inline-flex items-center gap-1">
-                    <Icono nombre="clock" size={14} /> {timeAgo(latestUpdate)}
-                  </span>
-                )}
               </p>
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                 {covered.map((m) => (

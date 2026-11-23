@@ -146,18 +146,13 @@ export default function Home() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-4 lg:px-8">
-        <QuickAccess servicios={servicios} />
-
-        {!cargando && farmaciasZona.length < 3 && (
-          <InvitaFarmacia ciudad={zona.city} />
-        )}
-
         {cargando && (
           <div className="mt-4 space-y-2" aria-hidden="true">
             {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}
           </div>
         )}
 
+        {/* Los resultados van pegados al buscador: es el corazon de la plataforma */}
         {selectedMeds.length > 0 && (
           <div className="mt-4">
             <LocationBar onChange={setZona} />
@@ -176,6 +171,12 @@ export default function Home() {
             barrio={zona.barrio}
           />
         )}
+
+        {!cargando && farmaciasZona.length < 3 && (
+          <InvitaFarmacia ciudad={zona.city} />
+        )}
+
+        <QuickAccess servicios={servicios} />
 
         <div className="hidden md:block">
           <TrustStats
