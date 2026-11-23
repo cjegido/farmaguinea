@@ -14,6 +14,8 @@ async function limitarCache(cache, maximo) {
 }
 
 self.addEventListener('install', (event) => {
+  // La version nueva toma el control sin esperar: la pagina la aplica sola.
+  self.skipWaiting();
   event.waitUntil(
     caches.open(SHELL)
       .then((cache) => cache.addAll(PRECACHE))

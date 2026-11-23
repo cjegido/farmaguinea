@@ -233,8 +233,8 @@ export default function PharmacyDetail() {
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-8 md:pb-10 lg:grid-cols-[1fr_400px] lg:gap-10 lg:px-8 lg:py-10">
         <div className="space-y-8">
-          {/* Lo que el visitante busco en el buscador publico */}
-          {requestedIds.length > 0 && (
+          {/* Lo que el visitante busco: solo para suscriptores y para la propia farmacia */}
+          {requestedIds.length > 0 && sub.hasAccess && (
             <section className="surface p-5 lg:p-6">
               <h2 className="text-lg font-semibold text-foreground">
                 {requestedIds.length > 1 ? 'Los medicamentos que buscas' : 'El medicamento que buscas'}

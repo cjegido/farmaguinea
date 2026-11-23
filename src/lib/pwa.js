@@ -16,7 +16,30 @@ export function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (!import.meta.env.PROD) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/sw.js').then(actualizarEnSegundoPlano).catch(() => {});
+  });
+}
+
+// La version nueva se instala sola y se aplica cuando la app queda en segundo
+// plano, sin avisos ni recargas a la vista del usuario.
+function actualizarEnSegundoPlano(reg) {
+  const habiaControlador = Boolean(navigator.serviceWorker.controller);
+  let pendiente = false;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (habiaControlador) pendiente = true;
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!habiaControlador) return;
+    if (document.visibilityState === 'hidden') {
+      if (pendiente) {
+        pendiente = false;
+        window.location.reload();
+      }
+      return;
+    }
+    reg.update().catch(() => {});
   });
 }
 
