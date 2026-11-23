@@ -7,7 +7,7 @@ import { medicineSubtitle } from '@/lib/medicineSanitize';
 import { buscarMedicamentos, agrupar } from '@/lib/search';
 import { normalizar } from '@/lib/catalogo';
 import { timeAgo } from '@/lib/stockStatus';
-import { leerRecientes, guardarReciente } from '@/lib/recientes';
+import { leerRecientes, guardarReciente, borrarRecientes } from '@/lib/recientes';
 import useDebounced from '@/hooks/useDebounced';
 import { base44 } from '@/api/base44Client';
 import RecetaBadge from '@/components/search/RecetaBadge';
@@ -228,17 +228,24 @@ export default function MedicineSearch({ medicines, stats = {}, ciudad = '', sel
       </div>
 
       {!query && recientes.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {recientes.slice(0, 6).map((t) => (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {recientes.slice(0, 3).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => { setQuery(t); setOpen(true); }}
-              className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+              className="max-w-[45%] truncate rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground"
             >
               {t}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setRecientes(borrarRecientes())}
+            className="px-1.5 py-1.5 text-xs text-muted-foreground underline-offset-2 hover:underline"
+          >
+            Borrar
+          </button>
         </div>
       )}
 

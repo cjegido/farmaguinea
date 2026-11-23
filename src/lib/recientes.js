@@ -2,7 +2,7 @@ import { normalizar } from '@/lib/catalogo';
 
 // Ultimas busquedas guardadas en el propio dispositivo (nunca medicamentos sensibles).
 const KEY = 'farmaguinea_recientes';
-const MAX = 10;
+const MAX = 5;
 
 export function leerRecientes() {
   try {
@@ -11,6 +11,11 @@ export function leerRecientes() {
   } catch {
     return [];
   }
+}
+
+export function borrarRecientes() {
+  try { localStorage.removeItem(KEY); } catch { /* sin acceso */ }
+  return [];
 }
 
 export function guardarReciente(texto, sensible = false) {
