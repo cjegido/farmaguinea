@@ -117,6 +117,24 @@ export function esPublico(registro) {
 }
 
 // Datos publicos: catalogo maestro + modelo antiguo, sin datos de prueba.
+// Lo ultimo guardado en el dispositivo: la portada pinta al instante y la red
+// solo confirma o actualiza despues.
+export function datosCachePublica() {
+  const cache = leerCachePublica();
+  const datos = cache?.datos;
+  if (!datos) return null;
+  const medicines = datos.medicines || [];
+  const pharmacies = datos.pharmacies || [];
+  if (medicines.length === 0 && pharmacies.length === 0) return null;
+  return {
+    medicines,
+    stockItems: datos.stockItems || [],
+    pharmacies,
+    sintomas: datos.sintomas || null,
+    cacheTs: cache.ts,
+  };
+}
+
 export async function loadPublicData() {
   const cache = leerCachePublica();
 

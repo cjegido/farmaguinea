@@ -3,7 +3,7 @@ import Icono from '@/components/icons/Icono';
 import { Button } from '@/components/ui/button';
 
 const BENEFITS = [
-  { icon: 'store', title: 'Más clientes', text: 'Aparece ante quienes buscan tus medicamentos en tu ciudad.' },
+  { icon: 'store', title: 'Más clientes', text: 'Aparece ante quienes buscan tus medicamentos a nivel nacional.' },
   { icon: 'clock', title: 'Inventario en minutos', text: 'Actualiza tu stock desde el móvil, incluso sin conexión.' },
   { icon: 'verified', title: 'Sello de verificación', text: 'Tras validar tu permiso sanitario del Ministerio.' },
 ];

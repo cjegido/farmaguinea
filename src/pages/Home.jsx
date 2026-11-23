@@ -1,23 +1,25 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { loadPublicData } from '@/lib/catalogo';
+import { loadPublicData, datosCachePublica } from '@/lib/catalogo';
 import { medicineStats } from '@/lib/stockStatus';
-import QuickAccess from '@/components/home/QuickAccess';
-import TrustStats from '@/components/home/TrustStats';
-import HowItWorks from '@/components/home/HowItWorks';
-import PharmacyCTA from '@/components/home/PharmacyCTA';
 import MedicineSearch from '@/components/search/MedicineSearch';
 import MedicineChips from '@/components/search/MedicineChips';
-import TopPharmacies from '@/components/search/TopPharmacies';
 import CityPicker from '@/components/search/CityPicker';
 import LocationBar from '@/components/search/LocationBar';
-import InvitaFarmacia from '@/components/invitaciones/InvitaFarmacia';
 import GpsSugerencia from '@/components/home/GpsSugerencia';
-import ServicioResultados from '@/components/servicios/ServicioResultados';
 import { cargarServicios, cargarServiciosFarmacias } from '@/lib/servicios';
 import { cargarDolencias } from '@/lib/dolencias';
 import { useZona } from '@/hooks/useZona';
 import { usePageMeta } from '@/lib/seo';
+
+// Lo que va debajo del buscador se descarga aparte: la portada pinta antes
+const QuickAccess = lazy(() => import('@/components/home/QuickAccess'));
+const TrustStats = lazy(() => import('@/components/home/TrustStats'));
+const HowItWorks = lazy(() => import('@/components/home/HowItWorks'));
+const PharmacyCTA = lazy(() => import('@/components/home/PharmacyCTA'));
+const TopPharmacies = lazy(() => import('@/components/search/TopPharmacies'));
+const InvitaFarmacia = lazy(() => import('@/components/invitaciones/InvitaFarmacia'));
+const ServicioResultados = lazy(() => import('@/components/servicios/ServicioResultados'));
 
 export default function Home() {
   const navigate = useNavigate();
@@ -35,6 +37,16 @@ export default function Home() {
   usePageMeta();
 
   useEffect(() => {
+    // Lo ultimo guardado en el dispositivo se pinta al instante; la red solo confirma
+    const guardado = datosCachePublica();
+    if (guardado) {
+      setMedicines(guardado.medicines);
+      setPharmacies(guardado.pharmacies);
+      setStockItems(guardado.stockItems);
+      setSintomas(guardado.sintomas);
+      setCargando(false);
+    }
+
     loadPublicData()
       .then(({ medicines: m, pharmacies: p, stockItems: s, sintomas: sx }) => {
         setMedicines(m);
@@ -46,11 +58,14 @@ export default function Home() {
       .finally(() => setCargando(false));
   }, []);
 
-  // Servicios de las farmacias: búsqueda por servicio y accesos directos
+  // Servicios y dolencias no bloquean la portada: llegan cuando la red esta libre
   useEffect(() => {
-    cargarServicios().then(setServicios).catch(() => {});
-    cargarServiciosFarmacias().then(setServiciosFarmacias).catch(() => {});
-    cargarDolencias().then(setDolencias).catch(() => {});
+    const id = setTimeout(() => {
+      cargarServicios().then(setServicios).catch(() => {});
+      cargarServiciosFarmacias().then(setServiciosFarmacias).catch(() => {});
+      cargarDolencias().then(setDolencias).catch(() => {});
+    }, 800);
+    return () => clearTimeout(id);
   }, []);
 
   const ciudades = useMemo(
@@ -76,6 +91,7 @@ export default function Home() {
   const openMed = (id) => navigate(`/medicamento/${id}`);
 
   return (
+    <Suspense fallback={null}>
     <div className="min-h-[60vh]">
       {/* Buscador arriba del todo, visible sin hacer scroll */}
       <section className="border-b border-border bg-gradient-to-b from-emerald-50/80 to-background">
@@ -173,5 +189,6 @@ export default function Home() {
         <PharmacyCTA />
       </div>
     </div>
+    </Suspense>
   );
 }

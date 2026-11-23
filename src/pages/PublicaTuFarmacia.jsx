@@ -3,7 +3,7 @@ import PublicaForm from '@/components/pharmacy/PublicaForm';
 import { usePageMeta } from '@/lib/seo';
 
 const BENEFITS = [
-  { icon: 'trend', title: 'Más visibilidad', text: 'Llega a los clientes que buscan medicamentos cerca de ti.' },
+  { icon: 'trend', title: 'Más visibilidad', text: 'Llega a los clientes que buscan medicamentos a nivel nacional.' },
   { icon: 'clock', title: 'Gestión sencilla', text: 'Administra tu inventario y tu perfil desde el móvil, sin papeles.' },
   { icon: 'verified', title: 'Verificación oficial', text: 'Sello de farmacia verificada tras revisar tu permiso sanitario.' },
 ];

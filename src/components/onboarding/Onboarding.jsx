@@ -111,7 +111,7 @@ export default function Onboarding({ onFinish }) {
                 Encuentra tus medicamentos sin dar vueltas
               </h1>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                FarmaGuinea te dice qué farmacias de tu ciudad tienen el medicamento que buscas, y a qué precio.
+                FarmaGuinea te dice qué farmacias de todo el país tienen el medicamento que buscas, y a qué precio.
               </p>
             </div>
           </section>

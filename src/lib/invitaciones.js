@@ -12,9 +12,8 @@ export function enlaceInvitacion(codigo) {
   return `${SITIO}/unete?inv=${codigo}`;
 }
 
-export function mensajeInvitacion(codigo, ciudad) {
-  const lugar = ciudad || 'Guinea Ecuatorial';
-  return `Hola 👋 Soy cliente de vuestra farmacia. Os recomiendo FarmaGuinea: una plataforma gratuita donde los clientes de ${lugar} buscan medicamentos y ven qué farmacias los tienen. Si os registráis, os encontrarán más clientes. Podéis uniros aquí: ${enlaceInvitacion(codigo)}`;
+export function mensajeInvitacion(codigo) {
+  return `Hola 👋 Soy cliente de vuestra farmacia. Os recomiendo FarmaGuinea: una plataforma gratuita a nivel nacional donde los clientes buscan medicamentos y ven qué farmacias los tienen. Si os registráis, os encontrarán más clientes. Podéis uniros aquí: ${enlaceInvitacion(codigo)}`;
 }
 
 // WhatsApp sin número: el visitante elige a quién escribe (la farmacia, un amigo).

@@ -29,10 +29,9 @@ export default function Unete() {
   }, [codigo]);
 
   const ciudad = info?.ciudad || '';
-  const lugar = ciudad || 'tu ciudad';
 
   const beneficios = [
-    { icon: 'users', texto: `Más clientes: os encuentran quienes buscan vuestros medicamentos en ${lugar}.` },
+    { icon: 'users', texto: 'Más clientes: os encuentran quienes buscan vuestros medicamentos a nivel nacional.' },
     { icon: 'gift', texto: 'Gratis y sin comisiones.' },
     { icon: 'device', texto: 'Gestión fácil desde el móvil, en pocos minutos al día.' },
   ];
