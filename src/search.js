@@ -1,0 +1,67 @@
+'use strict';
+
+// Normaliza texto para buscar sin importar acentos/mayúsculas.
+function normalize(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function asArray(v) {
+  if (Array.isArray(v)) return v;
+  if (v == null) return [];
+  return [v];
+}
+
+// Busca medicamentos por nombre comercial, principio activo, sinónimos o concentración.
+function searchMedications(meds, q) {
+  const nq = normalize(q);
+  if (nq.length < 2) return [];
+  return meds
+    .filter((m) => m.activo)
+    .map((m) => {
+      const haystacks = [
+        m.nombre_comercial,
+        m.concentracion,
+        ...asArray(m.principio_activo),
+        ...asArray(m.sinonimos),
+      ].map(normalize);
+      let score = 0;
+      for (const h of haystacks) {
+        if (!h) continue;
+        if (h === nq) score = Math.max(score, 100);
+        else if (h.startsWith(nq)) score = Math.max(score, 70);
+        else if (h.includes(nq)) score = Math.max(score, 40);
+      }
+      return { m, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.m.nombre_comercial.localeCompare(b.m.nombre_comercial))
+    .map((x) => x.m);
+}
+
+// Encuentra un síntoma por nombre o sinónimo.
+function matchSymptom(symptoms, q) {
+  const nq = normalize(q);
+  return symptoms.find((s) => {
+    if (!s.activo) return false;
+    if (normalize(s.nombre) === nq || normalize(s.nombre).includes(nq)) return true;
+    return asArray(s.sinonimos).some((syn) => normalize(syn) === nq || normalize(syn).includes(nq));
+  }) || null;
+}
+
+// Medicamentos cuyos principios activos coinciden con una lista de principios.
+function medicationsForPrincipios(meds, principios) {
+  const wanted = asArray(principios).map(normalize);
+  if (!wanted.length) return [];
+  return meds.filter((m) => {
+    if (!m.activo || m.excluir_de_busqueda_por_sintoma) return false;
+    const mine = asArray(m.principio_activo).map(normalize);
+    return mine.some((p) => wanted.some((w) => p === w || p.includes(w) || w.includes(p)));
+  });
+}
+
+module.exports = { normalize, asArray, searchMedications, matchSymptom, medicationsForPrincipios };

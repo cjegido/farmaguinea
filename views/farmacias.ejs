@@ -1,0 +1,30 @@
+<%- include('partials/header') %>
+
+<h1>Farmacias</h1>
+
+<div class="chips">
+  <a class="chip <%= !city ? 'active' : '' %>" href="/farmacias">Todas</a>
+  <% cities.forEach(c => { %>
+    <a class="chip <%= city === c.name ? 'active' : '' %>" href="/farmacias?city=<%= encodeURIComponent(c.name) %>"><%= c.name %></a>
+  <% }) %>
+</div>
+
+<% if (!pharmacies.length) { %>
+  <p class="empty">No hay farmacias en esta ciudad por ahora.</p>
+<% } else { %>
+<div class="grid">
+  <% pharmacies.forEach(p => { %>
+    <a class="card pharmacy" href="/farmacias/<%= p.id %>">
+      <div class="row">
+        <h3><%= p.name %></h3>
+        <span class="badge <%= p.estadoCalc.status %>"><%= p.estadoCalc.onDuty ? 'De guardia' : p.estadoCalc.label %></span>
+      </div>
+      <p class="muted"><%= p.city || '' %><%= p.address ? ' · ' + p.address : '' %></p>
+      <% if (p.estadoCalc.detail) { %><p class="detail"><%= p.estadoCalc.detail %></p><% } %>
+      <% if (p.horario) { %><p class="muted small"><%= p.horario %></p><% } %>
+    </a>
+  <% }) %>
+</div>
+<% } %>
+
+<%- include('partials/footer') %>

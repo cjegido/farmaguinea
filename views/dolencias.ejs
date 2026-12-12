@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+
+<h1>Dolencias</h1>
+<div class="grid">
+  <% dolencias.forEach(a => { %>
+    <a class="card" href="/dolencias/<%= a.id %>">
+      <h3><%= a.nombre_corto || a.nombre %></h3>
+      <% if (a.descripcion_corta) { %><p class="muted"><%= a.descripcion_corta %></p><% } %>
+    </a>
+  <% }) %>
+</div>
+
+<%- include('partials/footer') %>

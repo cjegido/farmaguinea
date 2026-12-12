@@ -1,0 +1,23 @@
+<%- include('partials/header') %>
+
+<h1>Servicios</h1>
+<p class="muted">Pruebas y servicios disponibles en las farmacias (test de paludismo, tensión, glucosa, embarazo y más).</p>
+
+<div class="grid">
+  <% servicios.forEach(s => { %>
+    <div class="card">
+      <h3><%= s.nombre %></h3>
+      <% const ofrecen = mapa[s.id] || []; %>
+      <% if (ofrecen.length) { %>
+        <p class="muted small">Disponible en:</p>
+        <ul class="plain">
+          <% ofrecen.forEach(p => { %><li><a href="/farmacias/<%= p.pid %>"><%= p.name %></a> <span class="muted">· <%= p.city %></span></li><% }) %>
+        </ul>
+      <% } else { %>
+        <p class="muted small">Sin farmacias registradas todavía.</p>
+      <% } %>
+    </div>
+  <% }) %>
+</div>
+
+<%- include('partials/footer') %>

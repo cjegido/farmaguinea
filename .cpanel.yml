@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/bayamsel/farmaguinea_app
+    - /bin/rm -rf $DEPLOYPATH/src $DEPLOYPATH/views $DEPLOYPATH/public $DEPLOYPATH/db $DEPLOYPATH/scripts
+    - /bin/cp -R ./src ./views ./public ./db ./scripts $DEPLOYPATH/
+    - /bin/cp ./app.js ./package.json $DEPLOYPATH/

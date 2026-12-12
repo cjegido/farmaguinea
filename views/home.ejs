@@ -1,0 +1,70 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <h1>Encuentra tu medicamento sin recorrer la ciudad</h1>
+  <p class="lead">Busca en farmacias verificadas de Guinea Ecuatorial, compara y contacta por WhatsApp.</p>
+
+  <form class="search-box" action="/medicamentos" method="get">
+    <input type="text" name="q" placeholder="¿Qué medicamento buscas? (nombre o principio activo)" autofocus>
+    <button type="submit">Buscar</button>
+  </form>
+
+  <div class="stats">
+    <div><strong><%= stats.pharmacies %></strong><span>Farmacias</span></div>
+    <div><strong><%= stats.medications %></strong><span>Medicamentos</span></div>
+    <div><strong><%= stats.cities %></strong><span>Ciudades</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Elige tu ciudad</h2>
+  <div class="chips">
+    <% cities.forEach(c => { %>
+      <a class="chip" href="/farmacias?city=<%= encodeURIComponent(c.name) %>"><%= c.name %></a>
+    <% }) %>
+  </div>
+</section>
+
+<% if (services && services.length) { %>
+<section>
+  <h2>Servicios</h2>
+  <div class="grid">
+    <% services.forEach(s => { %>
+      <a class="card service" href="/servicios"><span class="ico">+</span><%= s.nombre %></a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% const portada = ailments.filter(a => a.mostrar_en_portada); const listaDol = portada.length ? portada : ailments; %>
+<% if (listaDol && listaDol.length) { %>
+<section>
+  <h2>Dolencias frecuentes</h2>
+  <div class="grid">
+    <% listaDol.forEach(a => { %>
+      <a class="card" href="/dolencias/<%= a.id %>">
+        <h3><%= a.nombre_corto || a.nombre %></h3>
+        <% if (a.descripcion_corta) { %><p class="muted"><%= a.descripcion_corta %></p><% } %>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<section>
+  <h2>Farmacias</h2>
+  <div class="grid">
+    <% pharmacies.forEach(p => { %>
+      <a class="card pharmacy" href="/farmacias/<%= p.id %>">
+        <div class="row">
+          <h3><%= p.name %></h3>
+          <span class="badge <%= p.estadoCalc.status %>"><%= p.estadoCalc.label %></span>
+        </div>
+        <p class="muted"><%= p.city || '' %><%= p.address ? ' · ' + p.address : '' %></p>
+        <% if (p.estadoCalc.detail) { %><p class="detail"><%= p.estadoCalc.detail %></p><% } %>
+      </a>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,60 @@
+<%- include('partials/header') %>
+
+<a class="back" href="/farmacias">&larr; Farmacias</a>
+
+<article class="detail-card">
+  <div class="row">
+    <h1><%= ph.name %></h1>
+    <span class="badge <%= estadoCalc.status %>"><%= estadoCalc.onDuty ? 'De guardia' : estadoCalc.label %></span>
+  </div>
+  <% if (estadoCalc.detail) { %><p class="detail"><%= estadoCalc.detail %></p><% } %>
+
+  <dl class="facts">
+    <% if (ph.city) { %><dt>Ciudad</dt><dd><%= ph.city %></dd><% } %>
+    <% if (ph.address) { %><dt>Dirección</dt><dd><%= ph.address %></dd><% } %>
+    <% if (ph.reference_point) { %><dt>Referencia</dt><dd><%= ph.reference_point %></dd><% } %>
+    <% if (horario) { %><dt>Horario</dt><dd><%= horario %></dd><% } %>
+    <% if (ph.is_24h) { %><dt>Abierta</dt><dd>24 horas</dd><% } %>
+  </dl>
+
+  <% if (ph.description) { %><p><%= ph.description %></p><% } %>
+
+  <div class="actions">
+    <% const wa = waLink(ph.whatsapp || ph.phone); %>
+    <% if (wa) { %><a class="btn wa" href="<%= wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
+    <% if (ph.phone) { %><a class="btn" href="tel:<%= ph.phone.replace(/\s/g,'') %>">Llamar <%= ph.phone %></a><% } %>
+    <% if (ph.latitude && ph.longitude) { %>
+      <a class="btn" href="https://www.google.com/maps?q=<%= ph.latitude %>,<%= ph.longitude %>" target="_blank" rel="noopener">Ver en el mapa</a>
+    <% } %>
+  </div>
+</article>
+
+<% if (proximasGuardias && proximasGuardias.length) { %>
+<section>
+  <h2>Próximas guardias</h2>
+  <ul class="plain">
+    <% proximasGuardias.forEach(g => { %><li><%= g.start %><%= g.end && g.end !== g.start ? ' → ' + g.end : '' %></li><% }) %>
+  </ul>
+</section>
+<% } %>
+
+<% if (servicios && servicios.length) { %>
+<section>
+  <h2>Servicios</h2>
+  <div class="list">
+    <% servicios.forEach(s => { %>
+      <div class="row-item">
+        <div><strong><%= s.nombre %></strong>
+          <% if (s.horario) { %><div class="muted small"><%= s.horario %></div><% } %>
+        </div>
+        <div class="tags">
+          <span class="tag <%= s.disponible === 'si' ? 'ok' : '' %>"><%= s.disponible === 'si' ? 'Disponible' : (s.disponible || '—') %></span>
+          <% if (s.precio_xaf) { %><span class="tag"><%= s.precio_xaf %> XAF</span><% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<%- include('partials/footer') %>

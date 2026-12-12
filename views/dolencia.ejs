@@ -1,0 +1,29 @@
+<%- include('partials/header') %>
+
+<a class="back" href="/dolencias">&larr; Dolencias</a>
+
+<article class="detail-card">
+  <h1><%= d.nombre %></h1>
+  <% if (d.descripcion_corta) { %><p><%= d.descripcion_corta %></p><% } %>
+
+  <% if (d.aviso_urgencia) { %><p class="alert urgente"><strong>Urgencia:</strong> <%= d.aviso_urgencia %></p><% } %>
+  <% if (d.aviso_principal) { %><p class="alert"><%= d.aviso_principal %></p><% } %>
+
+  <% if ((d.sintomas_frecuentes||[]).length) { %>
+    <h2>Síntomas frecuentes</h2>
+    <ul><% d.sintomas_frecuentes.forEach(s => { %><li><%= s %></li><% }) %></ul>
+  <% } %>
+
+  <% if ((d.medicamentos_alivio||[]).length) { %>
+    <h2>Para aliviar</h2>
+    <p><%= d.medicamentos_alivio.join(', ') %></p>
+  <% } %>
+  <% if ((d.medicamentos_tratamiento||[]).length) { %>
+    <h2>Tratamiento (con indicación médica)</h2>
+    <p><%= d.medicamentos_tratamiento.join(', ') %></p>
+  <% } %>
+
+  <% if (d.prevencion) { %><h2>Prevención</h2><p><%= d.prevencion %></p><% } %>
+</article>
+
+<%- include('partials/footer') %>

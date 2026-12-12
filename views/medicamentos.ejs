@@ -1,0 +1,48 @@
+<%- include('partials/header') %>
+
+<h1>Medicamentos</h1>
+
+<form class="search-box" action="/medicamentos" method="get">
+  <input type="text" name="q" value="<%= q %>" placeholder="Nombre comercial o principio activo">
+  <button type="submit">Buscar</button>
+</form>
+
+<div class="chips">
+  <% Object.keys(categorias).forEach(k => { %>
+    <a class="chip <%= categoria === k ? 'active' : '' %>" href="/medicamentos?categoria=<%= k %>"><%= categorias[k] %></a>
+  <% }) %>
+  <a class="chip" href="/medicamentos">Todos</a>
+</div>
+
+<% if (contexto && contexto.tipo === 'sintoma') { %>
+  <p class="context">Medicamentos para <strong><%= contexto.sintoma.nombre %></strong>.
+  <% if (contexto.sintoma.aviso) { %><br><span class="muted"><%= contexto.sintoma.aviso %></span><% } %></p>
+<% } else if (contexto && contexto.tipo === 'texto') { %>
+  <p class="context"><%= resultados.length %> resultado(s) para "<strong><%= contexto.q %></strong>".</p>
+<% } else if (contexto && contexto.tipo === 'categoria') { %>
+  <p class="context">Categoría: <strong><%= categorias[contexto.categoria] || contexto.categoria %></strong> · <%= resultados.length %> medicamento(s).</p>
+<% } %>
+
+<% if (!resultados.length) { %>
+  <p class="empty">No se encontraron medicamentos. Prueba con otro nombre o principio activo.</p>
+<% } else { %>
+<div class="list">
+  <% resultados.forEach(m => { %>
+    <a class="row-item" href="/medicamentos/<%= m.id %>">
+      <div>
+        <strong><%= m.nombre_comercial %></strong>
+        <% if (m.concentracion) { %><span class="muted"> · <%= m.concentracion %></span><% } %>
+        <div class="muted small">
+          <%= (m.principio_activo || []).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %>
+        </div>
+      </div>
+      <div class="tags">
+        <% if (m.categoria) { %><span class="tag"><%= categorias[m.categoria] || m.categoria %></span><% } %>
+        <% if (m.requiere_receta) { %><span class="tag receta">Receta</span><% } %>
+      </div>
+    </a>
+  <% }) %>
+</div>
+<% } %>
+
+<%- include('partials/footer') %>
