@@ -1,0 +1,63 @@
+<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+
+<div class="wrap" style="padding-top:12px">
+  <h1 style="margin:6px 0 2px">Administración</h1>
+  <p class="muted small" style="margin:0 0 16px">Aprueba farmacias y gestiona las cuentas.</p>
+
+  <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Hecho.</div><% } %>
+
+  <!-- Totales -->
+  <div class="stat-row" style="margin-bottom:20px">
+    <div class="stat-tile"><b><%= stats.pendientes %></b><span>Pendientes</span></div>
+    <div class="stat-tile"><b><%= stats.activas %></b><span>Activas</span></div>
+    <div class="stat-tile"><b><%= stats.farmacias %></b><span>Farmacias</span></div>
+  </div>
+
+  <!-- Pendientes de aprobación -->
+  <h2 class="section-title" style="margin:0 0 10px">Pendientes de aprobación (<%= pendientes.length %>)</h2>
+  <% if (!pendientes.length) { %>
+    <div class="empty">No hay solicitudes pendientes.</div>
+  <% } else { %>
+    <div class="list">
+      <% pendientes.forEach(function(u){ %>
+        <div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div>
+            <strong><%= u.ph_name || '(sin farmacia)' %></strong>
+            <% if (u.ph_city) { %><span class="muted small"> · <%= u.ph_city %></span><% } %>
+          </div>
+          <div class="muted small"><%= u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %></div>
+          <form method="post" action="/admin/usuarios/<%= u.id %>/activar">
+            <button class="btn wa" type="submit" style="width:100%">Activar farmacia</button>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <!-- Todas las cuentas -->
+  <h2 class="section-title" style="margin:22px 0 10px">Todas las cuentas (<%= usuarios.length %>)</h2>
+  <div class="list">
+    <% usuarios.forEach(function(u){ %>
+      <div class="row-item">
+        <div style="min-width:0">
+          <strong><%= u.ph_name || u.nombre %></strong>
+          <div class="muted small"><%= u.email %> · <%= u.rol %></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:0 0 auto">
+          <% if (u.estado==='activa') { %><span class="badge open">Activa</span>
+          <% } else if (u.estado==='pendiente') { %><span class="badge unknown">Pendiente</span>
+          <% } else { %><span class="badge closed">Suspendida</span><% } %>
+          <% if (u.rol !== 'admin') { %>
+            <% if (u.estado==='activa') { %>
+              <form method="post" action="/admin/usuarios/<%= u.id %>/suspender"><button class="btn" type="submit" style="padding:7px 10px;font-size:.85rem">Suspender</button></form>
+            <% } else { %>
+              <form method="post" action="/admin/usuarios/<%= u.id %>/<%= u.estado==='pendiente' ? 'activar' : 'reactivar' %>"><button class="btn wa" type="submit" style="padding:7px 10px;font-size:.85rem">Activar</button></form>
+            <% } %>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<%- include('../partials/footer', { active:'cuenta' }) %>

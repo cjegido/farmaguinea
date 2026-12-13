@@ -526,20 +526,71 @@ app.get('/panel/estadisticas', auth.requireAuth, requirePharmacy, async (req, re
     const t = { view: 0, whatsapp: 0, telefono: 0 };
     totals.forEach((r) => { t[r.tipo] = r.n; });
     const rows = await query(
-      `SELECT DATE(created_date) AS d, COUNT(*) AS n FROM pharmacy_events
+      `SELECT DATE_FORMAT(created_date, '%Y-%m-%d') AS d, COUNT(*) AS n FROM pharmacy_events
        WHERE farmacia_id = ? AND tipo = 'view' AND created_date >= (CURDATE() - INTERVAL 13 DAY)
-       GROUP BY DATE(created_date)`, [phId]
+       GROUP BY d`, [phId]
     );
     // Construir serie de 14 días (hoy incluido)
     const byDay = {};
-    rows.forEach((r) => { byDay[String(r.d).slice(0, 10)] = r.n; });
+    rows.forEach((r) => { byDay[r.d] = r.n; });
+    const pad = (n) => String(n).padStart(2, '0');
     const dias = [];
     for (let i = 13; i >= 0; i--) {
       const dt = new Date(Date.now() - i * 86400000);
-      const key = dt.toISOString().slice(0, 10);
+      const key = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
       dias.push({ key, label: String(dt.getDate()), n: byDay[key] || 0 });
     }
     res.render('panel/estadisticas', { title: 'Estadísticas · Panel', t, dias, active: 'cuenta' });
+  } catch (e) { next(e); }
+});
+
+// ---------- Administración (básica) ----------
+app.get('/admin', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+  try {
+    const pendientes = await query(
+      `SELECT u.id, u.nombre, u.email, u.telefono, u.created_date, p.name AS ph_name, p.city AS ph_city
+       FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
+       WHERE u.estado = 'pendiente' ORDER BY u.created_date DESC`
+    );
+    const usuarios = await query(
+      `SELECT u.id, u.nombre, u.email, u.rol, u.estado, p.name AS ph_name
+       FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
+       ORDER BY (u.estado='pendiente') DESC, u.created_date DESC LIMIT 200`
+    );
+    const c1 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='activa'"))[0];
+    const c2 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='pendiente'"))[0];
+    const c3 = (await query('SELECT COUNT(*) AS n FROM pharmacies'))[0];
+    res.render('admin/index', {
+      title: 'Administración · FarmaGuinea',
+      pendientes, usuarios,
+      stats: { activas: c1.n, pendientes: c2.n, farmacias: c3.n },
+      active: 'cuenta', flash: req.query.ok || null,
+    });
+  } catch (e) { next(e); }
+});
+
+app.post('/admin/usuarios/:id/activar', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+  try {
+    const u = await query('SELECT * FROM pharmacy_users WHERE id = ?', [req.params.id]);
+    if (u.length) {
+      await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [u[0].id]);
+      if (u[0].pharmacy_id) await query("UPDATE pharmacies SET estado='activa', verified=1 WHERE id = ?", [u[0].pharmacy_id]);
+    }
+    res.redirect('/admin?ok=1');
+  } catch (e) { next(e); }
+});
+
+app.post('/admin/usuarios/:id/suspender', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+  try {
+    await query("UPDATE pharmacy_users SET estado='suspendida' WHERE id = ? AND rol <> 'admin'", [req.params.id]);
+    res.redirect('/admin?ok=1');
+  } catch (e) { next(e); }
+});
+
+app.post('/admin/usuarios/:id/reactivar', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+  try {
+    await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [req.params.id]);
+    res.redirect('/admin?ok=1');
   } catch (e) { next(e); }
 });
 
