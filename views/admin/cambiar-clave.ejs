@@ -1,0 +1,29 @@
+<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+
+<div class="wrap" style="padding-top:40px;max-width:420px">
+  <h1 style="text-align:center;margin:6px 0 4px">Cambiar contraseña</h1>
+  <% if (forced) { %>
+    <div class="note" style="margin:10px 0 18px">Por seguridad, cambia la contraseña por defecto antes de continuar.</div>
+  <% } else { %>
+    <p class="muted small" style="text-align:center;margin:0 0 20px">Elige una contraseña nueva.</p>
+  <% } %>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert urgente" style="margin:0 0 16px"><%= error %></div>
+  <% } %>
+
+  <form class="detail-card" method="post" action="/selema/cambiar-clave" style="display:flex;flex-direction:column;gap:14px">
+    <label class="fld">Contraseña actual
+      <input class="inp" name="actual" type="password" required autocomplete="current-password">
+    </label>
+    <label class="fld">Nueva contraseña <span class="muted" style="font-weight:400">(mín. 8)</span>
+      <input class="inp" name="nueva" type="password" required minlength="8" autocomplete="new-password">
+    </label>
+    <label class="fld">Repite la nueva contraseña
+      <input class="inp" name="confirmar" type="password" required minlength="8" autocomplete="new-password">
+    </label>
+    <button class="btn wa" type="submit">Guardar contraseña</button>
+  </form>
+</div>
+
+<%- include('../partials/admin-footer') %>

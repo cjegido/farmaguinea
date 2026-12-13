@@ -546,15 +546,39 @@ app.get('/panel/estadisticas', auth.requireAuth, requirePharmacy, async (req, re
 
 // ---------- Área de administración (/selema, con login propio) ----------
 function requireAdminArea(req, res, next) {
-  if (req.currentUser && req.currentUser.rol === 'admin') return next();
-  return res.redirect('/selema');
+  if (!(req.currentUser && req.currentUser.rol === 'admin')) return res.redirect('/selema');
+  if (req.currentUser.must_change_password && req.path !== '/selema/cambiar-clave') return res.redirect('/selema/cambiar-clave');
+  return next();
 }
+
+app.get('/selema/cambiar-clave', (req, res) => {
+  if (!(req.currentUser && req.currentUser.rol === 'admin')) return res.redirect('/selema');
+  res.render('admin/cambiar-clave', { title: 'Cambiar contraseña · Admin', error: null, forced: !!req.currentUser.must_change_password });
+});
+
+app.post('/selema/cambiar-clave', async (req, res, next) => {
+  try {
+    if (!(req.currentUser && req.currentUser.rol === 'admin')) return res.redirect('/selema');
+    const actual = req.body.actual || '';
+    const nueva = req.body.nueva || '';
+    const confirmar = req.body.confirmar || '';
+    const forced = !!req.currentUser.must_change_password;
+    const fail = (msg) => res.status(400).render('admin/cambiar-clave', { title: 'Cambiar contraseña · Admin', error: msg, forced });
+    if (!await auth.verifyPassword(actual, req.currentUser.password_hash)) return fail('La contraseña actual no es correcta.');
+    if (nueva.length < 8) return fail('La nueva contraseña debe tener al menos 8 caracteres.');
+    if (nueva !== confirmar) return fail('Las contraseñas no coinciden.');
+    const hash = await auth.hashPassword(nueva);
+    await query('UPDATE pharmacy_users SET password_hash=?, must_change_password=0 WHERE id=?', [hash, req.currentUser.id]);
+    res.redirect('/selema?ok=1');
+  } catch (e) { next(e); }
+});
 
 app.get('/selema', async (req, res, next) => {
   try {
     if (!req.currentUser || req.currentUser.rol !== 'admin') {
       return res.render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: null });
     }
+    if (req.currentUser.must_change_password) return res.redirect('/selema/cambiar-clave');
     const pendientes = await query(
       `SELECT u.id, u.nombre, u.email, u.telefono, u.created_date, p.name AS ph_name, p.city AS ph_city
        FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id

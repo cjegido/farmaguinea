@@ -37,18 +37,19 @@ async function run() {
   const existing = await auth.findUserByEmail(email);
   const hash = await auth.hashPassword(password);
 
+  // Las cuentas creadas por script usan contraseña provisional: exigir cambio al entrar.
   if (existing) {
     await query(
-      "UPDATE pharmacy_users SET password_hash=?, nombre=?, rol=?, estado='activa', pharmacy_id=COALESCE(?, pharmacy_id) WHERE id=?",
+      "UPDATE pharmacy_users SET password_hash=?, nombre=?, rol=?, estado='activa', must_change_password=1, pharmacy_id=COALESCE(?, pharmacy_id) WHERE id=?",
       [hash, nombre, rol, pharmacyId, existing.id]
     );
-    console.log(`Actualizado y ACTIVADO: ${email} (rol ${rol})`);
+    console.log(`Actualizado y ACTIVADO: ${email} (rol ${rol}) — deberá cambiar la contraseña al entrar.`);
   } else {
     await query(
-      "INSERT INTO pharmacy_users (pharmacy_id, nombre, email, password_hash, rol, estado) VALUES (?, ?, ?, ?, ?, 'activa')",
+      "INSERT INTO pharmacy_users (pharmacy_id, nombre, email, password_hash, rol, estado, must_change_password) VALUES (?, ?, ?, ?, ?, 'activa', 1)",
       [pharmacyId, nombre, String(email).trim().toLowerCase(), hash, rol]
     );
-    console.log(`Creado y ACTIVADO: ${email} (rol ${rol}${pharmacyId ? ', farmacia ' + pharmacyId : ''})`);
+    console.log(`Creado y ACTIVADO: ${email} (rol ${rol}${pharmacyId ? ', farmacia ' + pharmacyId : ''}) — deberá cambiar la contraseña al entrar.`);
   }
   process.exit(0);
 }
