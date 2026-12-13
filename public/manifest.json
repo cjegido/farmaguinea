@@ -45,9 +45,9 @@
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Mi stock",
-      "short_name": "Mi stock",
-      "url": "/mi-farmacia?tab=stock&source=pwa",
+      "name": "Mi panel",
+      "short_name": "Panel",
+      "url": "/panel?source=pwa",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
