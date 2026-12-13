@@ -10,6 +10,7 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
+const multer = require('multer');
 const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
@@ -40,6 +41,24 @@ function assetV(rel) {
 }
 app.locals.cssV = assetV('css/styles.css');
 app.locals.jsV = assetV('js/app.js');
+
+// ---------- Subida de documentos (autorización sanitaria) ----------
+const UPLOAD_DIR = path.join(__dirname, 'uploads');
+try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+    filename: (req, file, cb) => {
+      const m = (file.originalname || '').toLowerCase().match(/\.(pdf|png|jpe?g|webp)$/);
+      cb(null, 'lic_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (m ? m[0] : '.bin'));
+    },
+  }),
+  limits: { fileSize: 6 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = /\.(pdf|png|jpe?g|webp)$/i.test(file.originalname || '') || /(pdf|png|jpe?g|webp)/i.test(file.mimetype || '');
+    cb(null, ok);
+  },
+});
 
 // ---------- Sesiones (store en MySQL) y usuario actual ----------
 app.set('trust proxy', 1); // detrás de Cloudflare/LiteSpeed, para cookies "secure"
@@ -302,20 +321,33 @@ app.get('/registro', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.post('/registro', async (req, res, next) => {
+app.post('/registro', upload.single('documento'), async (req, res, next) => {
   try {
     const cities = await query('SELECT * FROM cities ORDER BY orden');
+    const b = req.body;
     const form = {
-      nombre: (req.body.nombre || '').trim(),
-      email: (req.body.email || '').trim().toLowerCase(),
-      telefono: (req.body.telefono || '').trim(),
-      farmacia: (req.body.farmacia || '').trim(),
-      city: (req.body.city || '').trim(),
+      farmacia: (b.farmacia || '').trim(),
+      tipo_establecimiento: (b.tipo_establecimiento || '').trim(),
+      owner_name: (b.owner_name || '').trim(),
+      license_number: (b.license_number || '').trim(),
+      city: (b.city || '').trim(),
+      address: (b.address || '').trim(),
+      street: (b.street || '').trim(),
+      reference_point: (b.reference_point || '').trim(),
+      ph_phone: (b.ph_phone || '').trim(),
+      ph_whatsapp: (b.ph_whatsapp || '').trim(),
+      ph_email: (b.ph_email || '').trim(),
+      description: (b.description || '').trim(),
+      nombre: (b.nombre || '').trim(),
+      email: (b.email || '').trim().toLowerCase(),
+      telefono: (b.telefono || '').trim(),
     };
-    const password = req.body.password || '';
+    const password = b.password || '';
+    const docFile = req.file ? req.file.filename : null;
     const fail = (msg) => res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form });
 
-    if (!form.nombre || !form.email || !form.farmacia || !password) return fail('Completa todos los campos obligatorios.');
+    if (!form.farmacia || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
+    if (!form.license_number) return fail('Indica el número de autorización del Ministerio de Sanidad.');
     if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
     const exists = await auth.findUserByEmail(form.email);
     if (exists) return fail('Ya existe una cuenta con ese correo.');
@@ -323,9 +355,14 @@ app.post('/registro', async (req, res, next) => {
     // Crear la ficha de farmacia (pendiente de verificación) y el usuario vinculado.
     const phId = 'ph_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await query(
-      `INSERT INTO pharmacies (id, name, city, estado, verified, created_date)
-       VALUES (?, ?, ?, 'pendiente', 0, NOW())`,
-      [phId, form.farmacia, form.city || null]
+      `INSERT INTO pharmacies
+        (id, name, tipo_establecimiento, owner_name, city, address, street, reference_point,
+         phone, whatsapp, email, license_number, license_doc, description, estado, verified, created_date)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
+      [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.city || null,
+       form.address || null, form.street || null, form.reference_point || null,
+       form.ph_phone || null, form.ph_whatsapp || null, form.ph_email || null,
+       form.license_number, docFile, form.description || null]
     );
     await auth.createUser({
       nombre: form.nombre, email: form.email, password,
@@ -580,7 +617,9 @@ app.get('/selema', async (req, res, next) => {
     }
     if (req.currentUser.must_change_password) return res.redirect('/selema/cambiar-clave');
     const pendientes = await query(
-      `SELECT u.id, u.nombre, u.email, u.telefono, u.created_date, p.name AS ph_name, p.city AS ph_city
+      `SELECT u.id, u.nombre, u.email, u.telefono, u.created_date,
+              p.id AS ph_id, p.name AS ph_name, p.city AS ph_city, p.address AS ph_address,
+              p.owner_name, p.tipo_establecimiento, p.license_number, p.license_doc
        FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
        WHERE u.estado = 'pendiente' ORDER BY u.created_date DESC`
     );
@@ -616,6 +655,15 @@ app.post('/selema', async (req, res, next) => {
 });
 
 app.post('/selema/salir', (req, res) => { req.session.destroy(() => res.redirect('/selema')); });
+
+// Ver el documento de autorización (solo admin)
+app.get('/selema/doc/:phId', requireAdminArea, async (req, res, next) => {
+  try {
+    const rows = await query('SELECT license_doc FROM pharmacies WHERE id = ?', [req.params.phId]);
+    if (!rows.length || !rows[0].license_doc) return res.status(404).send('Sin documento');
+    return res.sendFile(path.join(UPLOAD_DIR, path.basename(rows[0].license_doc)));
+  } catch (e) { next(e); }
+});
 
 app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next) => {
   try {

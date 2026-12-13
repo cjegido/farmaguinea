@@ -1,42 +1,100 @@
 <%- include('partials/header', { title, active:'cuenta' }) %>
+<% var f = form || {}; %>
 
-<div class="wrap" style="padding-top:24px">
+<div class="wrap" style="padding-top:20px">
   <h1 style="text-align:center;margin:6px 0 4px">Registra tu farmacia</h1>
-  <p class="muted small" style="text-align:center;margin:0 0 20px">Crea tu cuenta. Un administrador revisará y activará tu farmacia.</p>
+  <p class="muted small" style="text-align:center;margin:0 0 20px">Un administrador revisará tus datos y la autorización antes de activarte.</p>
 
   <% if (typeof error !== 'undefined' && error) { %>
     <div class="alert urgente" style="margin:0 0 16px"><%= error %></div>
   <% } %>
 
-  <form class="card detail-card" method="post" action="/registro" style="display:flex;flex-direction:column;gap:14px">
-    <label style="font-weight:600;font-size:.9rem">Nombre de la farmacia *
-      <input name="farmacia" required value="<%= (form&&form.farmacia)||'' %>" placeholder="Farmacia Central" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
-    </label>
-    <label style="font-weight:600;font-size:.9rem">Ciudad
-      <select name="city" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem;background:#fff">
-        <option value="">Selecciona…</option>
-        <% (cities||[]).forEach(function(c){ %>
-          <option value="<%= c.name %>" <%= (form&&form.city===c.name)?'selected':'' %>><%= c.name %></option>
-        <% }); %>
-      </select>
-    </label>
-    <hr style="border:0;border-top:1px solid var(--border);margin:4px 0">
-    <label style="font-weight:600;font-size:.9rem">Tu nombre *
-      <input name="nombre" required value="<%= (form&&form.nombre)||'' %>" placeholder="Nombre y apellidos" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
-    </label>
-    <label style="font-weight:600;font-size:.9rem">Correo electrónico *
-      <input name="email" type="email" required value="<%= (form&&form.email)||'' %>" placeholder="tucorreo@ejemplo.com" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
-    </label>
-    <label style="font-weight:600;font-size:.9rem">Teléfono / WhatsApp
-      <input name="telefono" value="<%= (form&&form.telefono)||'' %>" placeholder="+240 …" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
-    </label>
-    <label style="font-weight:600;font-size:.9rem">Contraseña * <span class="muted" style="font-weight:400">(mín. 8 caracteres)</span>
-      <input name="password" type="password" required minlength="8" placeholder="••••••••" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
-    </label>
-    <button class="btn wa" type="submit">Crear cuenta</button>
+  <form method="post" action="/registro" enctype="multipart/form-data">
+
+    <!-- Datos de la farmacia -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      <strong>Datos de la farmacia</strong>
+      <label class="fld">Nombre de la farmacia *
+        <input class="inp" name="farmacia" required value="<%= f.farmacia || '' %>" placeholder="Farmacia Central">
+      </label>
+      <label class="fld">Tipo de establecimiento
+        <select class="inp" name="tipo_establecimiento">
+          <% var tipos=['Farmacia','Parafarmacia','Botiquín','Depósito de medicamentos']; var tsel=f.tipo_establecimiento||''; %>
+          <option value="">Selecciona…</option>
+          <% tipos.forEach(function(tp){ %><option value="<%= tp %>" <%= tsel===tp?'selected':'' %>><%= tp %></option><% }) %>
+        </select>
+      </label>
+      <label class="fld">Responsable / titular
+        <input class="inp" name="owner_name" value="<%= f.owner_name || '' %>" placeholder="Nombre del responsable">
+      </label>
+    </div>
+
+    <!-- Autorización sanitaria -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      <strong>Autorización del Ministerio de Sanidad</strong>
+      <p class="muted small" style="margin:0">Necesaria para verificar tu farmacia.</p>
+      <label class="fld">Nº de autorización / licencia *
+        <input class="inp" name="license_number" required value="<%= f.license_number || '' %>" placeholder="Ej. MS-2025-00123">
+      </label>
+      <label class="fld">Documento de autorización <span class="muted" style="font-weight:400">(PDF o foto)</span>
+        <input class="inp" name="documento" type="file" accept=".pdf,image/*" style="padding:9px 12px">
+      </label>
+    </div>
+
+    <!-- Ubicación -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      <strong>Ubicación</strong>
+      <label class="fld">Ciudad
+        <select class="inp" name="city">
+          <option value="">Selecciona…</option>
+          <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= f.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
+        </select>
+      </label>
+      <label class="fld">Dirección
+        <input class="inp" name="address" value="<%= f.address || '' %>" placeholder="Barrio, calle…">
+      </label>
+      <label class="fld">Punto de referencia
+        <input class="inp" name="reference_point" value="<%= f.reference_point || '' %>" placeholder="Cerca de…">
+      </label>
+    </div>
+
+    <!-- Contacto de la farmacia -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      <strong>Contacto de la farmacia</strong>
+      <div style="display:flex;gap:8px">
+        <label class="fld" style="flex:1">Teléfono
+          <input class="inp" name="ph_phone" value="<%= f.ph_phone || '' %>" placeholder="+240 …">
+        </label>
+        <label class="fld" style="flex:1">WhatsApp
+          <input class="inp" name="ph_whatsapp" value="<%= f.ph_whatsapp || '' %>" placeholder="+240 …">
+        </label>
+      </div>
+      <label class="fld">Correo de la farmacia
+        <input class="inp" name="ph_email" type="email" value="<%= f.ph_email || '' %>">
+      </label>
+    </div>
+
+    <!-- Tu cuenta -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      <strong>Tu cuenta de acceso</strong>
+      <label class="fld">Tu nombre *
+        <input class="inp" name="nombre" required value="<%= f.nombre || '' %>">
+      </label>
+      <label class="fld">Tu correo (para iniciar sesión) *
+        <input class="inp" name="email" type="email" required value="<%= f.email || '' %>">
+      </label>
+      <label class="fld">Tu teléfono
+        <input class="inp" name="telefono" value="<%= f.telefono || '' %>">
+      </label>
+      <label class="fld">Contraseña * <span class="muted" style="font-weight:400">(mín. 8)</span>
+        <input class="inp" name="password" type="password" required minlength="8">
+      </label>
+    </div>
+
+    <button class="btn wa" type="submit" style="width:100%">Enviar solicitud</button>
   </form>
 
-  <p class="muted small" style="text-align:center;margin-top:18px">¿Ya tienes cuenta?
+  <p class="muted small" style="text-align:center;margin-top:16px">¿Ya tienes cuenta?
     <a href="/acceder" style="color:var(--primary);font-weight:600">Inicia sesión</a>
   </p>
 </div>

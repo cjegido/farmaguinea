@@ -20,14 +20,23 @@
   <% } else { %>
     <div class="list">
       <% pendientes.forEach(function(u){ %>
-        <div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div class="row-item" style="flex-direction:column;align-items:stretch;gap:6px">
           <div>
             <strong><%= u.ph_name || '(sin farmacia)' %></strong>
+            <% if (u.tipo_establecimiento) { %><span class="tag"><%= u.tipo_establecimiento %></span><% } %>
             <% if (u.ph_city) { %><span class="muted small"> · <%= u.ph_city %></span><% } %>
           </div>
-          <div class="muted small"><%= u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %></div>
-          <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
-            <button class="btn wa" type="submit" style="width:100%">Activar farmacia</button>
+          <% if (u.ph_address) { %><div class="muted small"><%= u.ph_address %></div><% } %>
+          <div class="muted small">Responsable: <%= u.owner_name || u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %></div>
+          <div class="small" style="margin-top:2px">
+            <strong>Autorización Min. Sanidad:</strong>
+            <%= u.license_number || '— (no indicada)' %>
+            <% if (u.license_doc) { %>
+              · <a href="/selema/doc/<%= u.ph_id %>" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Ver documento</a>
+            <% } %>
+          </div>
+          <form method="post" action="/selema/usuarios/<%= u.id %>/activar" style="margin-top:4px">
+            <button class="btn wa" type="submit" style="width:100%">Aprobar y activar</button>
           </form>
         </div>
       <% }) %>
