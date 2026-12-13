@@ -83,6 +83,10 @@ main{padding-bottom:88px}
 .install-bar .ib-add{margin-left:auto;flex:0 0 auto;background:var(--primary);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:600;cursor:pointer}
 .install-bar .ib-x{flex:0 0 auto;background:transparent;border:0;color:var(--muted-2);font-size:1.2rem;cursor:pointer;padding:0 2px;line-height:1}
 
+/* Campos de formulario reutilizables (panel) */
+.inp{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font-size:1rem;background:#fff;color:var(--fg);outline:none}
+.inp:focus{border-color:var(--primary)}
+
 .stats{display:flex;gap:26px;justify-content:center;margin:16px 0 2px}
 .stats b{display:block;font-size:1.5rem;color:var(--primary);text-align:center;line-height:1.1}
 .stats span{color:var(--muted);font-size:.85rem}

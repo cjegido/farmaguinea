@@ -341,9 +341,71 @@ app.get('/panel', auth.requireAuth, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Utilidad: id corto para filas nuevas
+function shortId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+// Exige que el usuario tenga una farmacia vinculada
+function requirePharmacy(req, res, next) {
+  if (req.currentUser && req.currentUser.pharmacy_id) return next();
+  return res.status(400).render('error', { title: 'Sin farmacia', message: 'Tu cuenta no tiene una farmacia vinculada todavía. Contacta con el administrador.' });
+}
+
+// ----- Mi stock -----
+app.get('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const phId = req.currentUser.pharmacy_id;
+    const stock = await query(
+      `SELECT ps.*, m.nombre_comercial, m.concentracion, m.requiere_receta
+       FROM pharmacy_stock ps JOIN medications m ON m.id = ps.medicine_id
+       WHERE ps.farmacia_id = ? ORDER BY m.nombre_comercial`, [phId]
+    );
+    const meds = await query('SELECT id, nombre_comercial, concentracion FROM medications WHERE activo = 1 ORDER BY nombre_comercial');
+    res.render('panel/stock', { title: 'Mi stock · Panel', stock, meds, active: 'cuenta', flash: req.query.ok || null });
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const phId = req.currentUser.pharmacy_id;
+    const medId = (req.body.medicine_id || '').trim();
+    const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
+    const cantidad = req.body.cantidad ? parseInt(req.body.cantidad, 10) : null;
+    const disponible = req.body.disponible === 'no' ? 'no' : 'si';
+    if (!medId) return res.redirect('/panel/stock');
+    const med = await query('SELECT id FROM medications WHERE id = ? AND activo = 1', [medId]);
+    if (!med.length) return res.redirect('/panel/stock');
+    const existing = await query('SELECT id FROM pharmacy_stock WHERE farmacia_id = ? AND medicine_id = ? LIMIT 1', [phId, medId]);
+    if (existing.length) {
+      await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=?',
+        [precio, cantidad, disponible, existing[0].id]);
+    } else {
+      await query('INSERT INTO pharmacy_stock (id, farmacia_id, medicine_id, disponible, precio_xaf, cantidad, updated_date) VALUES (?,?,?,?,?,?,NOW())',
+        [shortId('st_'), phId, medId, disponible, precio, cantidad]);
+    }
+    res.redirect('/panel/stock?ok=guardado');
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    await query('DELETE FROM pharmacy_stock WHERE id=? AND farmacia_id=?', [req.params.id, req.currentUser.pharmacy_id]);
+    res.redirect('/panel/stock?ok=borrado');
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
+    const cantidad = req.body.cantidad ? parseInt(req.body.cantidad, 10) : null;
+    const disponible = req.body.disponible === 'no' ? 'no' : 'si';
+    await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=? AND farmacia_id=?',
+      [precio, cantidad, disponible, req.params.id, req.currentUser.pharmacy_id]);
+    res.redirect('/panel/stock?ok=actualizado');
+  } catch (e) { next(e); }
+});
+
 // Secciones del panel aún en construcción (Fase 2+)
 const PANEL_SECCIONES = {
-  stock: 'Mi stock',
   servicios: 'Servicios y precios',
   perfil: 'Perfil y horarios',
   estadisticas: 'Estadísticas',
