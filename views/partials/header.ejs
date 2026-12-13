@@ -8,7 +8,7 @@
   <title><%= typeof title !== 'undefined' ? title : 'FarmaGuinea' %></title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
 </head>
 <body>
 <div class="app">

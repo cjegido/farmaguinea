@@ -19,6 +19,15 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
+// ---------- Versionado de estáticos (rompe la caché de Cloudflare/LiteSpeed) ----------
+const fs = require('fs');
+function assetV(rel) {
+  try { return String(Math.floor(fs.statSync(path.join(__dirname, 'public', rel)).mtimeMs)); }
+  catch { return String(Date.now()); }
+}
+app.locals.cssV = assetV('css/styles.css');
+app.locals.jsV = assetV('js/app.js');
+
 // ---------- Ayudas de acceso a datos ----------
 const JSON_COLS = {
   medications: ['principio_activo', 'sinonimos'],
