@@ -33,6 +33,14 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
+// Cabeceras de seguridad básicas
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'SAMEORIGIN');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 // ---------- Versionado de estáticos (rompe la caché de Cloudflare/LiteSpeed) ----------
 const fs = require('fs');
 function assetV(rel) {
@@ -45,20 +53,55 @@ app.locals.jsV = assetV('js/app.js');
 // ---------- Subida de documentos (autorización sanitaria) ----------
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
+// Solo PDF, máximo 500 KB. Nombre aleatorio con extensión .pdf forzada.
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-    filename: (req, file, cb) => {
-      const m = (file.originalname || '').toLowerCase().match(/\.(pdf|png|jpe?g|webp)$/);
-      cb(null, 'lic_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (m ? m[0] : '.bin'));
-    },
+    filename: (req, file, cb) => cb(null, 'lic_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + '.pdf'),
   }),
-  limits: { fileSize: 6 * 1024 * 1024 },
+  limits: { fileSize: 500 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
-    const ok = /\.(pdf|png|jpe?g|webp)$/i.test(file.originalname || '') || /(pdf|png|jpe?g|webp)/i.test(file.mimetype || '');
-    cb(null, ok);
+    const ok = /\.pdf$/i.test(file.originalname || '') && /^application\/pdf$/i.test(file.mimetype || '');
+    if (!ok) return cb(new Error('TIPO'));
+    cb(null, true);
   },
 });
+
+// Envoltorio que captura los errores de multer y los convierte en mensaje amable.
+function uploadDoc(req, res, next) {
+  upload.single('documento')(req, res, (err) => {
+    if (err) {
+      req.uploadError = err.code === 'LIMIT_FILE_SIZE'
+        ? 'El documento supera el máximo de 500 KB.'
+        : 'El documento de autorización debe ser un PDF.';
+    }
+    next();
+  });
+}
+
+// Comprueba que el archivo subido es realmente un PDF (cabecera %PDF-). Si no, lo borra.
+function esPdfValido(filePath) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(5);
+    fs.readSync(fd, buf, 0, 5, 0);
+    fs.closeSync(fd);
+    return buf.toString('latin1') === '%PDF-';
+  } catch (e) { return false; }
+}
+
+// Límite básico de intentos de acceso (anti fuerza bruta), por IP.
+const _loginHits = new Map();
+function demasiadosIntentos(req) {
+  const ip = req.ip || 'x';
+  const now = Date.now();
+  const rec = _loginHits.get(ip) || { count: 0, first: now };
+  if (now - rec.first > 15 * 60 * 1000) { rec.count = 0; rec.first = now; }
+  rec.count += 1;
+  _loginHits.set(ip, rec);
+  if (_loginHits.size > 5000) _loginHits.clear();
+  return rec.count > 20;
+}
 
 // ---------- Sesiones (store en MySQL) y usuario actual ----------
 app.set('trust proxy', 1); // detrás de Cloudflare/LiteSpeed, para cookies "secure"
@@ -288,6 +331,7 @@ app.get('/acceder', (req, res) => {
 
 app.post('/acceder', async (req, res, next) => {
   try {
+    if (demasiadosIntentos(req)) return res.status(429).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Demasiados intentos. Espera unos minutos.', next: '' });
     const email = (req.body.email || '').trim().toLowerCase();
     const password = req.body.password || '';
     const dest = (req.body.next || '').startsWith('/') ? req.body.next : '/panel';
@@ -321,7 +365,7 @@ app.get('/registro', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.post('/registro', upload.single('documento'), async (req, res, next) => {
+app.post('/registro', uploadDoc, async (req, res, next) => {
   try {
     const cities = await query('SELECT * FROM cities ORDER BY orden');
     const b = req.body;
@@ -343,8 +387,15 @@ app.post('/registro', upload.single('documento'), async (req, res, next) => {
       telefono: (b.telefono || '').trim(),
     };
     const password = b.password || '';
+    // Cualquier fallo de validación limpia el archivo subido para no dejar huérfanos.
+    const borrarSubida = () => { if (req.file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(req.file.filename))); } catch (e) {} } };
+    const fail = (msg) => { borrarSubida(); return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form }); };
+
+    if (req.uploadError) return fail(req.uploadError);
+    if (req.file && !esPdfValido(path.join(UPLOAD_DIR, path.basename(req.file.filename)))) {
+      return fail('El documento de autorización debe ser un PDF válido.');
+    }
     const docFile = req.file ? req.file.filename : null;
-    const fail = (msg) => res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form });
 
     if (!form.farmacia || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
     if (!form.license_number) return fail('Indica el número de autorización del Ministerio de Sanidad.');
@@ -642,6 +693,7 @@ app.get('/selema', async (req, res, next) => {
 
 app.post('/selema', async (req, res, next) => {
   try {
+    if (demasiadosIntentos(req)) return res.status(429).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Demasiados intentos. Espera unos minutos.' });
     const email = (req.body.email || '').trim().toLowerCase();
     const password = req.body.password || '';
     const user = await auth.findUserByEmail(email);
@@ -661,6 +713,9 @@ app.get('/selema/doc/:phId', requireAdminArea, async (req, res, next) => {
   try {
     const rows = await query('SELECT license_doc FROM pharmacies WHERE id = ?', [req.params.phId]);
     if (!rows.length || !rows[0].license_doc) return res.status(404).send('Sin documento');
+    res.set('Content-Type', 'application/pdf');
+    res.set('Content-Disposition', 'inline; filename="autorizacion.pdf"');
+    res.set('Cache-Control', 'private, no-store');
     return res.sendFile(path.join(UPLOAD_DIR, path.basename(rows[0].license_doc)));
   } catch (e) { next(e); }
 });
@@ -767,7 +822,7 @@ app.get('/r/:phId/telefono', async (req, res, next) => {
 app.use((req, res) => res.status(404).render('404', { title: 'Página no encontrada' }));
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).render('error', { title: 'Error', message: process.env.NODE_ENV === 'production' ? 'Error interno del servidor.' : String(err && err.stack || err) });
+  res.status(500).render('error', { title: 'Error', message: process.env.NODE_ENV === 'development' ? String(err && err.stack || err) : 'Error interno del servidor.' });
 });
 
 const port = process.env.PORT || 3000;

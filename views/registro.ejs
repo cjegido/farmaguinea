@@ -36,8 +36,8 @@
       <label class="fld">Nº de autorización / licencia *
         <input class="inp" name="license_number" required value="<%= f.license_number || '' %>" placeholder="Ej. MS-2025-00123">
       </label>
-      <label class="fld">Documento de autorización <span class="muted" style="font-weight:400">(PDF o foto)</span>
-        <input class="inp" name="documento" type="file" accept=".pdf,image/*" style="padding:9px 12px">
+      <label class="fld">Documento de autorización <span class="muted" style="font-weight:400">(solo PDF, máx. 500 KB)</span>
+        <input class="inp" name="documento" type="file" accept="application/pdf,.pdf" style="padding:9px 12px">
       </label>
     </div>
 
