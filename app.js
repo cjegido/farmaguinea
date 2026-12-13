@@ -15,6 +15,7 @@ const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
 const auth = require('./src/auth');
+const mail = require('./src/mail');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -420,6 +421,11 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       telefono: form.telefono || null, pharmacy_id: phId,
       rol: 'farmacia', estado: 'pendiente',
     });
+    // Aviso al admin (no bloquea la respuesta)
+    mail.notifyAdminNewPharmacy(
+      { name: form.farmacia, city: form.city, license: form.license_number },
+      { nombre: form.nombre, email: form.email }
+    ).catch(() => {});
     res.render('registro-ok', { title: 'Solicitud recibida · FarmaGuinea' });
   } catch (e) { next(e); }
 });
@@ -725,7 +731,13 @@ app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next
     const u = await query('SELECT * FROM pharmacy_users WHERE id = ?', [req.params.id]);
     if (u.length) {
       await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [u[0].id]);
-      if (u[0].pharmacy_id) await query("UPDATE pharmacies SET estado='activa', verified=1 WHERE id = ?", [u[0].pharmacy_id]);
+      let ph = null;
+      if (u[0].pharmacy_id) {
+        await query("UPDATE pharmacies SET estado='activa', verified=1 WHERE id = ?", [u[0].pharmacy_id]);
+        ph = (await query('SELECT name FROM pharmacies WHERE id = ?', [u[0].pharmacy_id]))[0] || null;
+      }
+      // Aviso a la farmacia de que ha sido aprobada (no bloquea)
+      mail.notifyPharmacyApproved(u[0], ph).catch(() => {});
     }
     res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
