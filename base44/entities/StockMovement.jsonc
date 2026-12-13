@@ -1,0 +1,78 @@
+{
+  "name": "StockMovement",
+  "type": "object",
+  "properties": {
+    "pharmacy_id": {
+      "type": "string",
+      "description": "ID de la farmacia"
+    },
+    "medicine_id": {
+      "type": "string",
+      "description": "ID del medicamento"
+    },
+    "medicine_name": {
+      "type": "string",
+      "description": "Nombre del medicamento (cacheado para mostrar en historial)"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "entrada",
+        "salida"
+      ],
+      "description": "Tipo de movimiento: entrada (alta/reposicion) o salida (venta/ajuste)"
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Cantidad de unidades del movimiento"
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora del movimiento"
+    }
+  },
+  "required": [
+    "pharmacy_id",
+    "medicine_id",
+    "type",
+    "quantity",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.pharmacy_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

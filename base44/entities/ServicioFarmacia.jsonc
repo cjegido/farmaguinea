@@ -1,0 +1,88 @@
+{
+  "name": "ServicioFarmacia",
+  "type": "object",
+  "properties": {
+    "farmacia_id": {
+      "type": "string",
+      "description": "ID de la farmacia"
+    },
+    "servicio_id": {
+      "type": "string",
+      "description": "ID del servicio en el CatalogoServicios"
+    },
+    "disponible": {
+      "type": "string",
+      "enum": [
+        "si",
+        "no"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "si",
+      "description": "Si la farmacia ofrece este servicio"
+    },
+    "precio_xaf": {
+      "type": "number",
+      "description": "Precio orientativo en XAF (opcional)"
+    },
+    "horario": {
+      "type": "string",
+      "description": "Horario espec\u00edfico del servicio (vac\u00edo = el de la farmacia)"
+    },
+    "notas": {
+      "type": "string",
+      "description": "Notas para el visitante (ej: sin cita, solo ma\u00f1anas)"
+    },
+    "fecha_actualizacion": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltima vez que la farmacia actualiz\u00f3 este servicio"
+    }
+  },
+  "required": [
+    "farmacia_id",
+    "servicio_id",
+    "disponible"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.farmacia_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.farmacia_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.farmacia_id": "{{user.data.pharmacy_id}}"
+        }
+      ]
+    }
+  }
+}

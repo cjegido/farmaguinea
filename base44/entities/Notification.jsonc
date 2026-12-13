@@ -1,0 +1,82 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Destinatario de la notificacion"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "new_medicine"
+      ],
+      "description": "Tipo de aviso"
+    },
+    "title": {
+      "type": "string",
+      "description": "Titulo corto"
+    },
+    "body": {
+      "type": "string",
+      "description": "Texto del aviso"
+    },
+    "link": {
+      "type": "string",
+      "description": "Ruta de la app a la que lleva el aviso"
+    },
+    "pharmacy_id": {
+      "type": "string",
+      "description": "Farmacia que origina el aviso"
+    },
+    "medicine_id": {
+      "type": "string",
+      "description": "Medicamento relacionado"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si el usuario ya lo ha visto"
+    }
+  },
+  "required": [
+    "user_email",
+    "type",
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

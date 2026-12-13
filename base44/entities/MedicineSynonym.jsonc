@@ -1,0 +1,42 @@
+{
+  "name": "MedicineSynonym",
+  "type": "object",
+  "properties": {
+    "term": {
+      "type": "string",
+      "description": "Termino original tal como lo escribio el usuario (ej: gripex, amoxilina)"
+    },
+    "term_normalized": {
+      "type": "string",
+      "description": "Termino normalizado (minusculas, sin acentos) para busqueda exacta"
+    },
+    "medicine_id": {
+      "type": "string",
+      "description": "ID del medicamento en el catalogo global"
+    },
+    "confirmed_count": {
+      "type": "number",
+      "default": 1,
+      "description": "Veces que este sinonimo ha sido confirmado por usuarios"
+    }
+  },
+  "required": [
+    "term",
+    "term_normalized",
+    "medicine_id"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
