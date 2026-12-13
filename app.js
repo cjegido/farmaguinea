@@ -18,9 +18,10 @@ const auth = require('./src/auth');
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-// El service worker debe servirse sin caché ni compresión de Cloudflare,
-// o Chrome falla al registrarlo ("unknown error when fetching the script").
-app.get('/sw.js', (req, res) => {
+// El service worker se sirve desde una ruta que NO existe como archivo estático
+// (así LiteSpeed no lo intercepta y lo gestiona Express), sin caché ni
+// compresión de Cloudflare (no-transform), o Chrome falla al registrarlo.
+app.get('/service-worker.js', (req, res) => {
   res.set('Content-Type', 'application/javascript; charset=utf-8');
   res.set('Cache-Control', 'no-store, no-transform');
   res.set('Service-Worker-Allowed', '/');
