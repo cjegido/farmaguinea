@@ -49,6 +49,29 @@ main{padding-bottom:88px}
 .search svg{color:var(--primary);flex:0 0 auto}
 .search input{border:0;outline:0;font-size:1rem;width:100%;color:var(--fg);background:transparent}
 .search input::placeholder{color:var(--muted-2)}
+
+/* Búsqueda predictiva */
+.search-wrap{position:relative}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--border);
+  border-radius:12px;box-shadow:var(--shadow-md);z-index:40;overflow:hidden;text-align:left}
+.suggest .s-row{display:flex;align-items:center;gap:10px;padding:10px 12px;color:var(--fg);border-bottom:1px solid var(--slate100)}
+.suggest .s-row:last-child{border-bottom:0}
+.suggest .s-row:hover,.suggest .s-row.active{background:var(--primary-tint);text-decoration:none}
+.suggest .s-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:700;font-size:1rem}
+.suggest .s-txt{display:flex;flex-direction:column;min-width:0}
+.suggest .s-main{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest .s-sub{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest .s-tag{margin-left:auto;font-size:.66rem;color:var(--muted-2);text-transform:uppercase;letter-spacing:.05em;flex:0 0 auto}
+
+/* Historial de búsquedas */
+.history{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
+.history .h-label{width:100%;text-align:center;font-size:.76rem;color:var(--muted);margin-bottom:2px}
+.history .h-chip{display:inline-flex;align-items:center;gap:4px;background:var(--slate100);border-radius:999px;padding:6px 8px 6px 12px;font-size:.86rem}
+.history .h-chip a{color:var(--fg)}
+.history .h-chip a:hover{text-decoration:none;color:var(--primary)}
+.history .h-chip button{border:0;background:transparent;cursor:pointer;color:var(--muted-2);font-size:1.05rem;line-height:1;padding:0 2px}
+.history .h-chip button:hover{color:var(--primary)}
+
 .stats{display:flex;gap:26px;justify-content:center;margin:16px 0 2px}
 .stats b{display:block;font-size:1.5rem;color:var(--primary);text-align:center;line-height:1.1}
 .stats span{color:var(--muted);font-size:.85rem}

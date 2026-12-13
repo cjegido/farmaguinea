@@ -81,6 +81,9 @@ async function getMedications() {
 async function getSymptoms() {
   return hydrate('symptoms', await query('SELECT * FROM symptoms WHERE activo = 1 ORDER BY orden'));
 }
+async function getServices() {
+  return hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden'));
+}
 async function getPharmacies(city) {
   const sql = city
     ? 'SELECT * FROM pharmacies WHERE city = ? ORDER BY name'
@@ -362,6 +365,38 @@ app.get('/api/farmacias', async (req, res, next) => {
     res.json(phs.map((p) => ({ ...p, estado: oh.pharmacyStatus(p) })));
   } catch (e) { next(e); }
 });
+// Sugerencias para la búsqueda predictiva (medicamentos + síntomas + servicios)
+app.get('/api/sugerencias', async (req, res, next) => {
+  try {
+    const q = (req.query.q || '').trim();
+    const nq = search.normalize(q);
+    if (nq.length < 2) return res.json([]);
+    const [meds, syms, servs] = await Promise.all([getMedications(), getSymptoms(), getServices()]);
+    const out = [];
+
+    search.searchMedications(meds, q).slice(0, 6).forEach((m) => {
+      const sub = [m.concentracion, search.asArray(m.principio_activo)[0] || ''].filter(Boolean).join(' · ');
+      out.push({ tipo: 'medicamento', label: m.nombre_comercial, sub, href: `/medicamentos/${m.id}` });
+    });
+
+    let ns = 0;
+    for (const s of syms) {
+      if (ns >= 3) break;
+      const hit = search.normalize(s.nombre).includes(nq) || search.asArray(s.sinonimos).some((x) => search.normalize(x).includes(nq));
+      if (hit) { out.push({ tipo: 'sintoma', label: s.nombre, sub: 'Síntoma', href: `/medicamentos?sintoma=${encodeURIComponent(s.nombre)}` }); ns++; }
+    }
+
+    let nv = 0;
+    for (const v of servs) {
+      if (nv >= 3) break;
+      const hit = search.normalize(v.nombre).includes(nq) || search.asArray(v.sinonimos).some((x) => search.normalize(x).includes(nq));
+      if (hit) { out.push({ tipo: 'servicio', label: v.nombre, sub: 'Servicio', href: '/servicios' }); nv++; }
+    }
+
+    res.json(out.slice(0, 10));
+  } catch (e) { next(e); }
+});
+
 app.get('/api/health', (req, res) => res.json({ ok: true, ts: new Date().toISOString() }));
 
 // ---------- 404 y errores ----------

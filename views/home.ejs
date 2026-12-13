@@ -43,10 +43,14 @@
     </div>
   </div>
   <h1>¿Qué medicamento buscas?</h1>
-  <form class="search" action="/medicamentos" method="get">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-    <input name="q" placeholder="Medicamento o síntoma (ej. paracetamol)" autocomplete="off">
-  </form>
+  <div class="search-wrap" data-search>
+    <form class="search" action="/medicamentos" method="get" autocomplete="off">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input name="q" placeholder="Medicamento o síntoma (ej. paracetamol)" autocomplete="off" aria-label="Buscar medicamento o síntoma">
+    </form>
+    <div class="suggest hidden" data-suggest role="listbox"></div>
+    <div class="history hidden" data-history></div>
+  </div>
   <div class="stats">
     <div><b><%= stats.pharmacies %></b><span>Farmacias</span></div>
     <div><b><%= stats.medications %></b><span>Medicamentos</span></div>
