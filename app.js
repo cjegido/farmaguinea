@@ -404,10 +404,66 @@ app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, async (req, res,
   } catch (e) { next(e); }
 });
 
+// ----- Perfil y horarios -----
+app.get('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
+    const pharmacy = rows[0] || null;
+    const cities = await query('SELECT * FROM cities ORDER BY orden');
+    res.render('panel/perfil', { title: 'Perfil y horarios · Panel', pharmacy, cities, dias: oh.DAYS, active: 'cuenta', flash: req.query.ok || null });
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const b = req.body;
+    // Horario semanal: una franja por día (vacío = cerrado)
+    const weekly = {};
+    for (const d of oh.DAYS) {
+      const open = (b['open_' + d.key] || '').trim();
+      const close = (b['close_' + d.key] || '').trim();
+      weekly[d.key] = (open && close) ? [{ open, close }] : [];
+    }
+    // Guardias: pares start/end
+    const starts = [].concat(b.duty_start || []);
+    const ends = [].concat(b.duty_end || []);
+    const duty = [];
+    for (let i = 0; i < starts.length; i++) {
+      const start = (starts[i] || '').trim();
+      const end = (ends[i] || '').trim() || start;
+      if (start) duty.push({ start, end });
+    }
+    await query(
+      `UPDATE pharmacies SET
+        name=?, tipo_establecimiento=?, owner_name=?, address=?, street=?, city=?,
+        reference_point=?, phone=?, whatsapp=?, email=?, description=?, is_24h=?,
+        weekly_schedule=?, duty_shifts=?, updated_date=NOW()
+       WHERE id=?`,
+      [
+        (b.name || '').trim() || 'Mi farmacia',
+        (b.tipo_establecimiento || '').trim() || null,
+        (b.owner_name || '').trim() || null,
+        (b.address || '').trim() || null,
+        (b.street || '').trim() || null,
+        (b.city || '').trim() || null,
+        (b.reference_point || '').trim() || null,
+        (b.phone || '').trim() || null,
+        (b.whatsapp || '').trim() || null,
+        (b.email || '').trim() || null,
+        (b.description || '').trim() || null,
+        b.is_24h === 'on' ? 1 : 0,
+        JSON.stringify(weekly),
+        JSON.stringify(duty),
+        req.currentUser.pharmacy_id,
+      ]
+    );
+    res.redirect('/panel/perfil?ok=1');
+  } catch (e) { next(e); }
+});
+
 // Secciones del panel aún en construcción (Fase 2+)
 const PANEL_SECCIONES = {
   servicios: 'Servicios y precios',
-  perfil: 'Perfil y horarios',
   estadisticas: 'Estadísticas',
 };
 app.get('/panel/:seccion', auth.requireAuth, (req, res, next) => {

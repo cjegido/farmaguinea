@@ -1,0 +1,111 @@
+<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+<% var ws = (pharmacy && pharmacy.weekly_schedule) || {}; var duty = (pharmacy && pharmacy.duty_shifts) || []; %>
+
+<div class="wrap" style="padding-top:12px">
+  <h1 style="margin:6px 0 2px">Perfil y horarios</h1>
+  <p class="muted small" style="margin:0 0 16px">Estos datos se muestran en tu ficha pública y definen tu estado (abierta/cerrada/guardia).</p>
+
+  <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
+
+  <form method="post" action="/panel/perfil">
+
+    <!-- Datos -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
+      <strong>Datos de la farmacia</strong>
+      <label class="fld">Nombre
+        <input class="inp" name="name" required value="<%= pharmacy.name || '' %>">
+      </label>
+      <label class="fld">Tipo de establecimiento
+        <input class="inp" name="tipo_establecimiento" placeholder="Farmacia, parafarmacia…" value="<%= pharmacy.tipo_establecimiento || '' %>">
+      </label>
+      <label class="fld">Responsable
+        <input class="inp" name="owner_name" value="<%= pharmacy.owner_name || '' %>">
+      </label>
+      <label class="fld">Ciudad
+        <select class="inp" name="city">
+          <option value="">Selecciona…</option>
+          <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= pharmacy.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
+        </select>
+      </label>
+      <label class="fld">Dirección
+        <input class="inp" name="address" value="<%= pharmacy.address || '' %>">
+      </label>
+      <label class="fld">Calle / barrio
+        <input class="inp" name="street" value="<%= pharmacy.street || '' %>">
+      </label>
+      <label class="fld">Punto de referencia
+        <input class="inp" name="reference_point" value="<%= pharmacy.reference_point || '' %>">
+      </label>
+      <label class="fld">Descripción
+        <textarea class="inp" name="description" rows="2"><%= pharmacy.description || '' %></textarea>
+      </label>
+    </div>
+
+    <!-- Contacto -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
+      <strong>Contacto</strong>
+      <label class="fld">Teléfono
+        <input class="inp" name="phone" value="<%= pharmacy.phone || '' %>">
+      </label>
+      <label class="fld">WhatsApp
+        <input class="inp" name="whatsapp" value="<%= pharmacy.whatsapp || '' %>">
+      </label>
+      <label class="fld">Correo electrónico
+        <input class="inp" name="email" type="email" value="<%= pharmacy.email || '' %>">
+      </label>
+    </div>
+
+    <!-- Horario semanal -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
+      <strong>Horario semanal</strong>
+      <label style="display:flex;align-items:center;gap:8px;font-size:.92rem">
+        <input type="checkbox" name="is_24h" <%= pharmacy.is_24h ? 'checked' : '' %>> Abierta 24 horas
+      </label>
+      <p class="muted small" style="margin:0">Deja un día en blanco para marcarlo como cerrado.</p>
+      <% dias.forEach(function(d){ var slot=(ws[d.key]||[])[0]||{}; %>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="width:84px;flex:0 0 auto;font-size:.9rem"><%= d.label %></span>
+          <input class="inp" type="time" name="open_<%= d.key %>" value="<%= slot.open || '' %>" style="flex:1">
+          <span class="muted">—</span>
+          <input class="inp" type="time" name="close_<%= d.key %>" value="<%= slot.close || '' %>" style="flex:1">
+        </div>
+      <% }) %>
+    </div>
+
+    <!-- Guardias -->
+    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
+      <strong>Guardias</strong>
+      <p class="muted small" style="margin:0">Fechas en las que estás de guardia (24 h).</p>
+      <div id="guardias">
+        <% duty.forEach(function(g){ %>
+          <div class="guardia-row" style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <input class="inp" type="date" name="duty_start[]" value="<%= g.start || '' %>" style="flex:1">
+            <span class="muted">—</span>
+            <input class="inp" type="date" name="duty_end[]" value="<%= g.end || '' %>" style="flex:1">
+            <button type="button" class="btn g-del" style="flex:0 0 auto;padding:10px 12px">✕</button>
+          </div>
+        <% }) %>
+      </div>
+      <button type="button" id="add-guardia" class="btn" style="align-self:flex-start">+ Añadir guardia</button>
+    </div>
+
+    <button class="btn wa" type="submit" style="width:100%">Guardar cambios</button>
+  </form>
+</div>
+
+<script>
+(function(){
+  var cont = document.getElementById('guardias');
+  function row(){
+    var div = document.createElement('div');
+    div.className = 'guardia-row';
+    div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
+    div.innerHTML = '<input class="inp" type="date" name="duty_start[]" style="flex:1"><span class="muted">—</span><input class="inp" type="date" name="duty_end[]" style="flex:1"><button type="button" class="btn g-del" style="flex:0 0 auto;padding:10px 12px">✕</button>';
+    return div;
+  }
+  document.getElementById('add-guardia').addEventListener('click', function(){ cont.appendChild(row()); });
+  cont.addEventListener('click', function(e){ var b=e.target.closest('.g-del'); if(b) b.parentNode.remove(); });
+})();
+</script>
+
+<%- include('../partials/footer', { active:'cuenta' }) %>
