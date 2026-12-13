@@ -1,0 +1,12 @@
+<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+
+<div class="wrap" style="padding-top:30px;text-align:center">
+  <div style="width:60px;height:60px;margin:0 auto 16px;border-radius:14px;background:var(--primary-tint);display:flex;align-items:center;justify-content:center">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  </div>
+  <h1 style="margin:0 0 6px"><%= seccion %></h1>
+  <p class="muted" style="max-width:400px;margin:0 auto 22px">Esta sección está en construcción y estará disponible muy pronto.</p>
+  <a class="btn wa" href="/panel">Volver al panel</a>
+</div>
+
+<%- include('../partials/footer', { active:'cuenta' }) %>

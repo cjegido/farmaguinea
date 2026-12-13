@@ -1,0 +1,50 @@
+<%- include('../partials/header', { title, active:'cuenta' }) %>
+
+<div class="wrap" style="padding-top:18px">
+
+  <!-- Cabecera del panel -->
+  <div class="detail-card" style="background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff;border:0">
+    <p style="margin:0;opacity:.85;font-size:.9rem">Panel de farmacia</p>
+    <h1 style="margin:2px 0 6px;color:#fff;font-size:1.4rem">
+      <%= pharmacy ? pharmacy.name : 'Tu farmacia' %>
+    </h1>
+    <% var est = pharmacy ? (pharmacy.estado||'pendiente') : 'pendiente'; %>
+    <span class="badge <%= (est==='activa'||est==='aprobada')?'open':'unknown' %>" style="color:var(--fg)">
+      <%= est==='activa'||est==='aprobada' ? 'Activa' : 'Pendiente de verificación' %>
+    </span>
+    <p style="margin:12px 0 0;opacity:.9;font-size:.9rem">Hola, <%= currentUser ? currentUser.nombre : '' %></p>
+  </div>
+
+  <% if (!pharmacy || (pharmacy.estado && pharmacy.estado!=='activa' && pharmacy.estado!=='aprobada')) { %>
+    <div class="note" style="margin-top:14px">
+      Tu farmacia está <strong>pendiente de verificación</strong>. Mientras tanto puedes preparar tu información; será visible en el buscador una vez aprobada.
+    </div>
+  <% } %>
+
+  <!-- Accesos del panel -->
+  <h2 style="margin:22px 0 10px">Gestión</h2>
+  <div class="grid">
+    <a class="card" href="/panel/stock">
+      <div class="row"><span class="ico">℞</span><strong>Mi stock</strong></div>
+      <p class="detail">Añade y actualiza tus medicamentos.</p>
+    </a>
+    <a class="card" href="/panel/servicios">
+      <div class="row"><span class="ico">+</span><strong>Servicios y precios</strong></div>
+      <p class="detail">Tests, análisis y otros servicios.</p>
+    </a>
+    <a class="card" href="/panel/perfil">
+      <div class="row"><span class="ico">🏥</span><strong>Perfil y horarios</strong></div>
+      <p class="detail">Datos, horario semanal y guardias.</p>
+    </a>
+    <a class="card" href="/panel/estadisticas">
+      <div class="row"><span class="ico">📊</span><strong>Estadísticas</strong></div>
+      <p class="detail">Visitas y clics de tu farmacia.</p>
+    </a>
+  </div>
+
+  <form method="post" action="/salir" style="margin:26px 0 10px">
+    <button class="btn" type="submit" style="width:100%">Cerrar sesión</button>
+  </form>
+</div>
+
+<%- include('../partials/footer', { active:'cuenta' }) %>

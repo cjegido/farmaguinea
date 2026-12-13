@@ -1,0 +1,15 @@
+<%- include('partials/header', { title, active:'cuenta' }) %>
+
+<div class="wrap" style="padding-top:40px;text-align:center">
+  <div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:var(--primary-tint);display:flex;align-items:center;justify-content:center">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+  </div>
+  <h1 style="margin:0 0 8px">¡Solicitud recibida!</h1>
+  <p class="muted" style="max-width:420px;margin:0 auto 22px">
+    Tu cuenta y tu farmacia se han registrado correctamente. Un administrador la revisará y la activará pronto.
+    Te avisaremos cuando puedas iniciar sesión.
+  </p>
+  <a class="btn wa" href="/">Volver al inicio</a>
+</div>
+
+<%- include('partials/footer', { active:'cuenta' }) %>

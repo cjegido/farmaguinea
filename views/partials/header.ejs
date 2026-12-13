@@ -17,7 +17,7 @@
       <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
       <span class="brand-txt">Farma<span class="g">Guinea</span></span>
     </a>
-    <a class="hdr-link" href="/acceder">Iniciar sesión</a>
+    <a class="hdr-link" href="<%= (typeof currentUser!=='undefined' && currentUser) ? '/panel' : '/acceder' %>"><%= (typeof currentUser!=='undefined' && currentUser) ? 'Mi panel' : 'Iniciar sesión' %></a>
   </header>
   <main>
   <% if (typeof back !== 'undefined' && back) { %>

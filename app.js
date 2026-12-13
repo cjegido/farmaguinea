@@ -8,9 +8,12 @@
 require('dotenv').config();
 const path = require('path');
 const express = require('express');
+const session = require('express-session');
+const MySQLStore = require('express-mysql-session')(session);
 const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
+const auth = require('./src/auth');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -27,6 +30,32 @@ function assetV(rel) {
 }
 app.locals.cssV = assetV('css/styles.css');
 app.locals.jsV = assetV('js/app.js');
+
+// ---------- Sesiones (store en MySQL) y usuario actual ----------
+app.set('trust proxy', 1); // detrás de Cloudflare/LiteSpeed, para cookies "secure"
+const sessionStore = new MySQLStore({
+  host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  createDatabaseTable: true,
+  ...(process.env.DB_SOCKET ? { socketPath: process.env.DB_SOCKET } : {}),
+});
+app.use(session({
+  name: 'fg_sid',
+  secret: process.env.SESSION_SECRET || 'farmaguinea-cambia-este-secreto',
+  store: sessionStore,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.SESSION_INSECURE === '1' ? false : true,
+    maxAge: 1000 * 60 * 60 * 24 * 30, // 30 días
+  },
+}));
+app.use(auth.loadCurrentUser());
 
 // ---------- Ayudas de acceso a datos ----------
 const JSON_COLS = {
@@ -212,27 +241,112 @@ app.get('/dolencias/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// ---------- Cuenta / listas / farmacias (desde cero) ----------
-app.get('/acceder', (req, res) => res.render('acceder', { title: 'Iniciar sesión · FarmaGuinea' }));
-app.post('/acceder', (req, res) => {
-  // TODO: autenticación real (sesiones + bcrypt). De momento, placeholder.
-  res.render('acceder', { title: 'Iniciar sesión · FarmaGuinea' });
+// ---------- Autenticación de farmacias ----------
+app.get('/acceder', (req, res) => {
+  if (req.currentUser) return res.redirect('/panel');
+  res.render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: null, next: req.query.next || '' });
 });
-app.get('/cuenta', (req, res) => res.render('cuenta', { title: 'Cuenta · FarmaGuinea' }));
-app.get('/mis-listas', (req, res) => res.render('mis-listas', { title: 'Mis listas · FarmaGuinea' }));
-app.get('/publica', async (req, res, next) => {
+
+app.post('/acceder', async (req, res, next) => {
   try {
-    const cities = await query('SELECT * FROM cities ORDER BY orden');
-    res.render('publica', { title: 'Publica tu farmacia · FarmaGuinea', cities });
+    const email = (req.body.email || '').trim().toLowerCase();
+    const password = req.body.password || '';
+    const dest = (req.body.next || '').startsWith('/') ? req.body.next : '/panel';
+    const user = await auth.findUserByEmail(email);
+    const ok = user && await auth.verifyPassword(password, user.password_hash);
+    if (!ok) {
+      return res.status(401).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Correo o contraseña incorrectos.', next: req.body.next || '' });
+    }
+    if (user.estado === 'suspendida') {
+      return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta está suspendida. Contacta con el administrador.', next: '' });
+    }
+    if (user.estado === 'pendiente') {
+      return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta aún está pendiente de aprobación.', next: '' });
+    }
+    req.session.userId = user.id;
+    await auth.touchLastLogin(user.id);
+    res.redirect(dest);
   } catch (e) { next(e); }
 });
-app.post('/publica', async (req, res, next) => {
+
+app.post('/salir', (req, res) => {
+  req.session.destroy(() => res.redirect('/'));
+});
+
+// Registro de farmacia (versión básica; el alta por pasos llega en una fase posterior)
+app.get('/registro', async (req, res, next) => {
   try {
+    if (req.currentUser) return res.redirect('/panel');
     const cities = await query('SELECT * FROM cities ORDER BY orden');
-    // TODO: guardar solicitud de alta de farmacia.
-    res.render('publica', { title: 'Publica tu farmacia · FarmaGuinea', cities });
+    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: null, form: {} });
   } catch (e) { next(e); }
 });
+
+app.post('/registro', async (req, res, next) => {
+  try {
+    const cities = await query('SELECT * FROM cities ORDER BY orden');
+    const form = {
+      nombre: (req.body.nombre || '').trim(),
+      email: (req.body.email || '').trim().toLowerCase(),
+      telefono: (req.body.telefono || '').trim(),
+      farmacia: (req.body.farmacia || '').trim(),
+      city: (req.body.city || '').trim(),
+    };
+    const password = req.body.password || '';
+    const fail = (msg) => res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form });
+
+    if (!form.nombre || !form.email || !form.farmacia || !password) return fail('Completa todos los campos obligatorios.');
+    if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
+    const exists = await auth.findUserByEmail(form.email);
+    if (exists) return fail('Ya existe una cuenta con ese correo.');
+
+    // Crear la ficha de farmacia (pendiente de verificación) y el usuario vinculado.
+    const phId = 'ph_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await query(
+      `INSERT INTO pharmacies (id, name, city, estado, verified, created_date)
+       VALUES (?, ?, ?, 'pendiente', 0, NOW())`,
+      [phId, form.farmacia, form.city || null]
+    );
+    await auth.createUser({
+      nombre: form.nombre, email: form.email, password,
+      telefono: form.telefono || null, pharmacy_id: phId,
+      rol: 'farmacia', estado: 'pendiente',
+    });
+    res.render('registro-ok', { title: 'Solicitud recibida · FarmaGuinea' });
+  } catch (e) { next(e); }
+});
+
+// ---------- Panel de la farmacia (protegido) ----------
+app.get('/panel', auth.requireAuth, async (req, res, next) => {
+  try {
+    let pharmacy = null;
+    if (req.currentUser.pharmacy_id) {
+      const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
+      pharmacy = rows[0] || null;
+    }
+    res.render('panel/dashboard', { title: 'Panel · FarmaGuinea', pharmacy, active: 'cuenta' });
+  } catch (e) { next(e); }
+});
+
+// Secciones del panel aún en construcción (Fase 2+)
+const PANEL_SECCIONES = {
+  stock: 'Mi stock',
+  servicios: 'Servicios y precios',
+  perfil: 'Perfil y horarios',
+  estadisticas: 'Estadísticas',
+};
+app.get('/panel/:seccion', auth.requireAuth, (req, res, next) => {
+  const nombre = PANEL_SECCIONES[req.params.seccion];
+  if (!nombre) return next();
+  res.render('panel/soon', { title: `${nombre} · Panel`, seccion: nombre, active: 'cuenta' });
+});
+
+// ---------- Cuenta / listas (público) ----------
+app.get('/cuenta', (req, res) => res.render('cuenta', { title: 'Cuenta · FarmaGuinea', active: 'cuenta' }));
+app.get('/mis-listas', (req, res) => res.render('mis-listas', { title: 'Mis listas · FarmaGuinea', active: 'listas' }));
+
+// /publica se consolida en /registro
+app.get('/publica', (req, res) => res.redirect('/registro'));
 
 // ---------- API JSON (opcional) ----------
 app.get('/api/medicamentos', async (req, res, next) => {

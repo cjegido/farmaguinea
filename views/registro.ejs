@@ -1,0 +1,44 @@
+<%- include('partials/header', { title, active:'cuenta' }) %>
+
+<div class="wrap" style="padding-top:24px">
+  <h1 style="text-align:center;margin:6px 0 4px">Registra tu farmacia</h1>
+  <p class="muted small" style="text-align:center;margin:0 0 20px">Crea tu cuenta. Un administrador revisará y activará tu farmacia.</p>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert urgente" style="margin:0 0 16px"><%= error %></div>
+  <% } %>
+
+  <form class="card detail-card" method="post" action="/registro" style="display:flex;flex-direction:column;gap:14px">
+    <label style="font-weight:600;font-size:.9rem">Nombre de la farmacia *
+      <input name="farmacia" required value="<%= (form&&form.farmacia)||'' %>" placeholder="Farmacia Central" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <label style="font-weight:600;font-size:.9rem">Ciudad
+      <select name="city" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem;background:#fff">
+        <option value="">Selecciona…</option>
+        <% (cities||[]).forEach(function(c){ %>
+          <option value="<%= c.name %>" <%= (form&&form.city===c.name)?'selected':'' %>><%= c.name %></option>
+        <% }); %>
+      </select>
+    </label>
+    <hr style="border:0;border-top:1px solid var(--border);margin:4px 0">
+    <label style="font-weight:600;font-size:.9rem">Tu nombre *
+      <input name="nombre" required value="<%= (form&&form.nombre)||'' %>" placeholder="Nombre y apellidos" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <label style="font-weight:600;font-size:.9rem">Correo electrónico *
+      <input name="email" type="email" required value="<%= (form&&form.email)||'' %>" placeholder="tucorreo@ejemplo.com" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <label style="font-weight:600;font-size:.9rem">Teléfono / WhatsApp
+      <input name="telefono" value="<%= (form&&form.telefono)||'' %>" placeholder="+240 …" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <label style="font-weight:600;font-size:.9rem">Contraseña * <span class="muted" style="font-weight:400">(mín. 8 caracteres)</span>
+      <input name="password" type="password" required minlength="8" placeholder="••••••••" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <button class="btn wa" type="submit">Crear cuenta</button>
+  </form>
+
+  <p class="muted small" style="text-align:center;margin-top:18px">¿Ya tienes cuenta?
+    <a href="/acceder" style="color:var(--primary);font-weight:600">Inicia sesión</a>
+  </p>
+</div>
+
+<%- include('partials/footer', { active:'cuenta' }) %>
