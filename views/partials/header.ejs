@@ -2,23 +2,27 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0a7552">
-  <meta name="description" content="Encuentra medicamentos en farmacias de Malabo, Bata y toda Guinea Ecuatorial. Compara y contacta por WhatsApp.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#0a7553">
+  <meta name="description" content="Encuentra medicamentos en farmacias de Malabo, Bata y toda Guinea Ecuatorial. Compara precios y contacta por WhatsApp.">
   <title><%= typeof title !== 'undefined' ? title : 'FarmaGuinea' %></title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="/">Farma<span>Guinea</span></a>
-      <nav class="main-nav">
-        <a href="/medicamentos">Medicamentos</a>
-        <a href="/farmacias">Farmacias</a>
-        <a href="/servicios">Servicios</a>
-        <a href="/dolencias">Dolencias</a>
-      </nav>
-    </div>
+<div class="app">
+  <header class="hdr">
+    <a class="brand" href="/">
+      <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
+      <span class="brand-txt">Farma<span class="g">Guinea</span></span>
+    </a>
+    <a class="hdr-link" href="/acceder">Iniciar sesión</a>
   </header>
-  <main class="wrap">
+  <main>
+  <% if (typeof back !== 'undefined' && back) { %>
+    <a class="back-link" href="<%= back.href %>">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>
+      <%= back.label %>
+    </a>
+  <% } %>

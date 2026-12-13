@@ -203,6 +203,28 @@ app.get('/dolencias/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// ---------- Cuenta / listas / farmacias (desde cero) ----------
+app.get('/acceder', (req, res) => res.render('acceder', { title: 'Iniciar sesión · FarmaGuinea' }));
+app.post('/acceder', (req, res) => {
+  // TODO: autenticación real (sesiones + bcrypt). De momento, placeholder.
+  res.render('acceder', { title: 'Iniciar sesión · FarmaGuinea' });
+});
+app.get('/cuenta', (req, res) => res.render('cuenta', { title: 'Cuenta · FarmaGuinea' }));
+app.get('/mis-listas', (req, res) => res.render('mis-listas', { title: 'Mis listas · FarmaGuinea' }));
+app.get('/publica', async (req, res, next) => {
+  try {
+    const cities = await query('SELECT * FROM cities ORDER BY orden');
+    res.render('publica', { title: 'Publica tu farmacia · FarmaGuinea', cities });
+  } catch (e) { next(e); }
+});
+app.post('/publica', async (req, res, next) => {
+  try {
+    const cities = await query('SELECT * FROM cities ORDER BY orden');
+    // TODO: guardar solicitud de alta de farmacia.
+    res.render('publica', { title: 'Publica tu farmacia · FarmaGuinea', cities });
+  } catch (e) { next(e); }
+});
+
 // ---------- API JSON (opcional) ----------
 app.get('/api/medicamentos', async (req, res, next) => {
   try {

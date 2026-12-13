@@ -1,43 +1,39 @@
-<%- include('partials/header') %>
+<%- include('partials/header', { title, active:'buscar', back:{href:'/medicamentos', label:'Medicamentos'} }) %>
 
-<a class="back" href="/medicamentos">&larr; Medicamentos</a>
-
-<article class="detail-card">
-  <div class="row">
-    <h1><%= med.nombre_comercial %></h1>
-    <% if (med.requiere_receta) { %><span class="tag receta">Requiere receta</span><% } %>
-  </div>
-
-  <dl class="facts">
-    <% if (med.concentracion) { %><dt>Concentración</dt><dd><%= med.concentracion %></dd><% } %>
-    <% if ((med.principio_activo||[]).length) { %><dt>Principio activo</dt><dd><%= med.principio_activo.join(', ') %></dd><% } %>
-    <% if (med.forma) { %><dt>Forma</dt><dd><%= med.forma %></dd><% } %>
-    <% if (med.presentacion) { %><dt>Presentación</dt><dd><%= med.presentacion %></dd><% } %>
-    <% if (med.laboratorio) { %><dt>Laboratorio</dt><dd><%= med.laboratorio %></dd><% } %>
-    <% if (med.categoria) { %><dt>Categoría</dt><dd><%= categorias[med.categoria] || med.categoria %></dd><% } %>
-  </dl>
-
-  <% if (med.nota_ficha) { %><p class="note"><%= med.nota_ficha %></p><% } %>
-  <% if ((med.sinonimos||[]).length) { %>
-    <p class="muted small">También conocido como: <%= med.sinonimos.join(', ') %></p>
-  <% } %>
-</article>
-
-<h2>Disponibilidad en farmacias</h2>
-<% if (!stock.length) { %>
-  <p class="empty">Todavía no hay datos de stock para este medicamento. (La tabla de stock está lista para rellenarse desde el panel de cada farmacia.)</p>
-<% } else { %>
-<div class="list">
-  <% stock.forEach(s => { %>
-    <div class="row-item">
-      <div>
-        <a href="/farmacias/<%= s.farmacia_id %>"><strong><%= s.name %></strong></a>
-        <div class="muted small"><%= s.city || '' %><% if (s.precio_xaf) { %> · <%= s.precio_xaf %> XAF<% } %></div>
-      </div>
-      <% const wa = waLink(s.whatsapp || s.phone); if (wa) { %><a class="btn wa" href="<%= wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
+<div class="wrap">
+  <article class="card detail-card">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+      <h1 style="font-size:1.4rem;margin:0"><%= med.nombre_comercial %></h1>
+      <% if (med.requiere_receta) { %><span class="tag receta">Receta</span><% } %>
     </div>
-  <% }) %>
-</div>
-<% } %>
+    <dl class="facts">
+      <% if (med.concentracion) { %><dt>Concentración</dt><dd><%= med.concentracion %></dd><% } %>
+      <% if ((med.principio_activo||[]).length) { %><dt>Principio activo</dt><dd><%= med.principio_activo.join(', ') %></dd><% } %>
+      <% if (med.forma) { %><dt>Forma</dt><dd><%= med.forma %></dd><% } %>
+      <% if (med.presentacion) { %><dt>Presentación</dt><dd><%= med.presentacion %></dd><% } %>
+      <% if (med.laboratorio) { %><dt>Laboratorio</dt><dd><%= med.laboratorio %></dd><% } %>
+      <% if (med.categoria) { %><dt>Categoría</dt><dd><%= categorias[med.categoria]||med.categoria %></dd><% } %>
+    </dl>
+    <% if (med.nota_ficha) { %><p class="note"><%= med.nota_ficha %></p><% } %>
+    <% if ((med.sinonimos||[]).length) { %><p class="muted small">También conocido como: <%= med.sinonimos.join(', ') %></p><% } %>
+  </article>
 
-<%- include('partials/footer') %>
+  <h2 class="section-title">Disponibilidad en farmacias</h2>
+  <% if (!stock.length) { %>
+    <div class="empty">Todavía no hay datos de stock para este medicamento.</div>
+  <% } else { %>
+  <div class="list">
+    <% stock.forEach(function(s){ var wa=waLink(s.whatsapp||s.phone); %>
+      <div class="row-item">
+        <div>
+          <a class="t" href="/farmacias/<%= s.farmacia_id %>"><%= s.name %></a>
+          <div class="muted small"><%= s.city||'' %><% if (s.precio_xaf) { %> · <%= s.precio_xaf %> XAF<% } %></div>
+        </div>
+        <% if (wa) { %><a class="btn wa auto" href="<%= wa %>" target="_blank" rel="noopener" style="padding:10px 16px">WhatsApp</a><% } %>
+      </div>
+    <% }) %>
+  </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer', { active:'buscar' }) %>

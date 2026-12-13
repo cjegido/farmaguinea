@@ -1,70 +1,105 @@
-<%- include('partials/header') %>
+<%- include('partials/header', { title, active:'buscar' }) %>
 
+<!-- ONBOARDING (1ª visita) -->
+<div class="onb" id="onb">
+  <div class="onb-top">
+    <span class="brand-txt">Farma<span class="g">Guinea</span></span>
+    <button class="onb-skip" data-skip>Saltar</button>
+  </div>
+  <div class="onb-body">
+    <div data-slide>
+      <div class="onb-illus"><svg width="140" height="120" viewBox="0 0 140 120" fill="none"><rect x="70" y="30" width="60" height="60" rx="6" fill="#bfe9d4"/><rect x="78" y="30" width="44" height="10" fill="#0a7553"/><rect x="92" y="48" width="16" height="30" rx="3" fill="#fff"/><rect x="82" y="58" width="12" height="12" rx="2" fill="#bfe9d4"/><rect x="106" y="58" width="12" height="12" rx="2" fill="#bfe9d4"/><path d="M98 52h4v16h-4zM92 58h16v4H92z" fill="#0a7553"/><circle cx="34" cy="48" r="10" fill="#f6d27a"/><path d="M22 92c0-10 6-18 12-18s12 8 12 18z" fill="#1a6b4e"/><rect x="40" y="70" width="8" height="14" rx="3" fill="#333"/></svg></div>
+      <h2>Encuentra tus medicamentos sin dar vueltas</h2>
+      <p>FarmaGuinea te dice qué farmacias de todo el país tienen el medicamento que buscas, y a qué precio.</p>
+    </div>
+    <div data-slide class="hidden">
+      <div class="onb-illus"><svg width="140" height="120" viewBox="0 0 140 120" fill="none"><rect x="20" y="40" width="44" height="54" rx="6" fill="#bfe9d4"/><rect x="76" y="40" width="44" height="54" rx="6" fill="#d9f2e6"/><path d="M28 40l1-8h26l1 8M84 40l1-8h26l1 8" stroke="#0a7553" stroke-width="3" fill="none"/><rect x="30" y="56" width="24" height="5" rx="2" fill="#0a7553"/><rect x="30" y="66" width="18" height="5" rx="2" fill="#7bbf9f"/><rect x="86" y="56" width="24" height="5" rx="2" fill="#0a7553"/><rect x="86" y="66" width="18" height="5" rx="2" fill="#7bbf9f"/></svg></div>
+      <h2>Compara farmacias y precios</h2>
+      <p>Mira de un vistazo cuáles tienen tu medicamento, su precio orientativo y lo cerca que están de ti.</p>
+    </div>
+    <div data-slide class="hidden">
+      <div class="onb-illus"><svg width="140" height="120" viewBox="0 0 140 120" fill="none"><rect x="48" y="20" width="44" height="80" rx="10" fill="#bfe9d4"/><rect x="54" y="30" width="32" height="56" rx="3" fill="#fff"/><circle cx="70" cy="93" r="4" fill="#0a7553"/><path d="M62 52a8 8 0 0 1 16 0c0 5-8 9-8 9s-8-4-8-9z" fill="#0a7553"/></svg></div>
+      <h2>Contacta y recoge</h2>
+      <p>Llama o escribe por WhatsApp a la farmacia y pasa a recoger tu pedido. Así de fácil.</p>
+    </div>
+  </div>
+  <div class="onb-foot">
+    <div class="dots">
+      <span class="dot on" data-dot></span><span class="dot" data-dot></span><span class="dot" data-dot></span>
+    </div>
+    <button class="btn" data-next>Siguiente</button>
+  </div>
+</div>
+
+<!-- HERO -->
 <section class="hero">
-  <h1>Encuentra tu medicamento sin recorrer la ciudad</h1>
-  <p class="lead">Busca en farmacias verificadas de Guinea Ecuatorial, compara y contacta por WhatsApp.</p>
-
-  <form class="search-box" action="/medicamentos" method="get">
-    <input type="text" name="q" placeholder="¿Qué medicamento buscas? (nombre o principio activo)" autofocus>
-    <button type="submit">Buscar</button>
+  <div class="row-end" style="position:relative">
+    <button class="city" data-city><span class="pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></span> Elige tu ciudad
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="card hidden" data-city-menu style="position:absolute;right:0;top:46px;z-index:15;min-width:200px;padding:6px">
+      <% cities.forEach(function(c){ %>
+        <a class="chip" style="display:block;border:0;border-radius:8px" href="/farmacias?city=<%= encodeURIComponent(c.name) %>"><%= c.name %></a>
+      <% }) %>
+    </div>
+  </div>
+  <h1>¿Qué medicamento buscas?</h1>
+  <form class="search" action="/medicamentos" method="get">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+    <input name="q" placeholder="Medicamento o síntoma (ej. paracetamol)" autocomplete="off">
   </form>
-
   <div class="stats">
-    <div><strong><%= stats.pharmacies %></strong><span>Farmacias</span></div>
-    <div><strong><%= stats.medications %></strong><span>Medicamentos</span></div>
-    <div><strong><%= stats.cities %></strong><span>Ciudades</span></div>
+    <div><b><%= stats.pharmacies %></b><span>Farmacias</span></div>
+    <div><b><%= stats.medications %></b><span>Medicamentos</span></div>
+    <div><b><%= stats.cities %></b><span>Ciudades</span></div>
   </div>
 </section>
 
-<section>
-  <h2>Elige tu ciudad</h2>
-  <div class="chips">
-    <% cities.forEach(c => { %>
-      <a class="chip" href="/farmacias?city=<%= encodeURIComponent(c.name) %>"><%= c.name %></a>
-    <% }) %>
-  </div>
-</section>
+<div class="wrap">
+  <a class="card guardia" href="/farmacias?guardia=1">
+    <span class="tile-ico" style="background:#f0edfb;color:#7c5cdb"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+    Farmacias de guardia
+  </a>
 
-<% if (services && services.length) { %>
-<section>
-  <h2>Servicios</h2>
-  <div class="grid">
-    <% services.forEach(s => { %>
-      <a class="card service" href="/servicios"><span class="ico">+</span><%= s.nombre %></a>
-    <% }) %>
-  </div>
-</section>
-<% } %>
-
-<% const portada = ailments.filter(a => a.mostrar_en_portada); const listaDol = portada.length ? portada : ailments; %>
-<% if (listaDol && listaDol.length) { %>
-<section>
-  <h2>Dolencias frecuentes</h2>
-  <div class="grid">
-    <% listaDol.forEach(a => { %>
-      <a class="card" href="/dolencias/<%= a.id %>">
-        <h3><%= a.nombre_corto || a.nombre %></h3>
-        <% if (a.descripcion_corta) { %><p class="muted"><%= a.descripcion_corta %></p><% } %>
+  <h2 class="section-title">Servicios</h2>
+  <div class="services">
+    <% var pastel=[['#efeafc','#7c5cdb'],['#e7f0fe','#2f73e0'],['#fdeaf3','#d6459a'],['#e7f0fe','#2f73e0']];
+       services.slice(0,4).forEach(function(s,idx){ var c=pastel[idx%4]; %>
+      <a class="card svc" href="/servicios">
+        <span class="tile-ico" style="background:<%=c[0]%>;color:<%=c[1]%>"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 4v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8l4-4V3z"/><path d="M9 13h6"/></svg></span>
+        <b><%= s.nombre %></b>
       </a>
     <% }) %>
   </div>
-</section>
-<% } %>
 
-<section>
-  <h2>Farmacias</h2>
-  <div class="grid">
-    <% pharmacies.forEach(p => { %>
-      <a class="card pharmacy" href="/farmacias/<%= p.id %>">
-        <div class="row">
-          <h3><%= p.name %></h3>
-          <span class="badge <%= p.estadoCalc.status %>"><%= p.estadoCalc.label %></span>
-        </div>
-        <p class="muted"><%= p.city || '' %><%= p.address ? ' · ' + p.address : '' %></p>
-        <% if (p.estadoCalc.detail) { %><p class="detail"><%= p.estadoCalc.detail %></p><% } %>
-      </a>
+  <h2 class="section-title">Cómo funciona</h2>
+  <% var steps=[
+      ['Busca el medicamento','Escribe el nombre comercial, el genérico o el principio activo.','<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>'],
+      ['Compara farmacias','Consulta cuáles lo tienen, su precio orientativo y la distancia.','<path d="M3 9l1-4h16l1 4M4 9h16v10H4z"/>'],
+      ['Contacta y recoge','Llama a la farmacia y pasa a recoger tu pedido.','<path d="M4 4h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/>']
+     ];
+     steps.forEach(function(st,n){ %>
+    <div class="card step">
+      <div class="step-head"><span class="tile-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><%- st[2] %></svg></span><span class="step-num">Paso <%= n+1 %></span></div>
+      <h3><%= st[0] %></h3><p><%= st[1] %></p>
+    </div>
+  <% }) %>
+
+  <div class="pf">
+    <div class="label">Para farmacias</div>
+    <h2>Lleva tu farmacia a los ciudadanos</h2>
+    <p>Únete gratis a la red FarmaGuinea, gestiona tu inventario y deja que tus clientes te encuentren antes de salir de casa.</p>
+    <a class="btn" href="/publica">Registrar mi farmacia
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <% var benefits=[
+        ['Más clientes','Aparece ante quienes buscan tus medicamentos a nivel nacional.','<path d="M3 9l1-4h16l1 4M4 9h16v10H4z"/>'],
+        ['Inventario en minutos','Actualiza tu stock desde el móvil, incluso sin conexión.','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+        ['Sello de verificación','Tras validar tu permiso sanitario del Ministerio.','<path d="M12 2l2.5 2 3.5-.5.5 3.5 2 2.5-2 2.5.5 3.5-3.5.5L12 22l-2.5-2-3.5.5-.5-3.5L3.5 14l2-2.5-.5-3.5 3.5.5z"/><path d="M9 12l2 2 4-4"/>']
+       ];
+       benefits.forEach(function(b){ %>
+      <div class="benefit"><span class="tile-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><%- b[2] %></svg></span>
+        <div><h4><%= b[0] %></h4><p><%= b[1] %></p></div></div>
     <% }) %>
   </div>
-</section>
+</div>
 
-<%- include('partials/footer') %>
+<%- include('partials/footer', { active:'buscar' }) %>

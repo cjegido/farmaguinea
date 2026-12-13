@@ -1,0 +1,22 @@
+<%- include('partials/header', { title, active:'cuenta' }) %>
+
+<div class="wrap" style="padding-top:28px">
+  <h1 style="text-align:center;margin:10px 0 4px">Iniciar sesión</h1>
+  <p class="muted small" style="text-align:center;margin:0 0 22px">Accede para gestionar tu farmacia y tus listas.</p>
+
+  <form class="card detail-card" method="post" action="/acceder" style="display:flex;flex-direction:column;gap:14px">
+    <label style="font-weight:600;font-size:.9rem">Correo electrónico
+      <input name="email" type="email" required placeholder="tucorreo@ejemplo.com" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <label style="font-weight:600;font-size:.9rem">Contraseña
+      <input name="password" type="password" required placeholder="••••••••" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">
+    </label>
+    <button class="btn" type="submit">Entrar</button>
+  </form>
+
+  <p class="muted small" style="text-align:center;margin-top:18px">¿Aún no tienes cuenta?
+    <a href="/publica" style="color:var(--primary);font-weight:600">Registra tu farmacia</a>
+  </p>
+</div>
+
+<%- include('partials/footer', { active:'cuenta' }) %>

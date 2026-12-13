@@ -1,13 +1,19 @@
-<%- include('partials/header') %>
+<%- include('partials/header', { title, active:'buscar' }) %>
 
-<h1>Dolencias</h1>
-<div class="grid">
-  <% dolencias.forEach(a => { %>
-    <a class="card" href="/dolencias/<%= a.id %>">
-      <h3><%= a.nombre_corto || a.nombre %></h3>
-      <% if (a.descripcion_corta) { %><p class="muted"><%= a.descripcion_corta %></p><% } %>
-    </a>
-  <% }) %>
+<section class="hero plain">
+  <h1 style="margin-top:6px">Dolencias</h1>
+  <p class="muted small" style="margin:2px 2px 0">Información orientativa sobre problemas de salud frecuentes.</p>
+</section>
+
+<div class="wrap">
+  <div class="list" style="margin-top:6px">
+    <% dolencias.forEach(function(a){ %>
+      <a class="card" href="/dolencias/<%= a.id %>" style="padding:16px;display:block">
+        <div class="t"><%= a.nombre_corto || a.nombre %></div>
+        <% if (a.descripcion_corta) { %><p class="muted small" style="margin:4px 0 0"><%= a.descripcion_corta %></p><% } %>
+      </a>
+    <% }) %>
+  </div>
 </div>
 
-<%- include('partials/footer') %>
+<%- include('partials/footer', { active:'buscar' }) %>

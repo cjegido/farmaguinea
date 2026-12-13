@@ -1,29 +1,21 @@
-<%- include('partials/header') %>
+<%- include('partials/header', { title, active:'buscar', back:{href:'/dolencias', label:'Dolencias'} }) %>
 
-<a class="back" href="/dolencias">&larr; Dolencias</a>
+<div class="wrap">
+  <article class="card detail-card">
+    <h1 style="font-size:1.4rem;margin:0 0 6px"><%= d.nombre %></h1>
+    <% if (d.descripcion_corta) { %><p class="muted"><%= d.descripcion_corta %></p><% } %>
 
-<article class="detail-card">
-  <h1><%= d.nombre %></h1>
-  <% if (d.descripcion_corta) { %><p><%= d.descripcion_corta %></p><% } %>
+    <% if (d.aviso_urgencia) { %><p class="alert urg"><strong>Urgencia:</strong> <%= d.aviso_urgencia %></p><% } %>
+    <% if (d.aviso_principal) { %><p class="alert"><%= d.aviso_principal %></p><% } %>
 
-  <% if (d.aviso_urgencia) { %><p class="alert urgente"><strong>Urgencia:</strong> <%= d.aviso_urgencia %></p><% } %>
-  <% if (d.aviso_principal) { %><p class="alert"><%= d.aviso_principal %></p><% } %>
+    <% if ((d.sintomas_frecuentes||[]).length) { %>
+      <h3 style="margin:16px 0 6px">Síntomas frecuentes</h3>
+      <ul style="margin:0;padding-left:20px"><% d.sintomas_frecuentes.forEach(function(s){ %><li><%= s %></li><% }) %></ul>
+    <% } %>
+    <% if ((d.medicamentos_alivio||[]).length) { %><h3 style="margin:16px 0 6px">Para aliviar</h3><p class="muted"><%= d.medicamentos_alivio.join(', ') %></p><% } %>
+    <% if ((d.medicamentos_tratamiento||[]).length) { %><h3 style="margin:16px 0 6px">Tratamiento (con indicación médica)</h3><p class="muted"><%= d.medicamentos_tratamiento.join(', ') %></p><% } %>
+    <% if (d.prevencion) { %><h3 style="margin:16px 0 6px">Prevención</h3><p class="muted"><%= d.prevencion %></p><% } %>
+  </article>
+</div>
 
-  <% if ((d.sintomas_frecuentes||[]).length) { %>
-    <h2>Síntomas frecuentes</h2>
-    <ul><% d.sintomas_frecuentes.forEach(s => { %><li><%= s %></li><% }) %></ul>
-  <% } %>
-
-  <% if ((d.medicamentos_alivio||[]).length) { %>
-    <h2>Para aliviar</h2>
-    <p><%= d.medicamentos_alivio.join(', ') %></p>
-  <% } %>
-  <% if ((d.medicamentos_tratamiento||[]).length) { %>
-    <h2>Tratamiento (con indicación médica)</h2>
-    <p><%= d.medicamentos_tratamiento.join(', ') %></p>
-  <% } %>
-
-  <% if (d.prevencion) { %><h2>Prevención</h2><p><%= d.prevencion %></p><% } %>
-</article>
-
-<%- include('partials/footer') %>
+<%- include('partials/footer', { active:'buscar' }) %>
