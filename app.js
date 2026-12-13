@@ -115,6 +115,12 @@ function waLink(number) {
   return digits ? `https://wa.me/${digits}` : null;
 }
 
+// Registra un evento de farmacia (visita/clic) sin bloquear la respuesta.
+function logEvent(farmaciaId, tipo) {
+  if (!farmaciaId) return;
+  query('INSERT INTO pharmacy_events (farmacia_id, tipo) VALUES (?, ?)', [farmaciaId, tipo]).catch(() => {});
+}
+
 // ---------- Rutas web ----------
 app.get('/', async (req, res, next) => {
   try {
@@ -207,6 +213,7 @@ app.get('/farmacias/:id', async (req, res, next) => {
     const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ?', [req.params.id]));
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrada' });
     const ph = rows[0];
+    logEvent(ph.id, 'view');
     const servicios = await query(
       `SELECT ps.*, sc.nombre, sc.icono, sc.categoria
        FROM pharmacy_services ps JOIN services_catalog sc ON sc.id = ps.servicio_id
@@ -511,14 +518,29 @@ app.post('/panel/servicios/:id', auth.requireAuth, requirePharmacy, async (req, 
   } catch (e) { next(e); }
 });
 
-// Secciones del panel aún en construcción (Fase 2+)
-const PANEL_SECCIONES = {
-  estadisticas: 'Estadísticas',
-};
-app.get('/panel/:seccion', auth.requireAuth, (req, res, next) => {
-  const nombre = PANEL_SECCIONES[req.params.seccion];
-  if (!nombre) return next();
-  res.render('panel/soon', { title: `${nombre} · Panel`, seccion: nombre, active: 'cuenta' });
+// ----- Estadísticas -----
+app.get('/panel/estadisticas', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const phId = req.currentUser.pharmacy_id;
+    const totals = await query('SELECT tipo, COUNT(*) AS n FROM pharmacy_events WHERE farmacia_id = ? GROUP BY tipo', [phId]);
+    const t = { view: 0, whatsapp: 0, telefono: 0 };
+    totals.forEach((r) => { t[r.tipo] = r.n; });
+    const rows = await query(
+      `SELECT DATE(created_date) AS d, COUNT(*) AS n FROM pharmacy_events
+       WHERE farmacia_id = ? AND tipo = 'view' AND created_date >= (CURDATE() - INTERVAL 13 DAY)
+       GROUP BY DATE(created_date)`, [phId]
+    );
+    // Construir serie de 14 días (hoy incluido)
+    const byDay = {};
+    rows.forEach((r) => { byDay[String(r.d).slice(0, 10)] = r.n; });
+    const dias = [];
+    for (let i = 13; i >= 0; i--) {
+      const dt = new Date(Date.now() - i * 86400000);
+      const key = dt.toISOString().slice(0, 10);
+      dias.push({ key, label: String(dt.getDate()), n: byDay[key] || 0 });
+    }
+    res.render('panel/estadisticas', { title: 'Estadísticas · Panel', t, dias, active: 'cuenta' });
+  } catch (e) { next(e); }
 });
 
 // ---------- Cuenta / listas (público) ----------
@@ -575,6 +597,24 @@ app.get('/api/sugerencias', async (req, res, next) => {
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, ts: new Date().toISOString() }));
+
+// ---------- Redirecciones con registro de clic (estadísticas) ----------
+app.get('/r/:phId/whatsapp', async (req, res, next) => {
+  try {
+    const rows = await query('SELECT whatsapp, phone FROM pharmacies WHERE id = ?', [req.params.phId]);
+    if (!rows.length) return res.redirect('/');
+    logEvent(req.params.phId, 'whatsapp');
+    return res.redirect(waLink(rows[0].whatsapp || rows[0].phone) || '/');
+  } catch (e) { next(e); }
+});
+app.get('/r/:phId/telefono', async (req, res, next) => {
+  try {
+    const rows = await query('SELECT phone FROM pharmacies WHERE id = ?', [req.params.phId]);
+    if (!rows.length || !rows[0].phone) return res.redirect('/');
+    logEvent(req.params.phId, 'telefono');
+    return res.redirect('tel:' + String(rows[0].phone).replace(/\s/g, ''));
+  } catch (e) { next(e); }
+});
 
 // ---------- 404 y errores ----------
 app.use((req, res) => res.status(404).render('404', { title: 'Página no encontrada' }));

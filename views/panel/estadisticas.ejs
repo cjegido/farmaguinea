@@ -1,0 +1,42 @@
+<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+<% var maxN = Math.max(1, ...dias.map(function(d){ return d.n; })); var totalVistas = dias.reduce(function(a,d){ return a+d.n; },0); %>
+
+<div class="wrap" style="padding-top:12px">
+  <h1 style="margin:6px 0 2px">Estadísticas</h1>
+  <p class="muted small" style="margin:0 0 16px">Visitas a tu ficha y clics de contacto de los ciudadanos.</p>
+
+  <!-- Totales -->
+  <div class="stat-row">
+    <div class="stat-tile">
+      <span class="st-ico" style="background:#e7f4ef;color:#0a7553"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+      <b><%= t.view %></b><span>Visitas</span>
+    </div>
+    <div class="stat-tile">
+      <span class="st-ico" style="background:#e3f6ee;color:#0a7552"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2z"/></svg></span>
+      <b><%= t.whatsapp %></b><span>WhatsApp</span>
+    </div>
+    <div class="stat-tile">
+      <span class="st-ico" style="background:#e7f0fe;color:#2f73e0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/></svg></span>
+      <b><%= t.telefono %></b><span>Llamadas</span>
+    </div>
+  </div>
+
+  <!-- Gráfico de visitas -->
+  <h2 class="section-title" style="margin:22px 0 8px">Visitas (últimos 14 días)</h2>
+  <div class="detail-card">
+    <% if (!totalVistas) { %>
+      <p class="muted small" style="margin:0;text-align:center">Aún no hay visitas registradas.</p>
+    <% } else { %>
+      <div class="bars">
+        <% dias.forEach(function(d){ %>
+          <div class="bar-col" title="<%= d.n %> visita(s)">
+            <div class="bar" style="height:<%= Math.round(d.n / maxN * 100) %>%"></div>
+            <span class="bar-lbl"><%= d.label %></span>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer', { active:'cuenta' }) %>

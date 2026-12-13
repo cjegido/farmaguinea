@@ -19,8 +19,8 @@
 
     <div class="actions">
       <% var wa=waLink(ph.whatsapp||ph.phone); %>
-      <% if (wa) { %><a class="btn wa auto" href="<%= wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
-      <% if (ph.phone) { %><a class="btn ghost auto" href="tel:<%= ph.phone.replace(/\s/g,'') %>">Llamar</a><% } %>
+      <% if (wa) { %><a class="btn wa auto" href="/r/<%= ph.id %>/whatsapp" target="_blank" rel="noopener">WhatsApp</a><% } %>
+      <% if (ph.phone) { %><a class="btn ghost auto" href="/r/<%= ph.id %>/telefono">Llamar</a><% } %>
       <% if (ph.latitude && ph.longitude) { %><a class="btn ghost auto" href="https://www.google.com/maps?q=<%= ph.latitude %>,<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a><% } %>
     </div>
   </article>

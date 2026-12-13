@@ -90,6 +90,17 @@ textarea.inp{font-family:inherit;resize:vertical}
 .fld{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.86rem}
 .fld .inp{font-weight:400}
 
+/* Estadísticas */
+.stat-row{display:flex;gap:10px}
+.stat-tile{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+.stat-tile .st-ico{display:inline-flex;width:34px;height:34px;border-radius:9px;align-items:center;justify-content:center;margin-bottom:6px}
+.stat-tile b{display:block;font-size:1.5rem;color:var(--fg);line-height:1}
+.stat-tile span{font-size:.78rem;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:140px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bar{width:100%;max-width:18px;min-height:3px;background:var(--primary);border-radius:4px 4px 0 0}
+.bar-lbl{font-size:.68rem;color:var(--muted-2)}
+
 .stats{display:flex;gap:26px;justify-content:center;margin:16px 0 2px}
 .stats b{display:block;font-size:1.5rem;color:var(--primary);text-align:center;line-height:1.1}
 .stats span{color:var(--muted);font-size:.85rem}
