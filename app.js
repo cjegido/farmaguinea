@@ -544,9 +544,17 @@ app.get('/panel/estadisticas', auth.requireAuth, requirePharmacy, async (req, re
   } catch (e) { next(e); }
 });
 
-// ---------- Administración (básica) ----------
-app.get('/admin', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+// ---------- Área de administración (/selema, con login propio) ----------
+function requireAdminArea(req, res, next) {
+  if (req.currentUser && req.currentUser.rol === 'admin') return next();
+  return res.redirect('/selema');
+}
+
+app.get('/selema', async (req, res, next) => {
   try {
+    if (!req.currentUser || req.currentUser.rol !== 'admin') {
+      return res.render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: null });
+    }
     const pendientes = await query(
       `SELECT u.id, u.nombre, u.email, u.telefono, u.created_date, p.name AS ph_name, p.city AS ph_city
        FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
@@ -564,33 +572,49 @@ app.get('/admin', auth.requireAuth, auth.requireAdmin, async (req, res, next) =>
       title: 'Administración · FarmaGuinea',
       pendientes, usuarios,
       stats: { activas: c1.n, pendientes: c2.n, farmacias: c3.n },
-      active: 'cuenta', flash: req.query.ok || null,
+      flash: req.query.ok || null,
     });
   } catch (e) { next(e); }
 });
 
-app.post('/admin/usuarios/:id/activar', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+app.post('/selema', async (req, res, next) => {
+  try {
+    const email = (req.body.email || '').trim().toLowerCase();
+    const password = req.body.password || '';
+    const user = await auth.findUserByEmail(email);
+    const ok = user && user.rol === 'admin' && await auth.verifyPassword(password, user.password_hash);
+    if (!ok) return res.status(401).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Credenciales incorrectas.' });
+    if (user.estado === 'suspendida') return res.status(403).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Cuenta suspendida.' });
+    req.session.userId = user.id;
+    await auth.touchLastLogin(user.id);
+    res.redirect('/selema');
+  } catch (e) { next(e); }
+});
+
+app.post('/selema/salir', (req, res) => { req.session.destroy(() => res.redirect('/selema')); });
+
+app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next) => {
   try {
     const u = await query('SELECT * FROM pharmacy_users WHERE id = ?', [req.params.id]);
     if (u.length) {
       await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [u[0].id]);
       if (u[0].pharmacy_id) await query("UPDATE pharmacies SET estado='activa', verified=1 WHERE id = ?", [u[0].pharmacy_id]);
     }
-    res.redirect('/admin?ok=1');
+    res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
 });
 
-app.post('/admin/usuarios/:id/suspender', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+app.post('/selema/usuarios/:id/suspender', requireAdminArea, async (req, res, next) => {
   try {
     await query("UPDATE pharmacy_users SET estado='suspendida' WHERE id = ? AND rol <> 'admin'", [req.params.id]);
-    res.redirect('/admin?ok=1');
+    res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
 });
 
-app.post('/admin/usuarios/:id/reactivar', auth.requireAuth, auth.requireAdmin, async (req, res, next) => {
+app.post('/selema/usuarios/:id/reactivar', requireAdminArea, async (req, res, next) => {
   try {
     await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [req.params.id]);
-    res.redirect('/admin?ok=1');
+    res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
 });
 

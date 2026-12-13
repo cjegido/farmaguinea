@@ -1,6 +1,6 @@
-<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+<%- include('../partials/admin-header', { title, isAdmin:true }) %>
 
-<div class="wrap" style="padding-top:12px">
+<div class="wrap" style="padding-top:16px">
   <h1 style="margin:6px 0 2px">Administración</h1>
   <p class="muted small" style="margin:0 0 16px">Aprueba farmacias y gestiona las cuentas.</p>
 
@@ -26,7 +26,7 @@
             <% if (u.ph_city) { %><span class="muted small"> · <%= u.ph_city %></span><% } %>
           </div>
           <div class="muted small"><%= u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %></div>
-          <form method="post" action="/admin/usuarios/<%= u.id %>/activar">
+          <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
             <button class="btn wa" type="submit" style="width:100%">Activar farmacia</button>
           </form>
         </div>
@@ -49,9 +49,9 @@
           <% } else { %><span class="badge closed">Suspendida</span><% } %>
           <% if (u.rol !== 'admin') { %>
             <% if (u.estado==='activa') { %>
-              <form method="post" action="/admin/usuarios/<%= u.id %>/suspender"><button class="btn" type="submit" style="padding:7px 10px;font-size:.85rem">Suspender</button></form>
+              <form method="post" action="/selema/usuarios/<%= u.id %>/suspender"><button class="btn" type="submit" style="padding:7px 10px;font-size:.85rem">Suspender</button></form>
             <% } else { %>
-              <form method="post" action="/admin/usuarios/<%= u.id %>/<%= u.estado==='pendiente' ? 'activar' : 'reactivar' %>"><button class="btn wa" type="submit" style="padding:7px 10px;font-size:.85rem">Activar</button></form>
+              <form method="post" action="/selema/usuarios/<%= u.id %>/<%= u.estado==='pendiente' ? 'activar' : 'reactivar' %>"><button class="btn wa" type="submit" style="padding:7px 10px;font-size:.85rem">Activar</button></form>
             <% } %>
           <% } %>
         </div>
@@ -60,4 +60,4 @@
   </div>
 </div>
 
-<%- include('../partials/footer', { active:'cuenta' }) %>
+<%- include('../partials/admin-footer') %>

@@ -1,0 +1,22 @@
+<%- include('../partials/admin-header', { title }) %>
+
+<div class="wrap" style="padding-top:48px;max-width:420px">
+  <h1 style="text-align:center;margin:6px 0 4px">Administración</h1>
+  <p class="muted small" style="text-align:center;margin:0 0 22px">Acceso restringido.</p>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert urgente" style="margin:0 0 16px"><%= error %></div>
+  <% } %>
+
+  <form class="detail-card" method="post" action="/selema" style="display:flex;flex-direction:column;gap:14px">
+    <label class="fld">Correo
+      <input class="inp" name="email" type="email" required placeholder="admin@ejemplo.com" autocomplete="username">
+    </label>
+    <label class="fld">Contraseña
+      <input class="inp" name="password" type="password" required placeholder="••••••••" autocomplete="current-password">
+    </label>
+    <button class="btn wa" type="submit">Entrar</button>
+  </form>
+</div>
+
+<%- include('../partials/admin-footer') %>
