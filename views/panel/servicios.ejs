@@ -1,0 +1,54 @@
+<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+
+<div class="wrap" style="padding-top:12px">
+  <h1 style="margin:6px 0 2px">Servicios y precios</h1>
+  <p class="muted small" style="margin:0 0 16px">Tests, análisis y otros servicios que ofreces. Aparecen en tu ficha pública.</p>
+
+  <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
+
+  <!-- Añadir servicio -->
+  <form class="detail-card" method="post" action="/panel/servicios" style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
+    <strong>Añadir servicio</strong>
+    <select name="servicio_id" required class="inp">
+      <option value="">Elige un servicio…</option>
+      <% catalogo.forEach(function(s){ %><option value="<%= s.id %>"><%= s.nombre %></option><% }) %>
+    </select>
+    <div style="display:flex;gap:8px">
+      <input class="inp" name="precio_xaf" type="number" min="0" inputmode="numeric" placeholder="Precio (XAF)" style="flex:1">
+      <select name="disponible" class="inp" style="flex:1">
+        <option value="si">Disponible</option>
+        <option value="no">No disponible</option>
+      </select>
+    </div>
+    <input class="inp" name="horario" placeholder="Horario (opcional, ej. L-V mañanas)">
+    <button class="btn wa" type="submit">Añadir servicio</button>
+  </form>
+
+  <!-- Listado -->
+  <h2 class="section-title" style="margin:0 0 10px">Tus servicios (<%= items.length %>)</h2>
+  <% if (!items.length) { %>
+    <div class="empty">Aún no has añadido servicios.</div>
+  <% } else { %>
+    <div class="list">
+      <% items.forEach(function(s){ %>
+        <form class="row-item" method="post" action="/panel/servicios/<%= s.id %>" style="flex-direction:column;align-items:stretch;gap:8px">
+          <strong><%= s.nombre %></strong>
+          <div style="display:flex;gap:8px">
+            <input class="inp" name="precio_xaf" type="number" min="0" value="<%= s.precio_xaf == null ? '' : s.precio_xaf %>" placeholder="Precio XAF" style="flex:1">
+            <select name="disponible" class="inp" style="flex:1">
+              <option value="si" <%= s.disponible !== 'no' ? 'selected' : '' %>>Disponible</option>
+              <option value="no" <%= s.disponible === 'no' ? 'selected' : '' %>>No</option>
+            </select>
+          </div>
+          <input class="inp" name="horario" value="<%= s.horario || '' %>" placeholder="Horario (opcional)">
+          <div style="display:flex;gap:8px">
+            <button class="btn wa" type="submit" style="flex:1">Guardar</button>
+            <button class="btn" type="submit" formaction="/panel/servicios/<%= s.id %>/borrar" formnovalidate style="flex:0 0 auto">Borrar</button>
+          </div>
+        </form>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer', { active:'cuenta' }) %>

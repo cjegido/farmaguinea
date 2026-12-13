@@ -461,9 +461,58 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
   } catch (e) { next(e); }
 });
 
+// ----- Servicios y precios -----
+app.get('/panel/servicios', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const phId = req.currentUser.pharmacy_id;
+    const items = await query(
+      `SELECT psv.*, sc.nombre FROM pharmacy_services psv JOIN services_catalog sc ON sc.id = psv.servicio_id
+       WHERE psv.farmacia_id = ? ORDER BY sc.nombre`, [phId]
+    );
+    const catalogo = await query('SELECT id, nombre FROM services_catalog WHERE activo = 1 ORDER BY nombre');
+    res.render('panel/servicios', { title: 'Servicios y precios · Panel', items, catalogo, active: 'cuenta', flash: req.query.ok || null });
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/servicios', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const phId = req.currentUser.pharmacy_id;
+    const sid = (req.body.servicio_id || '').trim();
+    const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
+    const horario = (req.body.horario || '').trim() || null;
+    const disponible = req.body.disponible === 'no' ? 'no' : 'si';
+    if (!sid) return res.redirect('/panel/servicios');
+    const sv = await query('SELECT id FROM services_catalog WHERE id = ? AND activo = 1', [sid]);
+    if (!sv.length) return res.redirect('/panel/servicios');
+    const ex = await query('SELECT id FROM pharmacy_services WHERE farmacia_id = ? AND servicio_id = ? LIMIT 1', [phId, sid]);
+    if (ex.length) {
+      await query('UPDATE pharmacy_services SET precio_xaf=?, horario=?, disponible=? WHERE id=?', [precio, horario, disponible, ex[0].id]);
+    } else {
+      await query('INSERT INTO pharmacy_services (id, farmacia_id, servicio_id, disponible, precio_xaf, horario) VALUES (?,?,?,?,?,?)', [shortId('sv_'), phId, sid, disponible, precio, horario]);
+    }
+    res.redirect('/panel/servicios?ok=1');
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/servicios/:id/borrar', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    await query('DELETE FROM pharmacy_services WHERE id=? AND farmacia_id=?', [req.params.id, req.currentUser.pharmacy_id]);
+    res.redirect('/panel/servicios?ok=1');
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/servicios/:id', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
+    const horario = (req.body.horario || '').trim() || null;
+    const disponible = req.body.disponible === 'no' ? 'no' : 'si';
+    await query('UPDATE pharmacy_services SET precio_xaf=?, horario=?, disponible=? WHERE id=? AND farmacia_id=?', [precio, horario, disponible, req.params.id, req.currentUser.pharmacy_id]);
+    res.redirect('/panel/servicios?ok=1');
+  } catch (e) { next(e); }
+});
+
 // Secciones del panel aún en construcción (Fase 2+)
 const PANEL_SECCIONES = {
-  servicios: 'Servicios y precios',
   estadisticas: 'Estadísticas',
 };
 app.get('/panel/:seccion', auth.requireAuth, (req, res, next) => {
