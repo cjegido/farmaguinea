@@ -11,11 +11,7 @@ const mail = require('../src/mail');
   const to = process.argv[2] || process.env.ADMIN_EMAIL;
   console.log('SMTP configurado:', mail.configured(), '| host:', process.env.SMTP_HOST, '| puerto:', process.env.SMTP_PORT);
   if (!to) { console.error('No hay destinatario (pásalo como argumento o define ADMIN_EMAIL).'); process.exit(1); }
-  const ok = await mail.sendMail({
-    to,
-    subject: 'Prueba de correo · FarmaGuinea',
-    html: '<p>Si lees esto, el envío de correos funciona correctamente. ✅</p>',
-  });
+  const ok = await mail.sendTest(to);
   console.log(ok ? `✅ Enviado a ${to}` : '❌ No se pudo enviar (revisa el mensaje de error de arriba)');
   process.exit(ok ? 0 : 1);
 })();

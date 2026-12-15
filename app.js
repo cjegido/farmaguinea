@@ -288,6 +288,9 @@ app.get('/farmacias/:id', async (req, res, next) => {
       ph,
       estadoCalc: oh.pharmacyStatus(ph),
       horario: oh.formatWeekly(oh.resolveSchedule(ph)),
+      schedule: oh.resolveSchedule(ph),
+      dias: oh.DAYS,
+      hoyKey: oh.nowParts().dayKey,
       proximasGuardias: oh.upcomingDutyShifts(ph),
       servicios,
       waLink,
@@ -421,11 +424,11 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       telefono: form.telefono || null, pharmacy_id: phId,
       rol: 'farmacia', estado: 'pendiente',
     });
-    // Aviso al admin (no bloquea la respuesta)
-    mail.notifyAdminNewPharmacy(
-      { name: form.farmacia, city: form.city, license: form.license_number },
-      { nombre: form.nombre, email: form.email }
-    ).catch(() => {});
+    // Avisos por correo (no bloquean la respuesta)
+    const phInfo = { name: form.farmacia, city: form.city, license: form.license_number };
+    const userInfo = { nombre: form.nombre, email: form.email };
+    mail.notifyAdminNewPharmacy(phInfo, userInfo).catch(() => {});
+    mail.notifyPharmacyRegistered(userInfo, phInfo).catch(() => {});
     res.render('registro-ok', { title: 'Solicitud recibida · FarmaGuinea' });
   } catch (e) { next(e); }
 });

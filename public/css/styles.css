@@ -34,6 +34,9 @@ main{padding-bottom:88px}
 .brand-txt{font-weight:800;font-size:1.15rem;letter-spacing:-.2px}
 .brand-txt .g{color:var(--primary)}
 .hdr-link{color:var(--muted);font-weight:600;font-size:.95rem}
+.hdr-cta{display:inline-flex;align-items:center;gap:12px}
+.hdr-btn{background:var(--primary);color:#fff;font-weight:700;font-size:.9rem;padding:8px 14px;border-radius:10px;white-space:nowrap}
+.hdr-btn:hover{background:var(--primary-d);text-decoration:none}
 .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:.9rem;padding:14px 18px 2px}
 
 /* ---------- Hero ---------- */
@@ -44,9 +47,11 @@ main{padding-bottom:88px}
   border-radius:999px;padding:9px 14px;font-weight:600;font-size:.92rem;box-shadow:var(--shadow);cursor:pointer;color:var(--fg)}
 .city .pin{color:var(--primary);display:flex}
 .hero h1{font-size:1.55rem;font-weight:800;letter-spacing:-.5px;margin:16px 2px 12px}
-.search{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--primary);
-  border-radius:14px;padding:13px 16px;box-shadow:var(--shadow-md)}
-.search svg{color:var(--primary);flex:0 0 auto}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);
+  border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-md);transition:border-color .15s}
+.search:focus-within{border-color:var(--primary)}
+.search svg{color:var(--muted-2);flex:0 0 auto}
+.search:focus-within svg{color:var(--primary)}
 .search input{border:0;outline:0;font-size:1rem;width:100%;color:var(--fg);background:transparent}
 .search input::placeholder{color:var(--muted-2)}
 
@@ -100,6 +105,48 @@ textarea.inp{font-family:inherit;resize:vertical}
 .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
 .bar{width:100%;max-width:18px;min-height:3px;background:var(--primary);border-radius:4px 4px 0 0}
 .bar-lbl{font-size:.68rem;color:var(--muted-2)}
+
+/* ===== Ficha de farmacia (rica) ===== */
+.ph-hero{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);margin-top:4px}
+.ph-head{display:flex;gap:14px;align-items:flex-start}
+.ph-avatar{width:54px;height:54px;flex:0 0 auto;border-radius:14px;background:var(--primary);color:#fff;font-size:1.6rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ph-name{font-size:1.4rem;font-weight:800;margin:2px 0 8px;letter-spacing:-.4px;line-height:1.15}
+.badge-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip-badge{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--slate100);color:var(--muted)}
+.chip-badge svg{flex:0 0 auto}
+.chip-badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.chip-badge.ok{background:var(--primary-tint);color:var(--primary)}
+.chip-badge.plain{background:var(--slate100);color:var(--muted)}
+.chip-badge.estado-open{background:#e3f6ee;color:#0a7552}
+.chip-badge.estado-closed{background:var(--slate100);color:var(--muted-2)}
+.chip-badge.estado-unknown{background:#f6efdc;color:#b9770d}
+.ph-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.ph-actions .btn{flex:1;min-width:110px;padding:11px 12px}
+
+.info-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.info-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.info-ico{width:38px;height:38px;flex:0 0 auto;border-radius:10px;background:var(--primary-tint);color:var(--primary);display:flex;align-items:center;justify-content:center}
+.info-lbl{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.info-val{font-weight:600;color:var(--fg)}
+
+.sched-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:6px 16px 10px;margin-top:16px}
+.sched-head{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;border-bottom:1px solid var(--slate100);font-weight:700}
+.sched-head>span:first-child{display:inline-flex;align-items:center;gap:8px}
+.sched-head svg{color:var(--primary)}
+.badge .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:middle}
+.badge.estado-open{background:#e3f6ee;color:#0a7552}
+.badge.estado-closed{background:var(--slate100);color:var(--muted-2)}
+.badge.estado-unknown{background:#f6efdc;color:#b9770d}
+.sched-row{display:flex;justify-content:space-between;padding:9px 0;font-size:.92rem;color:var(--muted);border-bottom:1px solid var(--slate100)}
+.sched-row:last-child{border-bottom:0}
+.sched-row.hoy{color:var(--fg);font-weight:700;background:var(--primary-tint);margin:0 -16px;padding-left:16px;padding-right:16px;border-radius:8px}
+
+.map-frame{width:100%;height:220px;border:1px solid var(--border);border-radius:14px;display:block}
+.map-empty{background:var(--slate50);border:1px dashed var(--border);border-radius:14px;padding:30px 16px;text-align:center;color:var(--muted)}
+
+.qr-card{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-top:16px}
+.qr-box{width:116px;height:116px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.qr-box img,.qr-box canvas{display:block}
 
 .stats{display:flex;gap:26px;justify-content:center;margin:16px 0 2px}
 .stats b{display:block;font-size:1.5rem;color:var(--primary);text-align:center;line-height:1.1}

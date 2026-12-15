@@ -1,51 +1,130 @@
-<%- include('partials/header', { title, active:'farmacias', back:{href:'/farmacias', label:'Farmacias'} }) %>
+<%- include('partials/header', { title, active:'farmacias', back:{ href:'/farmacias', label:'Farmacias' } }) %>
+<% var wa = waLink(ph.whatsapp || ph.phone); var inicial = ((ph.name || 'F').trim().charAt(0) || 'F').toUpperCase(); %>
 
-<div class="wrap">
-  <article class="card detail-card">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
-      <h1 style="font-size:1.4rem;margin:0"><%= ph.name %></h1>
-      <span class="badge <%= estadoCalc.status %>"><%= estadoCalc.onDuty ? 'De guardia' : estadoCalc.label %></span>
-    </div>
-    <% if (estadoCalc.detail) { %><p class="small" style="color:var(--primary);margin:6px 0 0"><%= estadoCalc.detail %></p><% } %>
+<div class="wrap" style="padding-top:12px">
 
-    <dl class="facts">
-      <% if (ph.city) { %><dt>Ciudad</dt><dd><%= ph.city %></dd><% } %>
-      <% if (ph.address) { %><dt>Dirección</dt><dd><%= ph.address %></dd><% } %>
-      <% if (ph.reference_point) { %><dt>Referencia</dt><dd><%= ph.reference_point %></dd><% } %>
-      <% if (horario) { %><dt>Horario</dt><dd><%= horario %></dd><% } %>
-      <% if (ph.is_24h) { %><dt>Abierta</dt><dd>24 horas</dd><% } %>
-    </dl>
-    <% if (ph.description) { %><p class="muted"><%= ph.description %></p><% } %>
-
-    <div class="actions">
-      <% var wa=waLink(ph.whatsapp||ph.phone); %>
-      <% if (wa) { %><a class="btn wa auto" href="/r/<%= ph.id %>/whatsapp" target="_blank" rel="noopener">WhatsApp</a><% } %>
-      <% if (ph.phone) { %><a class="btn ghost auto" href="/r/<%= ph.id %>/telefono">Llamar</a><% } %>
-      <% if (ph.latitude && ph.longitude) { %><a class="btn ghost auto" href="https://www.google.com/maps?q=<%= ph.latitude %>,<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a><% } %>
-    </div>
-  </article>
-
-  <% if (proximasGuardias && proximasGuardias.length) { %>
-  <h2 class="section-title">Próximas guardias</h2>
-  <ul class="card plain" style="padding:4px 16px">
-    <% proximasGuardias.forEach(function(g){ %><li><%= g.start %><%= g.end && g.end!==g.start ? ' → '+g.end : '' %></li><% }) %>
-  </ul>
-  <% } %>
-
-  <% if (servicios && servicios.length) { %>
-  <h2 class="section-title">Servicios</h2>
-  <div class="list">
-    <% servicios.forEach(function(s){ %>
-      <div class="row-item">
-        <div><div class="t"><%= s.nombre %></div><% if (s.horario) { %><div class="muted small"><%= s.horario %></div><% } %></div>
-        <div class="tags">
-          <span class="tag <%= s.disponible==='si'?'ok':'' %>"><%= s.disponible==='si'?'Disponible':(s.disponible||'—') %></span>
-          <% if (s.precio_xaf) { %><span class="tag"><%= s.precio_xaf %> XAF</span><% } %>
+  <!-- Cabecera -->
+  <div class="ph-hero">
+    <div class="ph-head">
+      <div class="ph-avatar"><%= inicial %></div>
+      <div style="min-width:0;flex:1">
+        <h1 class="ph-name"><%= ph.name %></h1>
+        <div class="badge-row">
+          <% if (ph.verified) { %>
+            <span class="chip-badge ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Verificada<%= ph.license_number ? ' · Lic. ' + ph.license_number : '' %></span>
+          <% } %>
+          <span class="chip-badge estado-<%= estadoCalc.status %>"><span class="dot"></span><%= estadoCalc.onDuty ? 'De guardia' : estadoCalc.label %><%= estadoCalc.detail ? ' · ' + estadoCalc.detail : '' %></span>
+          <% if (ph.city) { %><span class="chip-badge plain"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <%= ph.city %></span><% } %>
         </div>
       </div>
-    <% }) %>
+    </div>
+    <div class="ph-actions">
+      <% if (ph.phone) { %><a class="btn ghost" href="/r/<%= ph.id %>/telefono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/></svg> Llamar</a><% } %>
+      <% if (wa) { %><a class="btn wa" href="/r/<%= ph.id %>/whatsapp" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2z"/></svg> WhatsApp</a><% } %>
+      <button class="btn ghost" type="button" data-share><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Compartir</button>
+    </div>
+  </div>
+
+  <!-- Sobre la farmacia -->
+  <% if (ph.description) { %>
+    <h2 class="section-title">Sobre la farmacia</h2>
+    <p class="muted" style="margin:0 0 4px"><%= ph.description %></p>
+  <% } %>
+
+  <!-- Datos -->
+  <div class="info-list">
+    <% if (ph.address || ph.street) { %>
+      <div class="info-card">
+        <span class="info-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+        <div><div class="info-lbl">Dirección</div><div class="info-val"><%= [ph.address, ph.street].filter(Boolean).join(' · ') %></div></div>
+      </div>
+    <% } %>
+    <% if (ph.reference_point) { %>
+      <div class="info-card">
+        <span class="info-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M12 6h7l-2 3 2 3h-7"/></svg></span>
+        <div><div class="info-lbl">Referencia cercana</div><div class="info-val"><%= ph.reference_point %></div></div>
+      </div>
+    <% } %>
+    <% if (ph.phone) { %>
+      <div class="info-card">
+        <span class="info-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/></svg></span>
+        <div><div class="info-lbl">Teléfono</div><div class="info-val"><%= ph.phone %></div></div>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Horario -->
+  <% if (schedule || ph.is_24h) { %>
+  <div class="sched-card">
+    <div class="sched-head">
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Horario</span>
+      <span class="badge estado-<%= estadoCalc.status %>"><span class="dot"></span><%= estadoCalc.onDuty ? 'De guardia' : estadoCalc.label %></span>
+    </div>
+    <% if (ph.is_24h) { %>
+      <div class="sched-row"><span>Todos los días</span><span>Abierta 24 horas</span></div>
+    <% } else { dias.forEach(function(d){ var slots = (schedule[d.key] || []); var txt = slots.length ? slots.map(function(s){return s.open+'–'+s.close;}).join(', ') : 'Cerrado'; var hoy = (d.key === hoyKey); %>
+      <div class="sched-row <%= hoy ? 'hoy' : '' %>"><span><%= d.label %><%= hoy ? ' · hoy' : '' %></span><span><%= txt %></span></div>
+    <% }); } %>
   </div>
   <% } %>
+
+  <!-- Próximas guardias -->
+  <% if (proximasGuardias && proximasGuardias.length) { %>
+    <h2 class="section-title">Próximas guardias</h2>
+    <div class="list">
+      <% proximasGuardias.forEach(function(g){ %>
+        <div class="row-item"><span>🌙 <%= g.start %><%= g.end && g.end !== g.start ? ' → ' + g.end : '' %></span></div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <!-- Servicios -->
+  <% if (servicios && servicios.length) { %>
+    <h2 class="section-title">Servicios</h2>
+    <div class="list">
+      <% servicios.forEach(function(s){ %>
+        <div class="row-item">
+          <div style="min-width:0"><strong><%= s.nombre %></strong><% if (s.horario) { %><div class="muted small"><%= s.horario %></div><% } %></div>
+          <div class="tags">
+            <% if (s.disponible==='si') { %><span class="tag ok">Disponible</span><% } %>
+            <% if (s.precio_xaf) { %><span class="tag"><%= s.precio_xaf %> XAF</span><% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <!-- Ubicación / mapa -->
+  <h2 class="section-title">Ubicación</h2>
+  <% if (ph.latitude && ph.longitude) { %>
+    <iframe class="map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+      src="https://maps.google.com/maps?q=<%= ph.latitude %>,<%= ph.longitude %>&z=16&output=embed"></iframe>
+  <% } else { %>
+    <div class="map-empty">Esta farmacia aún no tiene ubicación en el mapa.</div>
+  <% } %>
+
+  <!-- QR para compartir -->
+  <div class="qr-card">
+    <div id="qr" class="qr-box"></div>
+    <div>
+      <strong>Comparte esta farmacia</strong>
+      <p class="muted small" style="margin:4px 0 0">Escanea el código para abrir esta ficha en el móvil.</p>
+    </div>
+  </div>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+  var qr = document.getElementById('qr');
+  if (qr && window.QRCode) { try { new QRCode(qr, { text: location.href, width: 116, height: 116, colorDark: '#0a7553', colorLight: '#ffffff' }); } catch(e){} }
+  var sb = document.querySelector('[data-share]');
+  if (sb) sb.addEventListener('click', function(){
+    var data = { title: document.title, url: location.href };
+    if (navigator.share) { navigator.share(data).catch(function(){}); }
+    else if (navigator.clipboard) { navigator.clipboard.writeText(location.href); var t=sb.innerHTML; sb.textContent='Enlace copiado ✓'; setTimeout(function(){ sb.innerHTML=t; }, 1800); }
+  });
+})();
+</script>
 
 <%- include('partials/footer', { active:'farmacias' }) %>

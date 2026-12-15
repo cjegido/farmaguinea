@@ -2,10 +2,9 @@
 
 // ============================================================
 //  FarmaGuinea · Envío de correos (Nodemailer + SMTP de cPanel)
-//  Configuración por variables de entorno (.env):
-//    SMTP_HOST, SMTP_PORT, SMTP_SECURE (1/0), SMTP_USER, SMTP_PASS
-//    MAIL_FROM, ADMIN_EMAIL, BASE_URL
-//  Si no está configurado, las funciones no fallan: solo registran.
+//  Config por .env: SMTP_HOST, SMTP_PORT, SMTP_SECURE (1/0),
+//  SMTP_USER, SMTP_PASS, MAIL_FROM, ADMIN_EMAIL, BASE_URL.
+//  Si no está configurado, no falla: solo registra en consola.
 // ============================================================
 
 let nodemailer = null;
@@ -23,7 +22,7 @@ function getTransport() {
     transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT || 465),
-      secure: process.env.SMTP_SECURE !== '0', // true para 465
+      secure: process.env.SMTP_SECURE !== '0',
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
       tls: { rejectUnauthorized: process.env.SMTP_TLS_INSECURE === '1' ? false : true },
     });
@@ -35,59 +34,109 @@ function baseUrl() {
   return (process.env.BASE_URL || 'https://nodo.bayamselam.net').replace(/\/$/, '');
 }
 
-function layout(titulo, cuerpoHtml) {
-  return `<!DOCTYPE html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f1729">
-    <div style="max-width:520px;margin:0 auto;padding:24px">
-      <div style="background:#0a7553;color:#fff;border-radius:14px 14px 0 0;padding:18px 22px;font-size:20px;font-weight:bold">Farma<span style="color:#bfe9d9">Guinea</span></div>
-      <div style="background:#fff;border-radius:0 0 14px 14px;padding:22px">
-        <h1 style="font-size:19px;margin:0 0 12px">${titulo}</h1>
-        ${cuerpoHtml}
-      </div>
-      <p style="color:#94a3b8;font-size:12px;text-align:center;margin:16px 0 0">FarmaGuinea · Guinea Ecuatorial</p>
-    </div></body></html>`;
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-async function sendMail({ to, subject, html, text }) {
+// Botón de acción (compatible con clientes de correo)
+function button(url, text) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 6px"><tr><td style="border-radius:10px;background:#0a7553">
+    <a href="${url}" style="display:inline-block;padding:13px 26px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;font-family:Arial,Helvetica,sans-serif">${text}</a>
+  </td></tr></table>`;
+}
+
+// Plantilla base (tablas + estilos en línea para máxima compatibilidad)
+function layout(preheader, titulo, cuerpoHtml) {
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#eef2f1;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eef2f1">${esc(preheader)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f1;padding:24px 0">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:Arial,Helvetica,sans-serif">
+      <tr><td style="background:#0a7553;border-radius:16px 16px 0 0;padding:20px 28px">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td valign="middle" style="padding-right:10px">
+            <div style="width:34px;height:34px;background:#ffffff;border-radius:9px;color:#0a7553;font-size:24px;font-weight:bold;text-align:center;line-height:34px;font-family:Arial">+</div>
+          </td>
+          <td valign="middle" style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.3px">Farma<span style="color:#bfe9d9">Guinea</span></td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="background:#ffffff;padding:30px 28px">
+        <h1 style="font-size:20px;margin:0 0 14px;color:#0f1729">${titulo}</h1>
+        <div style="font-size:15px;line-height:1.6;color:#334155">${cuerpoHtml}</div>
+      </td></tr>
+      <tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:0 28px 26px">
+        <hr style="border:none;border-top:1px solid #e8edf2;margin:4px 0 16px">
+        <p style="font-size:12px;color:#94a3b8;margin:0;line-height:1.5">FarmaGuinea · Encuentra medicamentos en farmacias de Guinea Ecuatorial.<br>Este es un correo automático; por favor, no respondas a esta dirección.</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+async function sendMail({ to, subject, preheader, titulo, cuerpo }) {
+  const html = layout(preheader || subject, titulo, cuerpo);
   const t = getTransport();
   if (!t || !to) { console.log('[mail] no enviado (sin config o sin destinatario):', subject); return false; }
   try {
     await t.sendMail({
       from: process.env.MAIL_FROM || process.env.SMTP_USER,
       to, subject, html,
-      text: text || String(html || '').replace(/<[^>]+>/g, ' '),
+      text: String(cuerpo || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
     });
     return true;
   } catch (e) { console.error('[mail] error:', e.message); return false; }
 }
 
-// Aviso al admin: nueva farmacia pendiente de aprobación.
+// Prueba simple (script test-mail)
+async function sendTest(to) {
+  return sendMail({
+    to, subject: 'Prueba de correo · FarmaGuinea',
+    titulo: 'Todo funciona', preheader: 'Correo de prueba',
+    cuerpo: '<p>Si lees esto, el envío de correos de FarmaGuinea está configurado correctamente. ✅</p>',
+  });
+}
+
+// 1) A la farmacia: solicitud recibida.
+async function notifyPharmacyRegistered(user, ph) {
+  if (!user || !user.email) return false;
+  const cuerpo = `
+    <p>Hola ${esc(user.nombre)},</p>
+    <p>Hemos recibido la solicitud de registro de <strong>${esc(ph && ph.name)}</strong>. Gracias por unirte a FarmaGuinea.</p>
+    <p>Nuestro equipo revisará tus datos y la <strong>autorización del Ministerio de Sanidad</strong>. Te avisaremos por correo en cuanto tu farmacia esté aprobada y puedas empezar a gestionarla.</p>
+    <p style="color:#64748b;font-size:13px;margin-top:18px">Si no has solicitado este registro, puedes ignorar este mensaje.</p>`;
+  return sendMail({ to: user.email, subject: 'Hemos recibido tu solicitud · FarmaGuinea', preheader: 'Tu farmacia está pendiente de revisión', titulo: 'Solicitud recibida', cuerpo });
+}
+
+// 2) Al admin: nueva farmacia pendiente.
 async function notifyAdminNewPharmacy(ph, user) {
   const to = process.env.ADMIN_EMAIL;
   if (!to) { console.log('[mail] ADMIN_EMAIL no configurado'); return false; }
   const cuerpo = `
     <p>Una nueva farmacia se ha registrado y está <strong>pendiente de aprobación</strong>:</p>
-    <ul style="line-height:1.7">
-      <li><strong>Farmacia:</strong> ${esc(ph.name)}</li>
-      <li><strong>Ciudad:</strong> ${esc(ph.city) || '—'}</li>
-      <li><strong>Autorización:</strong> ${esc(ph.license) || '—'}</li>
-      <li><strong>Responsable:</strong> ${esc(user.nombre)} (${esc(user.email)})</li>
-    </ul>
-    <p style="margin-top:18px"><a href="${baseUrl()}/selema" style="background:#0a7553;color:#fff;text-decoration:none;padding:11px 18px;border-radius:9px;font-weight:bold">Revisar en el panel</a></p>`;
-  return sendMail({ to, subject: `Nueva farmacia pendiente: ${ph.name}`, html: layout('Nueva farmacia pendiente', cuerpo) });
+    <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.8;margin:6px 0 2px">
+      <tr><td style="color:#64748b;padding-right:12px">Farmacia</td><td style="color:#0f1729;font-weight:bold">${esc(ph.name)}</td></tr>
+      <tr><td style="color:#64748b;padding-right:12px">Ciudad</td><td style="color:#0f1729">${esc(ph.city) || '—'}</td></tr>
+      <tr><td style="color:#64748b;padding-right:12px">Autorización</td><td style="color:#0f1729">${esc(ph.license) || '—'}</td></tr>
+      <tr><td style="color:#64748b;padding-right:12px">Responsable</td><td style="color:#0f1729">${esc(user.nombre)} (${esc(user.email)})</td></tr>
+    </table>
+    ${button(baseUrl() + '/selema', 'Revisar en el panel')}`;
+  return sendMail({ to, subject: `Nueva farmacia pendiente: ${ph.name}`, preheader: 'Revisa y aprueba la solicitud', titulo: 'Nueva farmacia pendiente', cuerpo });
 }
 
-// Aviso a la farmacia: aprobada.
+// 3) A la farmacia: aprobada.
 async function notifyPharmacyApproved(user, ph) {
   if (!user || !user.email) return false;
   const cuerpo = `
     <p>Hola ${esc(user.nombre)},</p>
-    <p>¡Buenas noticias! Tu farmacia <strong>${esc(ph && ph.name) || ''}</strong> ha sido <strong>aprobada y activada</strong>. Ya puedes iniciar sesión y gestionar tu stock, servicios y horarios.</p>
-    <p style="margin-top:18px"><a href="${baseUrl()}/acceder" style="background:#0a7553;color:#fff;text-decoration:none;padding:11px 18px;border-radius:9px;font-weight:bold">Entrar a mi panel</a></p>`;
-  return sendMail({ to: user.email, subject: 'Tu farmacia ha sido aprobada', html: layout('Farmacia aprobada', cuerpo) });
+    <p>¡Buenas noticias! Tu farmacia <strong>${esc(ph && ph.name) || ''}</strong> ha sido <strong>aprobada y activada</strong>. Ya apareces en el buscador y puedes gestionar tu stock, servicios y horarios desde tu panel.</p>
+    ${button(baseUrl() + '/acceder', 'Entrar a mi panel')}`;
+  return sendMail({ to: user.email, subject: 'Tu farmacia ha sido aprobada · FarmaGuinea', preheader: 'Ya puedes gestionar tu farmacia', titulo: '¡Farmacia aprobada!', cuerpo });
 }
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-module.exports = { sendMail, configured, notifyAdminNewPharmacy, notifyPharmacyApproved };
+module.exports = {
+  configured, sendTest,
+  notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyPharmacyApproved,
+};
