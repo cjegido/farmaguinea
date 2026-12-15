@@ -259,14 +259,18 @@ app.get('/medicamentos/:id', async (req, res, next) => {
 app.get('/farmacias', async (req, res, next) => {
   try {
     const city = (req.query.city || '').trim();
+    const guardia = req.query.guardia === '1';
+    const verificadas = req.query.verificadas === '1';
     const [cities, phs] = await Promise.all([
       query('SELECT * FROM cities ORDER BY orden'),
       getPharmacies(city || null),
     ]);
+    let pharmacies = phs.map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p), horario: oh.formatWeekly(oh.resolveSchedule(p)) }));
+    if (guardia) pharmacies = pharmacies.filter((p) => p.estadoCalc.onDuty);
+    if (verificadas) pharmacies = pharmacies.filter((p) => p.verified);
     res.render('farmacias', {
       title: 'Farmacias · FarmaGuinea',
-      city, cities,
-      pharmacies: phs.map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p), horario: oh.formatWeekly(oh.resolveSchedule(p)) })),
+      city, cities, pharmacies, guardia, verificadas,
     });
   } catch (e) { next(e); }
 });

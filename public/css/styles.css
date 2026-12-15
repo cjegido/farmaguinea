@@ -148,6 +148,26 @@ textarea.inp{font-family:inherit;resize:vertical}
 .qr-box{width:116px;height:116px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .qr-box img,.qr-box canvas{display:block}
 
+/* ===== Lista de farmacias ===== */
+.ph-row{align-items:center;gap:12px}
+.ph-row-ava{width:46px;height:46px;flex:0 0 auto;border-radius:12px;background:var(--primary-tint);color:var(--primary);font-size:1.2rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ph-row-name{font-weight:700;display:flex;align-items:center;gap:5px}
+.ph-row-name .v-check{flex:0 0 auto}
+.ph-row-loc{display:flex;align-items:center;gap:5px;margin-top:2px}
+.ph-row-loc svg{flex:0 0 auto;color:var(--muted-2)}
+
+/* ===== Pie de página ===== */
+.site-foot{margin:28px 0 8px;padding:22px 18px 10px;border-top:1px solid var(--border)}
+.site-foot .sf-brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.1rem;color:var(--fg)}
+.site-foot .sf-brand .logo{width:28px;height:28px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center}
+.site-foot .sf-brand .g{color:var(--primary)}
+.site-foot .sf-tag{color:var(--muted);font-size:.85rem;margin:10px 0 16px;line-height:1.5}
+.site-foot .sf-cols{display:flex;gap:40px;flex-wrap:wrap}
+.site-foot .sf-cols h4{margin:0 0 8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2)}
+.site-foot .sf-cols a{display:block;color:var(--fg);font-size:.9rem;padding:3px 0}
+.site-foot .sf-cols a:hover{color:var(--primary);text-decoration:none}
+.site-foot .sf-copy{color:var(--muted-2);font-size:.78rem;margin:18px 0 0}
+
 .stats{display:flex;gap:26px;justify-content:center;margin:16px 0 2px}
 .stats b{display:block;font-size:1.5rem;color:var(--primary);text-align:center;line-height:1.1}
 .stats span{color:var(--muted);font-size:.85rem}

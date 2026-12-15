@@ -1,30 +1,47 @@
 <%- include('partials/header', { title, active:'farmacias' }) %>
+<%
+function qs(obj){ var p=[]; for(var k in obj){ if(obj[k]) p.push(k+'='+encodeURIComponent(obj[k])); } return p.length?('?'+p.join('&')):''; }
+%>
 
-<section class="hero plain">
-  <h1 style="margin-top:6px">Farmacias</h1>
-</section>
+<div class="wrap" style="padding-top:14px">
+  <h1 style="margin:4px 0 12px">Farmacias</h1>
 
-<div class="wrap">
+  <!-- Filtros de estado -->
   <div class="chips">
-    <a class="chip <%= !city?'active':'' %>" href="/farmacias">Todas</a>
+    <a class="chip <%= (!guardia && !verificadas) ? 'active' : '' %>" href="/farmacias<%= qs({ city: city }) %>">Todas</a>
+    <a class="chip <%= guardia ? 'active' : '' %>" href="/farmacias<%= qs({ city: city, guardia: guardia ? '' : '1', verificadas: verificadas ? '1' : '' }) %>">De guardia</a>
+    <a class="chip <%= verificadas ? 'active' : '' %>" href="/farmacias<%= qs({ city: city, verificadas: verificadas ? '' : '1', guardia: guardia ? '1' : '' }) %>">Verificadas</a>
+  </div>
+
+  <!-- Filtro por ciudad -->
+  <div class="chips">
+    <a class="chip <%= !city ? 'active' : '' %>" href="/farmacias<%= qs({ guardia: guardia ? '1' : '', verificadas: verificadas ? '1' : '' }) %>">Todas las ciudades</a>
     <% cities.forEach(function(c){ %>
-      <a class="chip <%= city===c.name?'active':'' %>" href="/farmacias?city=<%= encodeURIComponent(c.name) %>"><%= c.name %></a>
+      <a class="chip <%= city === c.name ? 'active' : '' %>" href="/farmacias<%= qs({ city: c.name, guardia: guardia ? '1' : '', verificadas: verificadas ? '1' : '' }) %>"><%= c.name %></a>
     <% }) %>
   </div>
 
+  <p class="muted small" style="margin:14px 2px 8px"><%= pharmacies.length %> farmacia<%= pharmacies.length === 1 ? '' : 's' %></p>
+
   <% if (!pharmacies.length) { %>
-    <div class="empty">No hay farmacias en esta ciudad por ahora.</div>
+    <div class="empty">No hay farmacias con estos filtros.</div>
   <% } else { %>
-  <div class="list" style="margin-top:6px">
-    <% pharmacies.forEach(function(p){ %>
-      <a class="row-item" href="/farmacias/<%= p.id %>" style="align-items:flex-start">
-        <div>
-          <div class="t"><%= p.name %></div>
-          <div class="muted small"><%= p.city||'' %><%= p.address ? ' · '+p.address : '' %></div>
+  <div class="list">
+    <% pharmacies.forEach(function(p){ var ini = ((p.name||'F').trim().charAt(0) || 'F').toUpperCase(); %>
+      <a class="row-item ph-row" href="/farmacias/<%= p.id %>">
+        <div class="ph-row-ava"><%= ini %></div>
+        <div style="flex:1;min-width:0">
+          <div class="ph-row-name">
+            <%= p.name %>
+            <% if (p.verified) { %><svg class="v-check" width="15" height="15" viewBox="0 0 24 24" fill="#0a7553"><path d="M12 2l2.4 1.8 3-.3 1 2.8 2.6 1.5-.9 2.9.9 2.9-2.6 1.5-1 2.8-3-.3L12 22l-2.4-1.8-3 .3-1-2.8L3 16.2l.9-2.9L3 10.4l2.6-1.5 1-2.8 3 .3z"/><path d="M9 12l2 2 4-4" stroke="#fff" stroke-width="2" fill="none"/></svg><% } %>
+          </div>
+          <div class="muted small ph-row-loc">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+            <%= [p.city, p.address].filter(Boolean).join(' · ') || 'Sin dirección' %>
+          </div>
           <% if (p.estadoCalc.detail) { %><div class="small" style="color:var(--primary);margin-top:3px"><%= p.estadoCalc.detail %></div><% } %>
-          <% if (p.horario) { %><div class="muted small" style="margin-top:2px"><%= p.horario %></div><% } %>
         </div>
-        <span class="badge <%= p.estadoCalc.status %>"><%= p.estadoCalc.onDuty ? 'De guardia' : p.estadoCalc.label %></span>
+        <span class="badge estado-<%= p.estadoCalc.status %>"><span class="dot"></span><%= p.estadoCalc.onDuty ? 'Guardia' : p.estadoCalc.label %></span>
       </a>
     <% }) %>
   </div>
