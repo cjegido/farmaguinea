@@ -368,14 +368,31 @@ app.post('/salir', (req, res) => {
 app.get('/registro', async (req, res, next) => {
   try {
     if (req.currentUser) return res.redirect('/panel');
-    const cities = await query('SELECT * FROM cities ORDER BY orden');
-    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: null, form: {} });
+    const [cities, servicios] = await Promise.all([
+      query('SELECT * FROM cities ORDER BY orden'),
+      query('SELECT id, nombre FROM services_catalog WHERE activo = 1 ORDER BY nombre'),
+    ]);
+    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, servicios, dias: oh.DAYS, error: null, form: {} });
   } catch (e) { next(e); }
 });
 
+function tel240(v) {
+  v = (v || '').trim();
+  if (!v) return null;
+  if (v.startsWith('+')) return v;
+  const d = v.replace(/\D/g, '');
+  return d ? '+240 ' + d : null;
+}
+
 app.post('/registro', uploadDoc, async (req, res, next) => {
+  const rerenderData = async () => {
+    const [cities, servicios] = await Promise.all([
+      query('SELECT * FROM cities ORDER BY orden'),
+      query('SELECT id, nombre FROM services_catalog WHERE activo = 1 ORDER BY nombre'),
+    ]);
+    return { cities, servicios, dias: oh.DAYS };
+  };
   try {
-    const cities = await query('SELECT * FROM cities ORDER BY orden');
     const b = req.body;
     const form = {
       farmacia: (b.farmacia || '').trim(),
@@ -388,16 +405,18 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       reference_point: (b.reference_point || '').trim(),
       ph_phone: (b.ph_phone || '').trim(),
       ph_whatsapp: (b.ph_whatsapp || '').trim(),
-      ph_email: (b.ph_email || '').trim(),
       description: (b.description || '').trim(),
       nombre: (b.nombre || '').trim(),
       email: (b.email || '').trim().toLowerCase(),
       telefono: (b.telefono || '').trim(),
     };
     const password = b.password || '';
-    // Cualquier fallo de validación limpia el archivo subido para no dejar huérfanos.
     const borrarSubida = () => { if (req.file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(req.file.filename))); } catch (e) {} } };
-    const fail = (msg) => { borrarSubida(); return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form }); };
+    const fail = async (msg) => {
+      borrarSubida();
+      const d = await rerenderData();
+      return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', ...d, error: msg, form });
+    };
 
     if (req.uploadError) return fail(req.uploadError);
     if (req.file && !esPdfValido(path.join(UPLOAD_DIR, path.basename(req.file.filename)))) {
@@ -411,24 +430,52 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     const exists = await auth.findUserByEmail(form.email);
     if (exists) return fail('Ya existe una cuenta con ese correo.');
 
-    // Crear la ficha de farmacia (pendiente de verificación) y el usuario vinculado.
+    // Coordenadas (opcionales, del mapa)
+    const lat = parseFloat(b.latitude); const lng = parseFloat(b.longitude);
+    const latitude = Number.isFinite(lat) ? lat : null;
+    const longitude = Number.isFinite(lng) ? lng : null;
+
+    // Horario semanal
+    const weekly = {};
+    for (const d of oh.DAYS) {
+      const open = (b['open_' + d.key] || '').trim();
+      const close = (b['close_' + d.key] || '').trim();
+      weekly[d.key] = (open && close) ? [{ open, close }] : [];
+    }
+    const is24h = b.is_24h === 'on' ? 1 : 0;
+
+    // Servicios seleccionados (validados contra el catálogo)
+    const selIds = [].concat(b.servicios || []).map((s) => String(s));
+    let validServ = [];
+    if (selIds.length) {
+      const rows = await query('SELECT id FROM services_catalog WHERE activo = 1');
+      const ok = new Set(rows.map((r) => r.id));
+      validServ = selIds.filter((id) => ok.has(id));
+    }
+
+    // Crear la ficha de farmacia (pendiente) y el usuario vinculado.
     const phId = 'ph_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await query(
       `INSERT INTO pharmacies
         (id, name, tipo_establecimiento, owner_name, city, address, street, reference_point,
-         phone, whatsapp, email, license_number, license_doc, description, estado, verified, created_date)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
+         phone, whatsapp, email, license_number, license_doc, description,
+         latitude, longitude, is_24h, weekly_schedule, estado, verified, created_date)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
       [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.city || null,
        form.address || null, form.street || null, form.reference_point || null,
-       form.ph_phone || null, form.ph_whatsapp || null, form.ph_email || null,
-       form.license_number, docFile, form.description || null]
+       tel240(form.ph_phone), tel240(form.ph_whatsapp), form.email,
+       form.license_number, docFile, form.description || null,
+       latitude, longitude, is24h, JSON.stringify(weekly)]
     );
+    for (const sid of validServ) {
+      await query('INSERT INTO pharmacy_services (id, farmacia_id, servicio_id, disponible) VALUES (?,?,?,?)',
+        [shortId('sv_'), phId, sid, 'si']);
+    }
     await auth.createUser({
       nombre: form.nombre, email: form.email, password,
-      telefono: form.telefono || null, pharmacy_id: phId,
+      telefono: tel240(form.telefono), pharmacy_id: phId,
       rol: 'farmacia', estado: 'pendiente',
     });
-    // Avisos por correo (no bloquean la respuesta)
     const phInfo = { name: form.farmacia, city: form.city, license: form.license_number };
     const userInfo = { nombre: form.nombre, email: form.email };
     mail.notifyAdminNewPharmacy(phInfo, userInfo).catch(() => {});

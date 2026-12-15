@@ -9,6 +9,10 @@
 
 let nodemailer = null;
 try { nodemailer = require('nodemailer'); } catch (e) { /* dep no instalada aún */ }
+const path = require('path');
+const fs = require('fs');
+const LOGO_PATH = path.join(__dirname, '..', 'public', 'icon-192.png');
+const LOGO_OK = (() => { try { return fs.existsSync(LOGO_PATH); } catch (e) { return false; } })();
 
 let transporter = null;
 
@@ -57,7 +61,7 @@ function layout(preheader, titulo, cuerpoHtml) {
       <tr><td style="background:#0a7553;border-radius:16px 16px 0 0;padding:20px 28px">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
           <td valign="middle" style="padding-right:10px">
-            <div style="width:34px;height:34px;background:#ffffff;border-radius:9px;color:#0a7553;font-size:24px;font-weight:bold;text-align:center;line-height:34px;font-family:Arial">+</div>
+            <img src="cid:fglogo" width="36" height="36" alt="FarmaGuinea" style="display:block;border-radius:9px">
           </td>
           <td valign="middle" style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.3px">Farma<span style="color:#bfe9d9">Guinea</span></td>
         </tr></table>
@@ -85,6 +89,7 @@ async function sendMail({ to, subject, preheader, titulo, cuerpo }) {
       from: process.env.MAIL_FROM || process.env.SMTP_USER,
       to, subject, html,
       text: String(cuerpo || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+      attachments: LOGO_OK ? [{ filename: 'farmaguinea.png', path: LOGO_PATH, cid: 'fglogo' }] : [],
     });
     return true;
   } catch (e) { console.error('[mail] error:', e.message); return false; }
