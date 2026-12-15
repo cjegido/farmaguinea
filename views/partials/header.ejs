@@ -23,11 +23,9 @@
       <span class="brand-txt">Farma<span class="g">Guinea</span></span>
     </a>
     <nav class="main-nav">
-      <a href="/" class="<%= (typeof active!=='undefined'&&active==='home')?'on':'' %>">Inicio</a>
+      <a href="/" class="<%= (typeof active!=='undefined'&&(active==='home'||active==='buscar'))?'on':'' %>">Inicio</a>
       <a href="/medicamentos" class="<%= (typeof active!=='undefined'&&active==='medicamentos')?'on':'' %>">Medicamentos</a>
-      <a href="/farmacias" class="<%= (typeof active!=='undefined'&&active==='farmacias')?'on':'' %>">Farmacias</a>
-      <a href="/dolencias" class="<%= (typeof active!=='undefined'&&active==='dolencias')?'on':'' %>">Dolencias</a>
-      <a href="/registro">Para farmacias</a>
+      <a href="/publica">Para farmacias</a>
     </nav>
     <% if (typeof currentUser !== 'undefined' && currentUser) { %>
       <a class="hdr-link" href="/panel">Mi panel</a>

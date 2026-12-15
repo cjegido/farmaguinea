@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FarmaGuinea · despliegue en un solo comando.
 # Uso en la Terminal de cPanel:   bash ~/repositories/farmaguinea/deploy.sh
-set -e
+set -euo pipefail
 
 REPO="$HOME/repositories/farmaguinea"
 APP="$HOME/farmaguinea_app"
@@ -9,7 +9,7 @@ VENV="$HOME/nodevenv/farmaguinea_app/22/bin/activate"
 
 echo "→ Actualizando desde GitHub…"
 cd "$REPO"
-git pull --no-edit
+git pull --ff-only origin main
 
 echo "→ Copiando archivos a la app…"
 cp -R src views public db scripts app.js package.json "$APP"/
@@ -21,7 +21,7 @@ cd "$APP"
 npm install --no-audit --no-fund --silent
 
 echo "→ Aplicando migraciones de BD…"
-node scripts/migrate.js || echo "  (sin migraciones nuevas o ya aplicadas)"
+node scripts/migrate.js
 
 echo "→ Reiniciando la aplicación…"
 mkdir -p tmp && touch tmp/restart.txt

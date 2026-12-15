@@ -1,5 +1,8 @@
 /* FarmaGuinea · interacciones de cliente (onboarding, ciudad, búsqueda predictiva) */
 (function () {
+  var cityBtn = document.querySelector('[data-city]');
+  var cityMenu = document.querySelector('[data-city-menu]');
+
   // ---------- Onboarding (carrusel de bienvenida, 1ª visita) ----------
   var onb = document.getElementById('onb');
   if (onb) {
@@ -13,6 +16,7 @@
       var dots = onb.querySelectorAll('[data-dot]');
       var btnNext = onb.querySelector('[data-next]');
       var btnSkip = onb.querySelector('[data-skip]');
+      var btnCityChoice = onb.querySelector('[data-city-choice]');
       var i = 0;
       function render() {
         slides.forEach(function (s, n) { s.classList.toggle('hidden', n !== i); });
@@ -28,13 +32,18 @@
         if (i < slides.length - 1) { i++; render(); } else { done(); }
       });
       if (btnSkip) btnSkip.addEventListener('click', done);
+      if (btnCityChoice) btnCityChoice.addEventListener('click', function () {
+        done();
+        if (cityBtn) {
+          cityBtn.click();
+          cityBtn.focus();
+        }
+      });
       render();
     }
   }
 
   // ---------- Selector de ciudad ----------
-  var cityBtn = document.querySelector('[data-city]');
-  var cityMenu = document.querySelector('[data-city-menu]');
   if (cityBtn && cityMenu) {
     cityBtn.addEventListener('click', function (e) {
       e.preventDefault();
@@ -42,6 +51,57 @@
     });
     document.addEventListener('click', function (e) {
       if (!cityBtn.contains(e.target) && !cityMenu.contains(e.target)) cityMenu.classList.add('hidden');
+    });
+  }
+
+  // ---------- Invitación a farmacias ----------
+  var inviteUrl = window.location.origin + '/registro';
+  var inviteWhatsApp = document.querySelector('[data-invite-whatsapp]');
+  var inviteCopy = document.querySelector('[data-invite-copy]');
+  var inviteStatus = document.querySelector('[data-invite-status]');
+
+  if (inviteWhatsApp) {
+    var inviteMessage = 'Hola 👋 Te recomiendo FarmaGuinea, una plataforma gratuita para que tus clientes encuentren los medicamentos de tu farmacia. Regístrate aquí: ' + inviteUrl;
+    inviteWhatsApp.href = 'https://wa.me/?text=' + encodeURIComponent(inviteMessage);
+  }
+
+  function copyFallback(text) {
+    return new Promise(function (resolve, reject) {
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      var copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        document.body.removeChild(field);
+        reject(e);
+        return;
+      }
+      document.body.removeChild(field);
+      if (copied) resolve();
+      else reject(new Error('No se pudo copiar el enlace.'));
+    });
+  }
+
+  if (inviteCopy && inviteStatus) {
+    inviteCopy.addEventListener('click', function () {
+      inviteCopy.disabled = true;
+      inviteStatus.textContent = '';
+      var copyPromise = navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(inviteUrl).catch(function () { return copyFallback(inviteUrl); })
+        : copyFallback(inviteUrl);
+      copyPromise.then(function () {
+        inviteStatus.textContent = 'Enlace copiado.';
+      }).catch(function () {
+        inviteStatus.textContent = 'No se pudo copiar automáticamente. Comparte este enlace: ' + inviteUrl;
+      }).then(function () {
+        inviteCopy.disabled = false;
+      });
     });
   }
 
