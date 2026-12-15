@@ -18,7 +18,13 @@
     <% if ((med.sinonimos||[]).length) { %><p class="muted small">También conocido como: <%= med.sinonimos.join(', ') %></p><% } %>
   </article>
 
+  <% if (location) { %>
+    <p class="muted small location-hint">Priorizando farmacias de <strong><%= location.city %></strong><%= location.source === 'ip' ? ' (estimación por IP)' : '' %>.</p>
+  <% } %>
   <h2 class="section-title">Disponibilidad en farmacias</h2>
+  <% if (hasDemoStock) { %>
+    <div class="alert demo-warning">Las filas marcadas «Demo» muestran existencias y precios ficticios. Confirma la disponibilidad y el precio con la farmacia antes de desplazarte.</div>
+  <% } %>
   <% if (!stock.length) { %>
     <div class="empty">Todavía no hay datos de stock para este medicamento.</div>
   <% } else { %>
@@ -27,8 +33,9 @@
       <div class="row-item">
         <div>
           <a class="t" href="/farmacias/<%= s.farmacia_id %>"><%= s.name %></a>
-          <div class="muted small"><%= s.city||'' %><% if (s.precio_xaf) { %> · <%= s.precio_xaf %> XAF<% } %></div>
+          <div class="muted small"><%= s.city||'' %><% if (s.precio_xaf != null) { %> · <%= s.precio_xaf %> XAF<% } %></div>
         </div>
+        <% if (Number(s.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
         <% if (wa) { %><a class="btn wa auto" href="<%= wa %>" target="_blank" rel="noopener" style="padding:10px 16px">WhatsApp</a><% } %>
       </div>
     <% }) %>

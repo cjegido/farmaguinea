@@ -65,7 +65,7 @@
         <path d="M90 148c30-36 62-44 97-40m47 0c29-9 54-17 83-20" stroke="#7abf9e" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 12"/>
       </svg></div>
       <h2>¿Dónde estás?</h2>
-      <p>Elige la ciudad donde buscas para consultar las farmacias y los medicamentos disponibles.</p>
+      <p>Si no eliges ciudad, usaremos una aproximación por IP para priorizar farmacias de tu zona.</p>
       <button class="btn ghost onb-city-choice" type="button" data-city-choice>Prefiero elegir mi ciudad</button>
       <p class="onb-note">Puedes cambiarla cuando quieras.</p>
     </div>
@@ -81,11 +81,14 @@
 <!-- HERO -->
 <section class="hero home-hero">
   <div class="row-end" style="position:relative">
-    <button class="city" data-city><span class="pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></span> Elige tu ciudad
+    <button class="city" data-city><span class="pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></span> <%= location ? location.city + (location.source === 'ip' ? ' · aprox.' : '') : 'Elige tu ciudad' %>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="card hidden" data-city-menu style="position:absolute;right:0;top:46px;z-index:15;min-width:200px;padding:6px">
+      <% if (location && location.source === 'manual') { %>
+        <a class="chip" style="display:block;border:0;border-radius:8px" href="/ubicacion?auto=1&amp;next=<%= encodeURIComponent(nextPath) %>">Usar estimación por IP</a>
+      <% } %>
       <% cities.forEach(function(c){ %>
-        <a class="chip" style="display:block;border:0;border-radius:8px" href="/farmacias?city=<%= encodeURIComponent(c.name) %>"><%= c.name %></a>
+        <a class="chip" style="display:block;border:0;border-radius:8px" href="/ubicacion?city=<%= encodeURIComponent(c.name) %>&amp;next=<%= encodeURIComponent(nextPath) %>"><%= c.name %></a>
       <% }) %>
     </div>
   </div>

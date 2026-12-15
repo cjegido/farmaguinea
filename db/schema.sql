@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS ailments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Stock por farmacia (StockFarmacia) ----------
--- Vacío en la exportación pública (es privado). Tabla lista para rellenar.
+-- El stock real es privado; las filas demo se añaden con la migración 005.
 CREATE TABLE IF NOT EXISTS pharmacy_stock (
   id            VARCHAR(32) NOT NULL PRIMARY KEY,
   farmacia_id   VARCHAR(32) NULL,
@@ -144,6 +144,7 @@ CREATE TABLE IF NOT EXISTS pharmacy_stock (
   disponible    VARCHAR(20) NULL,
   precio_xaf    INT NULL,
   cantidad      INT NULL,
+  is_demo       TINYINT(1) NOT NULL DEFAULT 0,
   updated_date  DATETIME NULL,
   INDEX idx_stk_farmacia (farmacia_id),
   INDEX idx_stk_medicine (medicine_id)

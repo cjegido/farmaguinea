@@ -8,7 +8,8 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
 
 - **Inicio**: buscador, ciudades, servicios y dolencias destacadas, estado de farmacias.
 - **Medicamentos**: búsqueda por nombre comercial, principio activo o sinónimo;
-  filtro por categoría; búsqueda por síntoma (`/medicamentos?sintoma=acidez`).
+  disponibilidad por farmacia y prioridad por ciudad; filtro por categoría;
+  búsqueda por síntoma (`/medicamentos?sintoma=acidez`).
 - **Farmacias**: listado por ciudad, estado **Abierta / Cerrada / De guardia**
   calculado en hora de Guinea Ecuatorial, horario, WhatsApp, teléfono y mapa.
 - **Servicios** y **Dolencias**: catálogos con sus fichas.
@@ -80,6 +81,7 @@ Dos opciones:
   muestra cPanel), ejecuta:
   ```
   node scripts/setup-db.js
+  node scripts/migrate.js
   ```
 
 ### 7. Arrancar
@@ -93,6 +95,7 @@ Pulsa **Restart** en la app. Abre tu dominio: debería cargar FarmaGuinea.
 cp .env.example .env     # apunta a tu MySQL/MariaDB local
 npm install
 npm run db:setup         # crea tablas e inserta datos
+npm run db:migrate       # aplica las migraciones
 npm start                # http://localhost:3000
 ```
 
@@ -100,14 +103,18 @@ npm start                # http://localhost:3000
 
 ## Notas
 
-- **Stock por farmacia**: la exportación pública no incluía el stock (es
-  privado en Base44). La tabla `pharmacy_stock` está creada y la ficha de cada
-  medicamento ya la usa; solo falta rellenarla (manualmente, por importación, o
-  añadiendo un panel de farmacia).
-- **Login / panel de farmacia / admin**: la versión original tenía estas zonas
-  en Base44. Aquí se ha reconstruido todo el lado público (que es lo que ven tus
-  usuarios). Si quieres volver a tener login y panel para que cada farmacia
-  gestione su stock, se puede añadir encima de esta base (por ejemplo con
-  sesiones + bcrypt). Pídemelo y lo montamos.
+- **Stock de demostración**: la migración 005 añade hasta 200 medicamentos
+  activos a cada farmacia solo donde aún no exista un registro de stock. Las
+  filas se marcan como demo, se excluyen del panel de la farmacia y se muestran
+  con una advertencia en la búsqueda y la ficha del medicamento. El catálogo
+  activo actual tiene 180 medicamentos, por lo que se cargan hasta 180 por
+  farmacia sin inventar productos ni alterar stock real.
+- **Ubicación aproximada**: la ciudad elegida manualmente prevalece. Si no se
+  elige, la app usa `CF-IPCountry` y `CF-IPCity` cuando Cloudflare los envía;
+  la estimación solo se aplica a ciudades del catálogo. En Cloudflare hay que
+  habilitar la transformación gestionada **Add visitor location headers**.
+  Sin esas cabeceras, se puede elegir la ciudad manualmente.
+- Las existencias demo no representan disponibilidad ni precios reales; los
+  usuarios deben confirmarlos con la farmacia antes de desplazarse.
 - Los textos de salud son orientativos; se mantienen los avisos de la versión original.
 ```

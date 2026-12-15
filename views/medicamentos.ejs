@@ -16,6 +16,13 @@
     <% }) %>
   </div>
 
+  <% if (location) { %>
+    <p class="muted small location-hint">Priorizando farmacias de <strong><%= location.city %></strong><%= location.source === 'ip' ? ' (estimación por IP)' : '' %>.</p>
+  <% } %>
+  <% if (hasDemoStock) { %>
+    <div class="alert demo-warning">Algunas existencias y precios son datos de demostración; confirma siempre con la farmacia.</div>
+  <% } %>
+
   <% if (contexto && contexto.tipo==='sintoma') { %>
     <div class="note">Medicamentos para <strong><%= contexto.sintoma.nombre %></strong>.<% if (contexto.sintoma.aviso) { %><br><span class="muted small"><%= contexto.sintoma.aviso %></span><% } %></div>
   <% } else if (contexto && contexto.tipo==='texto') { %>
@@ -29,10 +36,22 @@
   <% } else { %>
   <div class="list grid2" style="margin-top:6px">
     <% resultados.forEach(function(m){ %>
+      <% var farmaciasStock = stockByMedicine[m.id] || []; %>
       <a class="row-item" href="/medicamentos/<%= m.id %>">
         <div>
           <div class="t"><%= m.nombre_comercial %><% if (m.concentracion) { %> <span class="muted" style="font-weight:500">· <%= m.concentracion %></span><% } %></div>
           <div class="muted small"><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %></div>
+          <% if (farmaciasStock.length) { %>
+            <div class="availability-preview">
+              <strong>Disponible en <%= farmaciasStock.length %> farmacia<%= farmaciasStock.length === 1 ? '' : 's' %></strong>
+              <% farmaciasStock.slice(0, 2).forEach(function(f){ %>
+                <span class="availability-line"><%= f.name %><% if (f.precio_xaf != null) { %> · <%= f.precio_xaf %> XAF<% } %><% if (Number(f.is_demo) === 1) { %> <span class="demo-badge">Demo</span><% } %></span>
+              <% }) %>
+              <% if (farmaciasStock.length > 2) { %><span class="muted small">y <%= farmaciasStock.length - 2 %> más</span><% } %>
+            </div>
+          <% } else { %>
+            <div class="availability-none">Sin disponibilidad registrada</div>
+          <% } %>
         </div>
         <div class="tags">
           <% if (m.categoria) { %><span class="tag"><%= categorias[m.categoria]||m.categoria %></span><% } %>

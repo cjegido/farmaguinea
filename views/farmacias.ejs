@@ -21,6 +21,9 @@ function qs(obj){ var p=[]; for(var k in obj){ if(obj[k]) p.push(k+'='+encodeURI
     <% }) %>
   </div>
 
+  <% if (!city && location) { %>
+    <p class="muted small location-hint">Mostrando primero farmacias de <strong><%= location.city %></strong><%= location.source === 'ip' ? ' (estimación por IP)' : '' %>.</p>
+  <% } %>
   <p class="muted small" style="margin:14px 2px 8px"><%= pharmacies.length %> farmacia<%= pharmacies.length === 1 ? '' : 's' %></p>
 
   <% if (!pharmacies.length) { %>

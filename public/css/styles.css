@@ -289,6 +289,12 @@ textarea.inp{font-family:inherit;resize:vertical}
 .tag{font-size:.74rem;background:var(--slate100);color:var(--muted);border-radius:7px;padding:3px 9px;font-weight:600}
 .tag.receta{background:#fdebe6;color:#b3401f}
 .tag.ok{background:var(--primary-tint);color:var(--primary)}
+.demo-badge{display:inline-block;background:#fff0c2;color:#775300;border-radius:6px;padding:2px 6px;font-size:.68rem;font-weight:800;white-space:nowrap}
+.availability-preview{display:grid;gap:3px;margin-top:7px;font-size:.82rem;line-height:1.35;overflow-wrap:anywhere}
+.availability-preview strong{color:var(--primary)}
+.availability-line{color:var(--muted)}
+.availability-none{margin-top:5px;color:var(--muted-2);font-size:.78rem}
+.location-hint{margin:10px 2px}
 
 /* badges estado */
 .badge{font-size:.76rem;padding:4px 10px;border-radius:999px;font-weight:700;white-space:nowrap}
@@ -304,6 +310,7 @@ textarea.inp{font-family:inherit;resize:vertical}
 .note{background:#f6efdc;border-radius:10px;padding:12px 14px}
 .alert{background:#f6efdc;border-left:4px solid #b9770d;padding:12px 14px;border-radius:8px;margin:10px 0}
 .alert.urg{background:#fdebe6;border-left-color:#b3401f}
+.alert.demo-warning{background:#fff7df;border-left-color:#d29316;color:#684800}
 .empty{color:var(--muted);text-align:center;padding:26px 16px;background:var(--slate50);border:1px dashed var(--border);border-radius:12px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .plain{list-style:none;padding:0;margin:0}

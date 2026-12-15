@@ -14,6 +14,7 @@ const multer = require('multer');
 const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
+const locations = require('./src/location');
 const auth = require('./src/auth');
 const mail = require('./src/mail');
 
@@ -170,6 +171,16 @@ async function getPharmacies(city) {
     : 'SELECT * FROM pharmacies ORDER BY name';
   return hydrate('pharmacies', await query(sql, city ? [city] : []));
 }
+async function getCities() {
+  return query('SELECT * FROM cities ORDER BY orden');
+}
+function getLocation(req, cities) {
+  return locations.resolveLocation({
+    selectedCity: req.session && req.session.selectedCity,
+    country: req.get('CF-IPCountry'),
+    city: req.get('CF-IPCity'),
+  }, cities);
+}
 
 const CATEGORIAS = {
   analgesico_fiebre: 'Dolor y fiebre',
@@ -184,6 +195,11 @@ function waLink(number) {
   const digits = String(number || '').replace(/\D/g, '');
   return digits ? `https://wa.me/${digits}` : null;
 }
+function safeReturnPath(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') ||
+      value.includes('\\') || /[\r\n]/.test(value)) return '/';
+  return value;
+}
 
 // Registra un evento de farmacia (visita/clic) sin bloquear la respuesta.
 function logEvent(farmaciaId, tipo) {
@@ -192,10 +208,30 @@ function logEvent(farmaciaId, tipo) {
 }
 
 // ---------- Rutas web ----------
+app.get('/ubicacion', async (req, res, next) => {
+  try {
+    if (req.query.auto === '1') {
+      delete req.session.selectedCity;
+    } else {
+      const selectedCity = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+      const cities = await getCities();
+      const match = cities.find((city) => city.name === selectedCity);
+      if (!match) {
+        return res.status(400).render('error', {
+          title: 'Ciudad no disponible',
+          message: 'Selecciona una de las ciudades disponibles.',
+        });
+      }
+      req.session.selectedCity = match.name;
+    }
+    res.redirect(safeReturnPath(req.query.next));
+  } catch (e) { next(e); }
+});
+
 app.get('/', async (req, res, next) => {
   try {
     const [cities, services, ailments, meds, phs] = await Promise.all([
-      query('SELECT * FROM cities ORDER BY orden'),
+      getCities(),
       hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden')),
       hydrate('ailments', await query('SELECT * FROM ailments WHERE activo = 1 ORDER BY orden')),
       query('SELECT COUNT(*) AS n FROM medications WHERE activo = 1'),
@@ -204,6 +240,8 @@ app.get('/', async (req, res, next) => {
     res.render('home', {
       title: 'FarmaGuinea · Encuentra tus medicamentos en Guinea Ecuatorial',
       cities, services, ailments,
+      location: getLocation(req, cities),
+      nextPath: req.originalUrl,
       stats: { pharmacies: phs.length, medications: meds[0].n, cities: cities.length },
       pharmacies: phs.map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p) })),
     });
@@ -215,7 +253,8 @@ app.get('/medicamentos', async (req, res, next) => {
     const q = (req.query.q || '').trim();
     const sintoma = (req.query.sintoma || '').trim();
     const categoria = (req.query.categoria || '').trim();
-    const meds = await getMedications();
+    const [meds, cities] = await Promise.all([getMedications(), getCities()]);
+    const location = getLocation(req, cities);
     let resultados = [];
     let contexto = null;
 
@@ -236,9 +275,38 @@ app.get('/medicamentos', async (req, res, next) => {
       resultados = meds;
     }
 
+    let stockRows = [];
+    if (resultados.length) {
+      const ids = resultados.map((med) => med.id);
+      const placeholders = ids.map(() => '?').join(', ');
+      const order = location
+        ? ' ORDER BY (p.city = ?) DESC, ps.is_demo ASC, (ps.precio_xaf IS NULL), ps.precio_xaf ASC'
+        : ' ORDER BY ps.is_demo ASC, (ps.precio_xaf IS NULL), ps.precio_xaf ASC';
+      const params = ids.slice();
+      if (location) params.push(location.city);
+      stockRows = await query(
+        `SELECT ps.medicine_id, ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city
+         FROM pharmacy_stock ps
+         JOIN pharmacies p ON p.id = ps.farmacia_id
+         WHERE ps.medicine_id IN (${placeholders})
+           AND (
+             (ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0))
+             OR (ps.disponible IS NULL AND ps.cantidad > 0)
+           )${order}`,
+        params
+      );
+    }
+    const stockByMedicine = Object.create(null);
+    for (const stock of stockRows) {
+      if (!stockByMedicine[stock.medicine_id]) stockByMedicine[stock.medicine_id] = [];
+      stockByMedicine[stock.medicine_id].push(stock);
+    }
+
     res.render('medicamentos', {
       title: 'Medicamentos · FarmaGuinea',
       q, sintoma, categoria, contexto, resultados,
+      location, stockByMedicine,
+      hasDemoStock: stockRows.some((stock) => Number(stock.is_demo) === 1),
       categorias: CATEGORIAS,
     });
   } catch (e) { next(e); }
@@ -249,16 +317,25 @@ app.get('/medicamentos/:id', async (req, res, next) => {
     const rows = hydrate('medications', await query('SELECT * FROM medications WHERE id = ?', [req.params.id]));
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrado' });
     const med = rows[0];
+    const cities = await getCities();
+    const location = getLocation(req, cities);
     // Farmacias con stock de este medicamento (si hay datos de stock).
     const stock = await query(
       `SELECT ps.*, p.name, p.city, p.phone, p.whatsapp
        FROM pharmacy_stock ps JOIN pharmacies p ON p.id = ps.farmacia_id
-       WHERE ps.medicine_id = ? AND (ps.disponible = 'si' OR ps.cantidad > 0)`,
-      [req.params.id]
+      WHERE ps.medicine_id = ?
+        AND (
+          (ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0))
+          OR (ps.disponible IS NULL AND ps.cantidad > 0)
+        )
+       ORDER BY ${location ? '(p.city = ?) DESC, ' : ''}ps.is_demo ASC, (ps.precio_xaf IS NULL), ps.precio_xaf ASC`,
+      location ? [req.params.id, location.city] : [req.params.id]
     );
     res.render('medicamento', {
       title: `${med.nombre_comercial} · FarmaGuinea`,
-      med, stock, categorias: CATEGORIAS, waLink,
+      med, stock, location,
+      hasDemoStock: stock.some((item) => Number(item.is_demo) === 1),
+      categorias: CATEGORIAS, waLink,
     });
   } catch (e) { next(e); }
 });
@@ -269,15 +346,19 @@ app.get('/farmacias', async (req, res, next) => {
     const guardia = req.query.guardia === '1';
     const verificadas = req.query.verificadas === '1';
     const [cities, phs] = await Promise.all([
-      query('SELECT * FROM cities ORDER BY orden'),
+      getCities(),
       getPharmacies(city || null),
     ]);
+    const location = getLocation(req, cities);
     let pharmacies = phs.map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p), horario: oh.formatWeekly(oh.resolveSchedule(p)) }));
+    if (!city && location) {
+      pharmacies.sort((a, b) => Number(b.city === location.city) - Number(a.city === location.city));
+    }
     if (guardia) pharmacies = pharmacies.filter((p) => p.estadoCalc.onDuty);
     if (verificadas) pharmacies = pharmacies.filter((p) => p.verified);
     res.render('farmacias', {
       title: 'Farmacias · FarmaGuinea',
-      city, cities, pharmacies, guardia, verificadas,
+      city, cities, pharmacies, guardia, verificadas, location,
     });
   } catch (e) { next(e); }
 });
@@ -519,7 +600,7 @@ app.get('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, next
     const stock = await query(
       `SELECT ps.*, m.nombre_comercial, m.concentracion, m.requiere_receta
        FROM pharmacy_stock ps JOIN medications m ON m.id = ps.medicine_id
-       WHERE ps.farmacia_id = ? ORDER BY m.nombre_comercial`, [phId]
+       WHERE ps.farmacia_id = ? AND ps.is_demo = 0 ORDER BY m.nombre_comercial`, [phId]
     );
     const meds = await query('SELECT id, nombre_comercial, concentracion FROM medications WHERE activo = 1 ORDER BY nombre_comercial');
     res.render('panel/stock', { title: 'Mi stock · Panel', stock, meds, active: 'cuenta', flash: req.query.ok || null });
@@ -536,21 +617,22 @@ app.post('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, nex
     if (!medId) return res.redirect('/panel/stock');
     const med = await query('SELECT id FROM medications WHERE id = ? AND activo = 1', [medId]);
     if (!med.length) return res.redirect('/panel/stock');
-    const existing = await query('SELECT id FROM pharmacy_stock WHERE farmacia_id = ? AND medicine_id = ? LIMIT 1', [phId, medId]);
+    const existing = await query('SELECT id FROM pharmacy_stock WHERE farmacia_id = ? AND medicine_id = ? AND is_demo = 0 LIMIT 1', [phId, medId]);
     if (existing.length) {
       await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=?',
         [precio, cantidad, disponible, existing[0].id]);
     } else {
-      await query('INSERT INTO pharmacy_stock (id, farmacia_id, medicine_id, disponible, precio_xaf, cantidad, updated_date) VALUES (?,?,?,?,?,?,NOW())',
+      await query('INSERT INTO pharmacy_stock (id, farmacia_id, medicine_id, disponible, precio_xaf, cantidad, updated_date, is_demo) VALUES (?,?,?,?,?,?,NOW(),0)',
         [shortId('st_'), phId, medId, disponible, precio, cantidad]);
     }
+    await query('DELETE FROM pharmacy_stock WHERE farmacia_id=? AND medicine_id=? AND is_demo=1', [phId, medId]);
     res.redirect('/panel/stock?ok=guardado');
   } catch (e) { next(e); }
 });
 
 app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, async (req, res, next) => {
   try {
-    await query('DELETE FROM pharmacy_stock WHERE id=? AND farmacia_id=?', [req.params.id, req.currentUser.pharmacy_id]);
+    await query('DELETE FROM pharmacy_stock WHERE id=? AND farmacia_id=? AND is_demo=0', [req.params.id, req.currentUser.pharmacy_id]);
     res.redirect('/panel/stock?ok=borrado');
   } catch (e) { next(e); }
 });
@@ -560,7 +642,7 @@ app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, async (req, res,
     const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
     const cantidad = req.body.cantidad ? parseInt(req.body.cantidad, 10) : null;
     const disponible = req.body.disponible === 'no' ? 'no' : 'si';
-    await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=? AND farmacia_id=?',
+    await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=? AND farmacia_id=? AND is_demo=0',
       [precio, cantidad, disponible, req.params.id, req.currentUser.pharmacy_id]);
     res.redirect('/panel/stock?ok=actualizado');
   } catch (e) { next(e); }
