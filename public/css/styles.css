@@ -190,6 +190,43 @@ textarea.inp{font-family:inherit;resize:vertical}
 .serv-chk input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--primary)}
 .wiz-nav{display:flex;gap:10px;margin-top:22px}
 .wiz-nav .btn{padding:13px 16px}
+.wiz-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
+.steps-grid{display:flex;flex-direction:column;gap:12px}
+
+/* Navegación superior (solo escritorio) */
+.main-nav{display:none}
+
+/* ===================== ESCRITORIO ===================== */
+@media (min-width:880px){
+  .app{max-width:1060px;box-shadow:none}
+  main{padding-bottom:40px}
+  .hdr{padding:14px 30px}
+  .main-nav{display:flex;flex:1;justify-content:center;gap:26px}
+  .main-nav a{color:var(--muted);font-weight:600;font-size:.95rem}
+  .main-nav a:hover{color:var(--primary);text-decoration:none}
+  .main-nav a.on{color:var(--primary)}
+  .tabbar{display:none}
+
+  .hero{background:#fff;padding:30px 30px 6px}
+  .hero h1{font-size:2.1rem;margin-top:6px}
+  .wrap{padding:26px 30px 24px}
+
+  /* Home en rejillas */
+  .services{grid-template-columns:repeat(4,1fr)}
+  .steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+  /* Listas en 2 columnas donde se marque */
+  .list.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+
+  /* Páginas de contenido centradas y legibles */
+  .wiz-card{max-width:620px;margin:0 auto}
+  .page-narrow{max-width:760px;margin-left:auto;margin-right:auto}
+
+  .site-foot{padding-left:30px;padding-right:30px}
+}
+@media (min-width:1100px){
+  .app{max-width:1100px}
+}
 
 .stats{display:flex;gap:26px;justify-content:center;margin:16px 0 2px}
 .stats b{display:block;font-size:1.5rem;color:var(--primary);text-align:center;line-height:1.1}

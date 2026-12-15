@@ -26,7 +26,7 @@ function qs(obj){ var p=[]; for(var k in obj){ if(obj[k]) p.push(k+'='+encodeURI
   <% if (!pharmacies.length) { %>
     <div class="empty">No hay farmacias con estos filtros.</div>
   <% } else { %>
-  <div class="list">
+  <div class="list grid2">
     <% pharmacies.forEach(function(p){ var ini = ((p.name||'F').trim().charAt(0) || 'F').toUpperCase(); %>
       <a class="row-item ph-row" href="/farmacias/<%= p.id %>">
         <div class="ph-row-ava"><%= ini %></div>

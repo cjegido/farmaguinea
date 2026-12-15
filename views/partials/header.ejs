@@ -22,6 +22,13 @@
       <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
       <span class="brand-txt">Farma<span class="g">Guinea</span></span>
     </a>
+    <nav class="main-nav">
+      <a href="/" class="<%= (typeof active!=='undefined'&&active==='home')?'on':'' %>">Inicio</a>
+      <a href="/medicamentos" class="<%= (typeof active!=='undefined'&&active==='medicamentos')?'on':'' %>">Medicamentos</a>
+      <a href="/farmacias" class="<%= (typeof active!=='undefined'&&active==='farmacias')?'on':'' %>">Farmacias</a>
+      <a href="/dolencias" class="<%= (typeof active!=='undefined'&&active==='dolencias')?'on':'' %>">Dolencias</a>
+      <a href="/registro">Para farmacias</a>
+    </nav>
     <% if (typeof currentUser !== 'undefined' && currentUser) { %>
       <a class="hdr-link" href="/panel">Mi panel</a>
     <% } else { %>
