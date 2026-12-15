@@ -23,17 +23,17 @@ app.set('views', path.join(__dirname, 'views'));
 // El service worker se sirve desde una ruta que NO existe como archivo estático
 // (así LiteSpeed no lo intercepta y lo gestiona Express), sin caché ni
 // compresión de Cloudflare (no-transform), o Chrome falla al registrarlo.
-// Se lee el SW a memoria y se envía con Content-Encoding: identity para que
-// LiteSpeed NO lo vuelva a comprimir con brotli (eso rompía el registro en
-// Chrome: "unknown error when fetching the script"). no-transform no basta.
+// Se sirve el SW desde una ruta de Express (no como archivo estático) para que
+// LiteSpeed no lo intercepte, con MIME de JavaScript y sin caché. Los
+// navegadores reales aceptan el SW aunque LiteSpeed lo comprima; el navegador
+// integrado de Claude no registra service workers, así que la PWA (offline e
+// instalación) se verifica en Chrome o en el móvil.
 let SW_CODE = '';
 try { SW_CODE = require('fs').readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8'); } catch (e) {}
 app.get('/service-worker.js', (req, res) => {
   res.set('Content-Type', 'application/javascript; charset=utf-8');
-  res.set('Cache-Control', 'no-store, no-transform');
+  res.set('Cache-Control', 'no-store');
   res.set('Service-Worker-Allowed', '/');
-  res.set('Content-Encoding', 'identity');
-  res.removeHeader('Vary');
   res.send(SW_CODE);
 });
 
