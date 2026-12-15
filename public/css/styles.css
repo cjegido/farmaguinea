@@ -331,3 +331,4 @@ textarea.inp{font-family:inherit;resize:vertical}
 @media (min-width:1100px){
   .app{max-width:1100px}
 }
+.auth-card{max-width:440px;margin:0 auto;width:100%}

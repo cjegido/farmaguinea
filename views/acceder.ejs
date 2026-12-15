@@ -8,7 +8,7 @@
     <div class="alert urgente" style="margin:0 0 16px"><%= error %></div>
   <% } %>
 
-  <form class="card detail-card" method="post" action="/acceder" style="display:flex;flex-direction:column;gap:14px">
+  <form class="card detail-card auth-card" method="post" action="/acceder" style="display:flex;flex-direction:column;gap:14px">
     <input type="hidden" name="next" value="<%= typeof next !== 'undefined' ? next : '' %>">
     <label style="font-weight:600;font-size:.9rem">Correo electrónico
       <input name="email" type="email" required placeholder="tucorreo@ejemplo.com" style="width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:1rem">

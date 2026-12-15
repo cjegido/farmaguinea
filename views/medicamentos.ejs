@@ -27,7 +27,7 @@
   <% if (!resultados.length) { %>
     <div class="empty">No se encontraron medicamentos. Prueba con otro nombre o principio activo.</div>
   <% } else { %>
-  <div class="list" style="margin-top:6px">
+  <div class="list grid2" style="margin-top:6px">
     <% resultados.forEach(function(m){ %>
       <a class="row-item" href="/medicamentos/<%= m.id %>">
         <div>
