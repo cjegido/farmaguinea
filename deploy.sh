@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FarmaGuinea · despliegue en un solo comando.
 # Uso en la Terminal de cPanel:   bash ~/repositories/farmaguinea/deploy.sh
-set -euo pipefail
+set -eo pipefail
 
 REPO="$HOME/repositories/farmaguinea"
 APP="$HOME/farmaguinea_app"
