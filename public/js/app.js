@@ -325,6 +325,7 @@
       suggestionController = new AbortController();
       var requestId = ++suggestionRequest;
       fetch('/api/sugerencias?q=' + encodeURIComponent(query), {
+        cache: 'no-store',
         headers: { Accept: 'application/json' },
         signal: suggestionController.signal
       }).then(function (response) {
