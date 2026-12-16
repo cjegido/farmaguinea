@@ -263,6 +263,7 @@
     var HKEY = 'fg_hist';
     var MAX_TERMS = Number(wrap.getAttribute('data-max-terms')) || 5;
     var terms = [];
+    input.removeAttribute('name');
 
     function getHist() {
       try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; }
