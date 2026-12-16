@@ -55,7 +55,6 @@
                 <span class="pharmacy-status-dot" aria-hidden="true"></span>
                 <%= pharmacy.estadoCalc.onDuty ? 'De guardia' : pharmacy.estadoCalc.label %>
               </span>
-              <span class="muted small"><%= pharmacy.availableCount %>/<%= pharmacy.medicines.length %> disponibles</span>
             </div>
           </div>
           <% var visibleMedicines = pharmacy.medicines.slice(0, 3); var additionalMedicines = pharmacy.medicines.slice(3); %>

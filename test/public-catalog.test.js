@@ -92,7 +92,6 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
       name: 'Farmacia Uno',
       city: 'Malabo',
       estadoCalc: { status: 'open', label: 'Abierta', detail: 'Cierra a las 20:00', onDuty: false },
-      availableCount: 3,
       medicines: [
         { medicine: medications[0], stock: { is_available: 1, precio_xaf: 1200, is_demo: 0 } },
         { medicine: medications[1], stock: { is_available: 0, precio_xaf: 900, is_demo: 0 } },
@@ -105,7 +104,6 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
       name: 'Farmacia Dos',
       city: 'Bata',
       estadoCalc: { status: 'closed', label: 'Cerrada', detail: 'Abre mañana a las 08:00', onDuty: false },
-      availableCount: 1,
       medicines: [{ medicine: medications[0], stock: { is_available: 1, precio_xaf: 1500, is_demo: 0 } }],
     },
   ];
@@ -134,6 +132,7 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
   assert.match(html, /pharmacy-status--open/);
   assert.match(html, /pharmacy-status--closed/);
   assert.match(html, /Ibuprofeno/);
+  assert.doesNotMatch(html, /\d+\/\d+ disponibles/);
 });
 
 test('home medicine search exposes accessible, selectable suggestions', async () => {

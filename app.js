@@ -353,12 +353,10 @@ app.get('/medicamentos', async (req, res, next) => {
           city: stock.city,
           estadoCalc: oh.pharmacyStatus(stock),
           medicines: [],
-          availableCount: 0,
         };
         pharmacyResultsById.set(stock.farmacia_id, pharmacy);
       }
       pharmacy.medicines.push({ medicine, stock });
-      if (Number(stock.is_available) === 1) pharmacy.availableCount += 1;
     }
     const pharmacyResults = [...pharmacyResultsById.values()];
     for (const pharmacy of pharmacyResults) {
