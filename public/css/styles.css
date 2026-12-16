@@ -162,6 +162,20 @@ textarea.inp{font-family:inherit;resize:vertical}
 .ph-row-name .v-check{flex:0 0 auto}
 .ph-row-loc{display:flex;align-items:center;gap:5px;margin-top:2px}
 .ph-row-loc svg{flex:0 0 auto;color:var(--muted-2)}
+.pharmacy-directory{max-width:760px;padding-top:18px}
+.pharmacy-directory h1{margin:4px 0 14px;font-size:1.35rem}
+.pharmacy-area-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:end;margin:0 0 12px}
+.pharmacy-area-filter label{grid-column:1/-1;font-size:.85rem;font-weight:600;color:var(--muted)}
+.pharmacy-area-filter select{min-width:0;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--fg);font:inherit}
+.pharmacy-area-filter button{padding:10px 16px;border:0;border-radius:10px;background:var(--primary);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.pharmacy-directory-list{display:grid}
+.pharmacy-directory-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid var(--border);color:var(--fg)}
+.pharmacy-directory-item:first-child{border-top:1px solid var(--border)}
+.pharmacy-directory-item:hover{color:var(--primary);text-decoration:none}
+.pharmacy-directory-item>svg{flex:0 0 auto;color:var(--muted-2)}
+.pharmacy-directory-main{display:grid;gap:3px;min-width:0}
+.pharmacy-directory-main strong{font-size:.98rem}
+.pharmacy-directory-main>span{overflow:hidden;color:var(--muted);font-size:.84rem;text-overflow:ellipsis;white-space:nowrap}
 
 /* ===== Pie de página ===== */
 .site-foot{margin:28px 0 8px;padding:22px 18px 10px;border-top:1px solid var(--border)}

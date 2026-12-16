@@ -16,6 +16,7 @@ const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
 const locations = require('./src/location');
+const pharmacyDirectory = require('./src/pharmacy-directory');
 const { sortAvailability } = require('./src/availability');
 const push = require('./src/push');
 const auth = require('./src/auth');
@@ -407,23 +408,29 @@ app.get('/medicamentos/:id', async (req, res, next) => {
 
 app.get('/farmacias', async (req, res, next) => {
   try {
-    const city = (req.query.city || '').trim();
-    const guardia = req.query.guardia === '1';
-    const verificadas = req.query.verificadas === '1';
-    const [cities, phs] = await Promise.all([
-      getCities(),
-      getPharmacies(city || null),
-    ]);
+    const cities = await getCities();
     const location = getLocation(req, cities);
-    let pharmacies = phs.map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p), horario: oh.formatWeekly(oh.resolveSchedule(p)) }));
-    if (!city && location) {
-      pharmacies.sort((a, b) => Number(b.city === location.city) - Number(a.city === location.city));
-    }
-    if (guardia) pharmacies = pharmacies.filter((p) => p.estadoCalc.onDuty);
-    if (verificadas) pharmacies = pharmacies.filter((p) => p.verified);
+    const requestedCity = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+    const city = pharmacyDirectory.resolveDirectoryCity(location, requestedCity, cities);
+    const guardia = req.query.guardia === '1';
+    const cityPharmacies = city ? await getPharmacies(city) : [];
+    const pharmacies = cityPharmacies
+      .map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p) }))
+      .filter((p) => !guardia || p.estadoCalc.onDuty);
+    const directory = pharmacyDirectory.filterByNeighborhood(
+      pharmacies,
+      typeof req.query.barrio === 'string' ? req.query.barrio : ''
+    );
     res.render('farmacias', {
-      title: 'Farmacias · FarmaGuinea',
-      city, cities, pharmacies, guardia, verificadas, location,
+      title: city
+        ? `${guardia ? 'Farmacias de guardia en' : 'Farmacias en'} ${city} · FarmaGuinea`
+        : 'Farmacias · FarmaGuinea',
+      city,
+      pharmacies: directory.pharmacies,
+      neighborhoods: directory.neighborhoods,
+      selectedNeighborhood: directory.selectedNeighborhood,
+      guardia,
+      location,
     });
   } catch (e) { next(e); }
 });
