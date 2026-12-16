@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
-    "test": "node --test test/auth.test.js test/location.test.js test/availability.test.js test/push.test.js test/public-catalog.test.js test/search.test.js",
+    "test": "node --test test/auth.test.js test/location.test.js test/availability.test.js test/push.test.js test/public-catalog.test.js test/search.test.js test/service-worker.test.js",
     "db:setup": "node scripts/setup-db.js",
     "db:migrate": "node scripts/migrate.js"
   },

@@ -1,7 +1,6 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v1';
+const CACHE = 'fg-cache-v2';
 const SHELL = [
-  '/',
   '/offline.html',
   '/css/styles.css',
   '/js/app.js',
@@ -33,17 +32,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // Navegaciones (páginas): red primero, con copia en caché y fallback offline.
+  // Las páginas dependen de la sesión; fuera de línea solo se muestra la página genérica.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('/offline.html')))
-    );
+    event.respondWith(fetch(req).catch(() => caches.match('/offline.html')));
     return;
   }
 

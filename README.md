@@ -140,6 +140,9 @@ npm start                # http://localhost:3000
   la estimación solo se aplica a ciudades del catálogo. En Cloudflare hay que
   habilitar la transformación gestionada **Add visitor location headers**.
   Sin esas cabeceras, se puede elegir la ciudad manualmente.
+- **Uso sin conexión**: el service worker conserva recursos estáticos, pero
+  carga las páginas desde la red para respetar la ciudad y la sesión de cada usuario.
+  Si no hay conexión, muestra una página genérica de reintento.
 - Las existencias demo no representan disponibilidad ni precios reales; los
   usuarios deben confirmarlos con la farmacia antes de desplazarse.
 - Las cantidades exactas del inventario son privadas. La web pública indica

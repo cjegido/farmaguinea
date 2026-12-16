@@ -16,7 +16,7 @@
       var dots = onb.querySelectorAll('[data-dot]');
       var btnNext = onb.querySelector('[data-next]');
       var btnSkip = onb.querySelector('[data-skip]');
-      var btnCityChoice = onb.querySelector('[data-city-choice]');
+      var cityChoiceButtons = onb.querySelectorAll('[data-city-choice]');
       var i = 0;
       function render() {
         slides.forEach(function (s, n) { s.classList.toggle('hidden', n !== i); });
@@ -32,12 +32,14 @@
         if (i < slides.length - 1) { i++; render(); } else { done(); }
       });
       if (btnSkip) btnSkip.addEventListener('click', done);
-      if (btnCityChoice) btnCityChoice.addEventListener('click', function () {
-        done();
-        if (cityBtn) {
-          cityBtn.click();
-          cityBtn.focus();
-        }
+      cityChoiceButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          done();
+          if (cityBtn) {
+            cityBtn.click();
+            cityBtn.focus();
+          }
+        });
       });
       render();
     }

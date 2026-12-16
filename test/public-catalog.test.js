@@ -152,6 +152,7 @@ test('home medicine search exposes accessible, selectable suggestions', async ()
   assert.match(html, /aria-autocomplete="list"/);
   assert.match(html, /id="medicine-search-suggestions"[^>]*role="listbox"/);
   assert.match(html, /Elige una sugerencia o escribe el medicamento/);
+  assert.match(html, /data-city-choice>Elegir ciudad ahora/);
 });
 
 test('multi-medicine results identify every requested search term', async () => {
