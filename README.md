@@ -6,7 +6,9 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
 
 ## Qué hace
 
-- **Inicio**: buscador, ciudades, servicios y dolencias destacadas, estado de farmacias.
+- **Inicio**: buscador para añadir hasta cinco medicamentos y consultar sus
+  resultados juntos, sin sugerencias automáticas mientras se escribe; ciudades,
+  servicios y dolencias destacadas, estado de farmacias.
 - **Medicamentos**: búsqueda por nombre comercial, principio activo o sinónimo;
   todas las farmacias que han publicado el medicamento, disponibilidad sin
   mostrar cantidades, precios orientativos y orden aproximado por cercanía y
