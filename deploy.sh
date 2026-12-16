@@ -2,6 +2,7 @@
 # FarmaGuinea · despliegue en un solo comando.
 # Uso en la Terminal de cPanel:   bash ~/repositories/farmaguinea/deploy.sh
 set -eo pipefail
+set +u
 
 REPO="$HOME/repositories/farmaguinea"
 APP="$HOME/farmaguinea_app"
@@ -16,6 +17,7 @@ cp -R src views public db scripts app.js package.json package-lock.json "$APP"/
 
 echo "→ Instalando dependencias (si hay nuevas)…"
 # shellcheck disable=SC1090
+CL_VIRTUAL_ENV="${CL_VIRTUAL_ENV:-}"
 source "$VENV"
 cd "$APP"
 npm install --no-audit --no-fund --silent
