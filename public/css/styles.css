@@ -290,11 +290,24 @@ textarea.inp{font-family:inherit;resize:vertical}
 .tag.receta{background:#fdebe6;color:#b3401f}
 .tag.ok{background:var(--primary-tint);color:var(--primary)}
 .demo-badge{display:inline-block;background:#fff0c2;color:#775300;border-radius:6px;padding:2px 6px;font-size:.68rem;font-weight:800;white-space:nowrap}
-.availability-preview{display:grid;gap:3px;margin-top:7px;font-size:.82rem;line-height:1.35;overflow-wrap:anywhere}
-.availability-preview strong{color:var(--primary)}
-.availability-line{color:var(--muted)}
 .availability-none{margin-top:5px;color:var(--muted-2);font-size:.78rem}
 .location-hint{margin:10px 2px}
+.search-location-row{position:relative;justify-content:flex-start;margin-bottom:10px}
+.city-menu{position:absolute;left:0;top:46px;z-index:15;min-width:210px;padding:6px;display:grid;gap:4px}
+.city-menu .chip{display:block;border:0;border-radius:8px}
+.med-result{display:grid;gap:12px;padding:14px}
+.med-result-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.med-result-name{display:block;margin-bottom:4px}
+.med-result-head .tags{justify-content:flex-end}
+.availability-list{display:grid;gap:6px;border-top:1px solid var(--slate100);padding-top:10px}
+.availability-list>strong{font-size:.82rem;color:var(--muted)}
+.availability-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--slate100);font-size:.85rem}
+.availability-row:last-child{border-bottom:0}
+.availability-row>a{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.availability-price{color:var(--fg);white-space:nowrap;font-size:.88rem}
+.availability-pharmacy{flex-wrap:wrap}
+.follow-status{margin:10px 0 0}
+.btn:disabled{opacity:.55;cursor:not-allowed}
 
 /* badges estado */
 .badge{font-size:.76rem;padding:4px 10px;border-radius:999px;font-weight:700;white-space:nowrap}
@@ -382,6 +395,13 @@ textarea.inp{font-family:inherit;resize:vertical}
   .page-narrow{max-width:760px;margin-left:auto;margin-right:auto}
 
   .site-foot{padding-left:30px;padding-right:30px}
+}
+@media (max-width:600px){
+  .availability-row{grid-template-columns:minmax(0,1fr) auto}
+  .availability-row>a{grid-column:1}
+  .availability-row .tag{justify-self:end}
+  .med-result-head{display:block}
+  .med-result-head .tags{justify-content:flex-start;margin-top:8px}
 }
 @media (min-width:1100px){
   .app{max-width:1280px}

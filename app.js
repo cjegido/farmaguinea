@@ -15,6 +15,8 @@ const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
 const locations = require('./src/location');
+const { sortAvailability } = require('./src/availability');
+const push = require('./src/push');
 const auth = require('./src/auth');
 const mail = require('./src/mail');
 
@@ -279,22 +281,22 @@ app.get('/medicamentos', async (req, res, next) => {
     if (resultados.length) {
       const ids = resultados.map((med) => med.id);
       const placeholders = ids.map(() => '?').join(', ');
-      const order = location
-        ? ' ORDER BY (p.city = ?) DESC, ps.is_demo ASC, (ps.precio_xaf IS NULL), ps.precio_xaf ASC'
-        : ' ORDER BY ps.is_demo ASC, (ps.precio_xaf IS NULL), ps.precio_xaf ASC';
-      const params = ids.slice();
-      if (location) params.push(location.city);
-      stockRows = await query(
-        `SELECT ps.medicine_id, ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city
+      stockRows = sortAvailability(await query(
+        `SELECT ps.medicine_id,
+                CASE
+                  WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
+                  WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
+                  ELSE 0
+                END AS is_available,
+                ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city,
+                COALESCE(p.latitude, c.lat) AS latitude,
+                COALESCE(p.longitude, c.lon) AS longitude
          FROM pharmacy_stock ps
          JOIN pharmacies p ON p.id = ps.farmacia_id
-         WHERE ps.medicine_id IN (${placeholders})
-           AND (
-             (ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0))
-             OR (ps.disponible IS NULL AND ps.cantidad > 0)
-           )${order}`,
-        params
-      );
+         LEFT JOIN cities c ON c.name = p.city
+         WHERE ps.medicine_id IN (${placeholders})`,
+        ids
+      ), location);
     }
     const stockByMedicine = Object.create(null);
     for (const stock of stockRows) {
@@ -305,7 +307,7 @@ app.get('/medicamentos', async (req, res, next) => {
     res.render('medicamentos', {
       title: 'Medicamentos · FarmaGuinea',
       q, sintoma, categoria, contexto, resultados,
-      location, stockByMedicine,
+      location, cities, nextPath: req.originalUrl, stockByMedicine,
       hasDemoStock: stockRows.some((stock) => Number(stock.is_demo) === 1),
       categorias: CATEGORIAS,
     });
@@ -319,18 +321,23 @@ app.get('/medicamentos/:id', async (req, res, next) => {
     const med = rows[0];
     const cities = await getCities();
     const location = getLocation(req, cities);
-    // Farmacias con stock de este medicamento (si hay datos de stock).
-    const stock = await query(
-      `SELECT ps.*, p.name, p.city, p.phone, p.whatsapp
+    // Farmacias que han publicado disponibilidad para este medicamento.
+    const stock = sortAvailability(await query(
+      `SELECT ps.id, ps.is_demo, ps.precio_xaf,
+              CASE
+                WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
+                WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
+                ELSE 0
+              END AS is_available,
+              p.id AS farmacia_id, p.name, p.city, p.phone, p.whatsapp,
+              COALESCE(p.latitude, c.lat) AS latitude,
+              COALESCE(p.longitude, c.lon) AS longitude
        FROM pharmacy_stock ps JOIN pharmacies p ON p.id = ps.farmacia_id
+       LEFT JOIN cities c ON c.name = p.city
       WHERE ps.medicine_id = ?
-        AND (
-          (ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0))
-          OR (ps.disponible IS NULL AND ps.cantidad > 0)
-        )
-       ORDER BY ${location ? '(p.city = ?) DESC, ' : ''}ps.is_demo ASC, (ps.precio_xaf IS NULL), ps.precio_xaf ASC`,
-      location ? [req.params.id, location.city] : [req.params.id]
-    );
+      `,
+      [req.params.id]
+    ), location);
     res.render('medicamento', {
       title: `${med.nombre_comercial} · FarmaGuinea`,
       med, stock, location,
@@ -375,6 +382,19 @@ app.get('/farmacias/:id', async (req, res, next) => {
        WHERE ps.farmacia_id = ?`,
       [ph.id]
     );
+    const medicines = await query(
+      `SELECT m.id AS medicine_id, m.nombre_comercial, m.concentracion,
+              ps.is_demo, ps.precio_xaf,
+              CASE
+                WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
+                WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
+                ELSE 0
+              END AS is_available
+       FROM pharmacy_stock ps JOIN medications m ON m.id = ps.medicine_id
+       WHERE ps.farmacia_id = ? AND m.activo = 1
+       ORDER BY m.nombre_comercial`,
+      [ph.id]
+    );
     res.render('farmacia', {
       title: `${ph.name} · FarmaGuinea`,
       ph,
@@ -385,6 +405,7 @@ app.get('/farmacias/:id', async (req, res, next) => {
       hoyKey: oh.nowParts().dayKey,
       proximasGuardias: oh.upcomingDutyShifts(ph),
       servicios,
+      medicines,
       waLink,
     });
   } catch (e) { next(e); }
@@ -626,6 +647,15 @@ app.post('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, nex
         [shortId('st_'), phId, medId, disponible, precio, cantidad]);
     }
     await query('DELETE FROM pharmacy_stock WHERE farmacia_id=? AND medicine_id=? AND is_demo=1', [phId, medId]);
+    if (!existing.length) {
+      push.notifyNewMedicine(query, phId, medId).catch((error) => {
+        console.error('Could not notify pharmacy followers about a new medicine', {
+          pharmacyId: phId,
+          medicineId: medId,
+          message: error.message,
+        });
+      });
+    }
     res.redirect('/panel/stock?ok=guardado');
   } catch (e) { next(e); }
 });
@@ -908,6 +938,61 @@ app.get('/mis-listas', (req, res) => res.render('mis-listas', { title: 'Mis list
 app.get('/publica', (req, res) => res.redirect('/registro'));
 
 // ---------- API JSON (opcional) ----------
+app.get('/api/push/vapid-public-key', (req, res, next) => {
+  if (!push.isVapidConfigured()) {
+    return res.status(503).json({ error: 'Las notificaciones push todavía no están configuradas.' });
+  }
+  try {
+    const config = push.vapidConfig();
+    res.json({ publicKey: config.publicKey });
+  } catch (error) {
+    console.error('Invalid VAPID configuration', { message: error.message });
+    res.status(503).json({ error: 'Las notificaciones push no están configuradas correctamente.' });
+  }
+});
+app.post('/api/farmacias/:id/seguir/estado', async (req, res, next) => {
+  try {
+    const endpoint = req.body && req.body.endpoint;
+    if (!push.isTrustedEndpoint(endpoint)) {
+      return res.status(400).json({ error: 'La suscripción del navegador no es válida.' });
+    }
+    const id = push.subscriptionId(req.params.id, endpoint);
+    const rows = await query(
+      'SELECT id FROM pharmacy_push_subscriptions WHERE id = ? AND pharmacy_id = ?',
+      [id, req.params.id]
+    );
+    res.json({ following: rows.length > 0 });
+  } catch (error) { next(error); }
+});
+app.post('/api/farmacias/:id/seguir', async (req, res, next) => {
+  try {
+    const subscription = push.normalizeSubscription(req.body && req.body.subscription);
+    if (!subscription) {
+      return res.status(400).json({ error: 'La suscripción del navegador no es válida.' });
+    }
+    const pharmacies = await query('SELECT id FROM pharmacies WHERE id = ?', [req.params.id]);
+    if (!pharmacies.length) return res.status(404).json({ error: 'No se encontró la farmacia.' });
+    const id = push.subscriptionId(req.params.id, subscription.endpoint);
+    await query(
+      `INSERT INTO pharmacy_push_subscriptions (id, pharmacy_id, endpoint, p256dh, auth)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth)`,
+      [id, req.params.id, subscription.endpoint, subscription.p256dh, subscription.auth]
+    );
+    res.status(201).json({ following: true });
+  } catch (error) { next(error); }
+});
+app.delete('/api/farmacias/:id/seguir', async (req, res, next) => {
+  try {
+    const endpoint = req.body && req.body.endpoint;
+    if (!push.isTrustedEndpoint(endpoint)) {
+      return res.status(400).json({ error: 'La suscripción del navegador no es válida.' });
+    }
+    const id = push.subscriptionId(req.params.id, endpoint);
+    await query('DELETE FROM pharmacy_push_subscriptions WHERE id = ? AND pharmacy_id = ?', [id, req.params.id]);
+    res.json({ following: false });
+  } catch (error) { next(error); }
+});
 app.get('/api/medicamentos', async (req, res, next) => {
   try {
     const meds = await getMedications();

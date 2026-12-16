@@ -12,7 +12,7 @@ cd "$REPO"
 git pull --ff-only origin main
 
 echo "→ Copiando archivos a la app…"
-cp -R src views public db scripts app.js package.json "$APP"/
+cp -R src views public db scripts app.js package.json package-lock.json "$APP"/
 
 echo "→ Instalando dependencias (si hay nuevas)…"
 # shellcheck disable=SC1090

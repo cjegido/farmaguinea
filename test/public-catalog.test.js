@@ -1,0 +1,91 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const ejs = require('ejs');
+
+const views = path.join(__dirname, '..', 'views');
+const categories = { analgesico_fiebre: 'Dolor y fiebre' };
+const common = {
+  title: 'Test',
+  active: 'buscar',
+  cssV: '1',
+  jsV: '1',
+  categorias: categories,
+  waLink: () => null,
+};
+
+test('medicine search renders every pharmacy and never renders quantity', async () => {
+  const medication = {
+    id: 'm1',
+    nombre_comercial: 'Paracetamol',
+    concentracion: '500 mg',
+    principio_activo: ['Paracetamol'],
+    forma: 'comprimido',
+    categoria: 'analgesico_fiebre',
+    requiere_receta: 0,
+  };
+  const pharmacies = [
+    { farmacia_id: 'p1', name: 'Farmacia Uno', city: 'Malabo', is_available: 1, precio_xaf: 1200, is_demo: 0, cantidad: 98765 },
+    { farmacia_id: 'p2', name: 'Farmacia Dos', city: 'Bata', is_available: 0, precio_xaf: 900, is_demo: 1, cantidad: 0 },
+    { farmacia_id: 'p3', name: 'Farmacia Tres', city: 'Bata', is_available: 1, precio_xaf: 1500, is_demo: 0, cantidad: 3 },
+  ];
+  const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
+    ...common,
+    q: 'paracetamol',
+    sintoma: '',
+    categoria: '',
+    contexto: { tipo: 'texto', q: 'paracetamol' },
+    resultados: [medication],
+    stockByMedicine: { m1: pharmacies },
+    hasDemoStock: true,
+    location: { city: 'Malabo', source: 'manual' },
+    cities: [{ name: 'Malabo' }, { name: 'Bata' }],
+    nextPath: '/medicamentos?q=paracetamol',
+  });
+
+  for (const pharmacy of pharmacies) assert.match(html, new RegExp(pharmacy.name));
+  assert.match(html, /No disponible/);
+  assert.match(html, /1200 XAF/);
+  assert.doesNotMatch(html, /98765/);
+});
+
+test('pharmacy profile lists medicines and offers browser follow', async () => {
+  const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
+    ...common,
+    ph: {
+      id: 'p1',
+      name: 'Farmacia Uno',
+      verified: 0,
+      license_number: null,
+      city: 'Malabo',
+      phone: null,
+      whatsapp: null,
+      description: null,
+      address: null,
+      street: null,
+      reference_point: null,
+      latitude: null,
+      longitude: null,
+      is_24h: 0,
+    },
+    estadoCalc: { status: 'open', onDuty: false, label: 'Abierta', detail: '' },
+    schedule: {},
+    dias: [],
+    hoyKey: 'mon',
+    proximasGuardias: [],
+    servicios: [],
+    medicines: [
+      { medicine_id: 'm1', nombre_comercial: 'Paracetamol', concentracion: '500 mg', is_available: 1, precio_xaf: 1200, is_demo: 0 },
+      { medicine_id: 'm2', nombre_comercial: 'Ibuprofeno', concentracion: '400 mg', is_available: 0, precio_xaf: 900, is_demo: 0 },
+    ],
+  });
+
+  assert.match(html, /Seguir farmacia/);
+  assert.match(html, /Medicamentos y precios/);
+  assert.match(html, /Paracetamol/);
+  assert.match(html, /Ibuprofeno/);
+  assert.match(html, /1200 XAF/);
+  assert.match(html, /No disponible/);
+});

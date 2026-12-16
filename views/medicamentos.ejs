@@ -1,6 +1,21 @@
 <%- include('partials/header', { title, active:'buscar' }) %>
 
 <section class="hero plain">
+  <div class="row-end search-location-row">
+    <button class="city" type="button" data-city>
+      <span class="pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></span>
+      <%= location ? location.city + (location.source === 'ip' ? ' · aprox.' : '') : 'Elige tu ciudad' %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="card hidden city-menu" data-city-menu>
+      <% if (location && location.source === 'manual') { %>
+        <a class="chip" href="/ubicacion?auto=1&amp;next=<%= encodeURIComponent(nextPath) %>">Usar estimación por IP</a>
+      <% } %>
+      <% cities.forEach(function(c){ %>
+        <a class="chip" href="/ubicacion?city=<%= encodeURIComponent(c.name) %>&amp;next=<%= encodeURIComponent(nextPath) %>"><%= c.name %></a>
+      <% }) %>
+    </div>
+  </div>
   <h1 style="margin-top:6px">Medicamentos</h1>
   <form class="search" action="/medicamentos" method="get">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
@@ -17,10 +32,12 @@
   </div>
 
   <% if (location) { %>
-    <p class="muted small location-hint">Priorizando farmacias de <strong><%= location.city %></strong><%= location.source === 'ip' ? ' (estimación por IP)' : '' %>.</p>
+    <p class="muted small location-hint">Ordenadas por disponibilidad, cercanía aproximada a <strong><%= location.city %></strong> y precio. La distancia es orientativa.</p>
+  <% } else { %>
+    <p class="muted small location-hint">Ordenadas por disponibilidad y precio. Elige tu ciudad para priorizar farmacias cercanas.</p>
   <% } %>
   <% if (hasDemoStock) { %>
-    <div class="alert demo-warning">Algunas existencias y precios son datos de demostración; confirma siempre con la farmacia.</div>
+    <div class="alert demo-warning">Algunas disponibilidades y precios son datos de demostración; confirma siempre con la farmacia.</div>
   <% } %>
 
   <% if (contexto && contexto.tipo==='sintoma') { %>
@@ -37,27 +54,33 @@
   <div class="list grid2" style="margin-top:6px">
     <% resultados.forEach(function(m){ %>
       <% var farmaciasStock = stockByMedicine[m.id] || []; %>
-      <a class="row-item" href="/medicamentos/<%= m.id %>">
-        <div>
-          <div class="t"><%= m.nombre_comercial %><% if (m.concentracion) { %> <span class="muted" style="font-weight:500">· <%= m.concentracion %></span><% } %></div>
+      <article class="med-result card">
+        <div class="med-result-head">
+          <div>
+          <a class="t med-result-name" href="/medicamentos/<%= m.id %>"><%= m.nombre_comercial %><% if (m.concentracion) { %> <span class="muted" style="font-weight:500">· <%= m.concentracion %></span><% } %></a>
           <div class="muted small"><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %></div>
-          <% if (farmaciasStock.length) { %>
-            <div class="availability-preview">
-              <strong>Disponible en <%= farmaciasStock.length %> farmacia<%= farmaciasStock.length === 1 ? '' : 's' %></strong>
-              <% farmaciasStock.slice(0, 2).forEach(function(f){ %>
-                <span class="availability-line"><%= f.name %><% if (f.precio_xaf != null) { %> · <%= f.precio_xaf %> XAF<% } %><% if (Number(f.is_demo) === 1) { %> <span class="demo-badge">Demo</span><% } %></span>
-              <% }) %>
-              <% if (farmaciasStock.length > 2) { %><span class="muted small">y <%= farmaciasStock.length - 2 %> más</span><% } %>
-            </div>
-          <% } else { %>
-            <div class="availability-none">Sin disponibilidad registrada</div>
-          <% } %>
-        </div>
-        <div class="tags">
+          </div>
+          <div class="tags">
           <% if (m.categoria) { %><span class="tag"><%= categorias[m.categoria]||m.categoria %></span><% } %>
           <% if (m.requiere_receta) { %><span class="tag receta">Receta</span><% } %>
+          </div>
         </div>
-      </a>
+        <% if (farmaciasStock.length) { %>
+          <div class="availability-list">
+            <strong>Disponibilidad por farmacia</strong>
+            <% farmaciasStock.forEach(function(f){ %>
+              <div class="availability-row">
+                <a href="/farmacias/<%= f.farmacia_id %>"><%= f.name %><% if (f.city) { %> <span class="muted">· <%= f.city %></span><% } %></a>
+                <span class="tag <%= Number(f.is_available) === 1 ? 'ok' : '' %>"><%= Number(f.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
+                <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+                <% if (Number(f.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="availability-none">Ninguna farmacia ha publicado disponibilidad todavía.</div>
+        <% } %>
+      </article>
     <% }) %>
   </div>
   <% } %>

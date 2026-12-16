@@ -8,16 +8,18 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
 
 - **Inicio**: buscador, ciudades, servicios y dolencias destacadas, estado de farmacias.
 - **Medicamentos**: búsqueda por nombre comercial, principio activo o sinónimo;
-  disponibilidad por farmacia y prioridad por ciudad; filtro por categoría;
-  búsqueda por síntoma (`/medicamentos?sintoma=acidez`).
+  todas las farmacias que han publicado el medicamento, disponibilidad sin
+  mostrar cantidades, precios orientativos y orden aproximado por cercanía y
+  precio; filtro por categoría y búsqueda por síntoma (`/medicamentos?sintoma=acidez`).
 - **Farmacias**: listado por ciudad, estado **Abierta / Cerrada / De guardia**
-  calculado en hora de Guinea Ecuatorial, horario, WhatsApp, teléfono y mapa.
+  calculado en hora de Guinea Ecuatorial, ficha pública con su catálogo y precios,
+  seguimiento con avisos push, WhatsApp, teléfono y mapa.
 - **Servicios** y **Dolencias**: catálogos con sus fichas.
 - **API JSON**: `/api/medicamentos`, `/api/farmacias`, `/api/health`.
 
 ## Tecnología
 
-- Node.js 22 (compatible 20–22) · Express · EJS (renderizado en el servidor) · mysql2.
+- Node.js 22 (compatible 20–22) · Express · EJS (renderizado en el servidor) · mysql2 · web-push.
 - Sin framework de frontend: HTML server-rendered, rápido y fácil de alojar.
 
 ---
@@ -87,6 +89,19 @@ Dos opciones:
 ### 7. Arrancar
 Pulsa **Restart** en la app. Abre tu dominio: debería cargar FarmaGuinea.
 
+### Avisos push de nuevas publicaciones
+En el terminal de cPanel, con el entorno Node.js de la aplicación activado,
+genera las claves VAPID:
+```
+npx web-push generate-vapid-keys
+```
+Copia la clave pública y privada en las variables `VAPID_PUBLIC_KEY` y
+`VAPID_PRIVATE_KEY` del `.env` de la aplicación, y configura `VAPID_SUBJECT`
+con un correo de contacto en formato `mailto:correo@tudominio.com`. La clave
+privada debe mantenerse secreta. Ejecuta `node scripts/migrate.js` y reinicia
+la aplicación. Los usuarios podrán seguir farmacias desde un navegador que
+admita notificaciones push.
+
 ---
 
 ## Desarrollo en local
@@ -105,8 +120,8 @@ npm start                # http://localhost:3000
 
 - **Stock de demostración**: la migración 005 añade hasta 200 medicamentos
   activos a cada farmacia solo donde aún no exista un registro de stock. Las
-  filas se marcan como demo, se excluyen del panel de la farmacia y se muestran
-  con una advertencia en la búsqueda y la ficha del medicamento. El catálogo
+  filas se marcan como demo, se excluyen del panel de la farmacia y aparecen
+  identificadas como datos demo en la búsqueda y las fichas. El catálogo
   activo actual tiene 180 medicamentos, por lo que se cargan hasta 180 por
   farmacia sin inventar productos ni alterar stock real.
 - **Ubicación aproximada**: la ciudad elegida manualmente prevalece. Si no se
@@ -116,5 +131,9 @@ npm start                # http://localhost:3000
   Sin esas cabeceras, se puede elegir la ciudad manualmente.
 - Las existencias demo no representan disponibilidad ni precios reales; los
   usuarios deben confirmarlos con la farmacia antes de desplazarse.
+- Las cantidades exactas del inventario son privadas. La web pública indica
+  únicamente disponibilidad, precio y si el dato es de demostración.
+- La cercanía se estima desde el centro de la ciudad seleccionada o estimada
+  por IP; la distancia exacta depende de que la farmacia tenga coordenadas.
 - Los textos de salud son orientativos; se mantienen los avisos de la versión original.
 ```

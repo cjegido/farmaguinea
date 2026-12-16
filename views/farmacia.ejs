@@ -19,10 +19,12 @@
       </div>
     </div>
     <div class="ph-actions">
+      <button class="btn ghost" type="button" data-pharmacy-follow data-pharmacy-id="<%= ph.id %>" aria-pressed="false">Seguir farmacia</button>
       <% if (ph.phone) { %><a class="btn ghost" href="/r/<%= ph.id %>/telefono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/></svg> Llamar</a><% } %>
       <% if (wa) { %><a class="btn wa" href="/r/<%= ph.id %>/whatsapp" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2z"/></svg> WhatsApp</a><% } %>
       <button class="btn ghost" type="button" data-share><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Compartir</button>
     </div>
+    <p class="follow-status muted small" data-follow-status aria-live="polite">Recibe un aviso en este navegador cuando la farmacia publique un medicamento nuevo.</p>
   </div>
 
   <!-- Sobre la farmacia -->
@@ -92,6 +94,26 @@
         </div>
       <% }) %>
     </div>
+  <% } %>
+
+  <h2 class="section-title">Medicamentos y precios</h2>
+  <p class="muted small">La cantidad disponible no se publica. Confirma existencias y precio con la farmacia.</p>
+  <% if (medicines && medicines.length) { %>
+    <div class="list">
+      <% medicines.forEach(function(m){ %>
+        <div class="row-item availability-pharmacy">
+          <div style="min-width:0">
+            <a class="t" href="/medicamentos/<%= m.medicine_id %>"><%= m.nombre_comercial %></a>
+            <% if (m.concentracion) { %><div class="muted small"><%= m.concentracion %></div><% } %>
+          </div>
+          <span class="tag <%= Number(m.is_available) === 1 ? 'ok' : '' %>"><%= Number(m.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
+          <% if (m.precio_xaf != null) { %><strong class="availability-price"><%= m.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+          <% if (Number(m.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+        </div>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="empty">Esta farmacia todavía no ha publicado medicamentos.</div>
   <% } %>
 
   <!-- Ubicación / mapa -->

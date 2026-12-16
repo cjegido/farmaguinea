@@ -105,6 +105,152 @@
     });
   }
 
+  // ---------- Seguir farmacia: avisos web push ----------
+  var followButton = document.querySelector('[data-pharmacy-follow]');
+  var followStatus = document.querySelector('[data-follow-status]');
+  if (followButton && followStatus) {
+    var pharmacyId = followButton.getAttribute('data-pharmacy-id');
+    var pushConfig = null;
+    var pushConfigError = null;
+    var followStateKnown = false;
+    var pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    function setFollowStatus(text, following) {
+      followStatus.textContent = text;
+      if (following !== undefined) {
+        followButton.dataset.following = following ? '1' : '0';
+        followButton.setAttribute('aria-pressed', following ? 'true' : 'false');
+        followButton.textContent = following ? 'Dejar de seguir' : 'Seguir farmacia';
+        followStateKnown = true;
+      }
+      updateFollowButton();
+    }
+    function updateFollowButton() {
+      if (!pushSupported || !followStateKnown) {
+        followButton.disabled = true;
+      } else if (followButton.dataset.following === '1') {
+        followButton.disabled = false;
+      } else {
+        followButton.disabled = !pushConfig;
+      }
+    }
+    function fetchJson(url, options) {
+      return fetch(url, options).then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok) throw new Error(data.error || 'No se pudo completar la solicitud.');
+          return data;
+        });
+      });
+    }
+    function encodeApplicationServerKey(value) {
+      var padding = '='.repeat((4 - value.length % 4) % 4);
+      var raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+      var bytes = new Uint8Array(raw.length);
+      for (var index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
+      return bytes;
+    }
+    function checkFollowState() {
+      if (!pushSupported) {
+        followStateKnown = true;
+        followStatus.textContent = 'Este navegador no permite notificaciones push. Prueba con un navegador compatible y actualizado.';
+        updateFollowButton();
+        return;
+      }
+      return navigator.serviceWorker.ready.then(function (registration) {
+        return registration.pushManager.getSubscription();
+      }).then(function (subscription) {
+        if (!subscription) {
+          setFollowStatus(
+            pushConfigError ? pushConfigError.message : 'Recibe un aviso en este navegador cuando la farmacia publique un medicamento nuevo.',
+            false
+          );
+          return;
+        }
+        return fetchJson('/api/farmacias/' + encodeURIComponent(pharmacyId) + '/seguir/estado', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        }).then(function (data) {
+          setFollowStatus(
+            data.following
+              ? 'Recibirás avisos de nuevos medicamentos en este navegador.'
+              : pushConfigError ? pushConfigError.message : 'Recibe un aviso en este navegador cuando la farmacia publique un medicamento nuevo.',
+            data.following
+          );
+        });
+      }).catch(function (error) {
+        followStateKnown = true;
+        followStatus.textContent = error.message || 'No se pudo comprobar el seguimiento.';
+        updateFollowButton();
+      });
+    }
+    updateFollowButton();
+    if (pushSupported) {
+      fetchJson('/api/push/vapid-public-key').then(function (config) {
+        pushConfig = config;
+        updateFollowButton();
+      }).catch(function (error) {
+        pushConfigError = error;
+        if (followButton.dataset.following !== '1') followStatus.textContent = error.message;
+        updateFollowButton();
+      });
+    }
+    checkFollowState();
+
+    followButton.addEventListener('click', function () {
+      followButton.disabled = true;
+      var isFollowing = followButton.dataset.following === '1';
+      var permission = Promise.resolve('granted');
+      if (!isFollowing) {
+        if (!pushConfig) {
+          setFollowStatus(pushConfigError ? pushConfigError.message : 'Las notificaciones todavía se están preparando.');
+          followButton.disabled = false;
+          return;
+        }
+        if (Notification.permission === 'denied') {
+          setFollowStatus('Las notificaciones están bloqueadas en los ajustes del navegador.');
+          followButton.disabled = false;
+          return;
+        }
+        permission = Notification.permission === 'granted'
+          ? Promise.resolve('granted')
+          : Notification.requestPermission();
+      }
+      permission.then(function (result) {
+        if (!isFollowing && result !== 'granted') throw new Error('Necesitas permitir las notificaciones para seguir esta farmacia.');
+        return navigator.serviceWorker.ready.then(function (registration) {
+          return registration.pushManager.getSubscription().then(function (subscription) {
+            if (isFollowing) {
+              if (!subscription) throw new Error('No se encontró la suscripción de este navegador.');
+              return fetchJson('/api/farmacias/' + encodeURIComponent(pharmacyId) + '/seguir', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ endpoint: subscription.endpoint }),
+              }).then(function () {
+                setFollowStatus('Has dejado de seguir esta farmacia en este navegador.', false);
+              });
+            }
+            return Promise.resolve(subscription || registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: encodeApplicationServerKey(pushConfig.publicKey),
+            })).then(function (newSubscription) {
+              return fetchJson('/api/farmacias/' + encodeURIComponent(pharmacyId) + '/seguir', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subscription: newSubscription.toJSON() }),
+              });
+            }).then(function () {
+              setFollowStatus('Sigues esta farmacia. Recibirás un aviso cuando publique un medicamento nuevo.', true);
+            });
+          });
+        });
+      }).catch(function (error) {
+        setFollowStatus(error.message || 'No se pudo actualizar el seguimiento.');
+      }).then(function () {
+        followButton.disabled = false;
+      });
+    });
+  }
+
   // ---------- Búsqueda predictiva + historial ----------
   var wrap = document.querySelector('[data-search]');
   if (wrap) {

@@ -62,3 +62,29 @@ self.addEventListener('fetch', (event) => {
   // Resto (API, etc.): red primero, caché como respaldo.
   event.respondWith(fetch(req).catch(() => caches.match(req)));
 });
+
+self.addEventListener('push', (event) => {
+  let data;
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    console.error('Invalid push notification payload', error);
+    data = { title: 'FarmaGuinea', body: 'Hay novedades de una farmacia.', url: '/' };
+  }
+  event.waitUntil(self.registration.showNotification(data.title || 'FarmaGuinea', {
+    body: data.body || 'Hay novedades de una farmacia que sigues.',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: data.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data && event.notification.data.url || '/', self.location.origin);
+  if (target.origin !== self.location.origin) target.href = self.location.origin + '/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    const client = clients.find((item) => new URL(item.url).href === target.href);
+    return client ? client.focus() : self.clients.openWindow(target.href);
+  }));
+});
