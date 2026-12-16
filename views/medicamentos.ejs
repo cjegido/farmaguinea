@@ -24,28 +24,17 @@
 </section>
 
 <div class="wrap">
-  <div class="chips">
-    <a class="chip <%= !categoria&&!q&&!sintoma?'active':'' %>" href="/medicamentos">Todos</a>
-    <% Object.keys(categorias).forEach(function(k){ %>
-      <a class="chip <%= categoria===k?'active':'' %>" href="/medicamentos?categoria=<%= k %>"><%= categorias[k] %></a>
-    <% }) %>
-  </div>
-
-  <% if (location) { %>
-    <p class="muted small location-hint">Ordenadas por disponibilidad, cercanía aproximada a <strong><%= location.city %></strong> y precio. La distancia es orientativa.</p>
-  <% } else { %>
-    <p class="muted small location-hint">Ordenadas por disponibilidad y precio. Elige tu ciudad para priorizar farmacias cercanas.</p>
-  <% } %>
-  <% if (hasDemoStock) { %>
-    <div class="alert demo-warning">Algunas disponibilidades y precios son datos de demostración; confirma siempre con la farmacia.</div>
+  <% if (!contexto || contexto.tipo === 'categoria') { %>
+    <div class="chips">
+      <a class="chip <%= !categoria&&!q&&!sintoma?'active':'' %>" href="/medicamentos">Todos</a>
+      <% Object.keys(categorias).forEach(function(k){ %>
+        <a class="chip <%= categoria===k?'active':'' %>" href="/medicamentos?categoria=<%= k %>"><%= categorias[k] %></a>
+      <% }) %>
+    </div>
   <% } %>
 
   <% if (contexto && contexto.tipo==='sintoma') { %>
     <div class="note">Medicamentos para <strong><%= contexto.sintoma.nombre %></strong>.<% if (contexto.sintoma.aviso) { %><br><span class="muted small"><%= contexto.sintoma.aviso %></span><% } %></div>
-  <% } else if (contexto && contexto.tipo==='texto') { %>
-    <p class="muted small"><%= pharmacyMatchCount %> coincidencia(s) en <%= pharmacyResults.length %> farmacia(s) para <strong><%= contexto.q %></strong>.</p>
-  <% } else if (contexto && contexto.tipo==='categoria') { %>
-    <p class="muted small"><strong><%= categorias[contexto.categoria]||contexto.categoria %></strong> · <%= resultados.length %> medicamento(s).</p>
   <% } %>
 
   <% if (!resultados.length) { %>

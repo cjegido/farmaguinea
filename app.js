@@ -366,13 +366,10 @@ app.get('/medicamentos', async (req, res, next) => {
         medicationOrder.get(String(a.medicine.id)) - medicationOrder.get(String(b.medicine.id))
       );
     }
-    const pharmacyMatchCount = pharmacyResults.reduce((count, pharmacy) => count + pharmacy.medicines.length, 0);
-
     res.render('medicamentos', {
       title: 'Medicamentos · FarmaGuinea',
       q, sintoma, categoria, contexto, resultados,
-      location, cities, nextPath: req.originalUrl, stockByMedicine, pharmacyResults, pharmacyMatchCount,
-      hasDemoStock: stockRows.some((stock) => Number(stock.is_demo) === 1),
+      location, cities, nextPath: req.originalUrl, stockByMedicine, pharmacyResults,
       categorias: CATEGORIAS,
     });
   } catch (e) { next(e); }
@@ -404,8 +401,7 @@ app.get('/medicamentos/:id', async (req, res, next) => {
     ), location);
     res.render('medicamento', {
       title: `${med.nombre_comercial} · FarmaGuinea`,
-      med, stock, location,
-      hasDemoStock: stock.some((item) => Number(item.is_demo) === 1),
+      med, stock,
       categorias: CATEGORIAS, waLink,
     });
   } catch (e) { next(e); }

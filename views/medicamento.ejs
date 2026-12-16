@@ -18,15 +18,7 @@
     <% if ((med.sinonimos||[]).length) { %><p class="muted small">También conocido como: <%= med.sinonimos.join(', ') %></p><% } %>
   </article>
 
-  <% if (location) { %>
-    <p class="muted small location-hint">Ordenadas por disponibilidad, cercanía aproximada a <strong><%= location.city %></strong> y precio. La distancia es orientativa.</p>
-  <% } else { %>
-    <p class="muted small location-hint">Ordenadas por disponibilidad y precio.</p>
-  <% } %>
   <h2 class="section-title">Disponibilidad en farmacias</h2>
-  <% if (hasDemoStock) { %>
-    <div class="alert demo-warning">Las filas marcadas «Demo» muestran disponibilidades y precios ficticios. Confirma con la farmacia antes de desplazarte.</div>
-  <% } %>
   <% if (!stock.length) { %>
     <div class="empty">Ninguna farmacia ha publicado disponibilidad para este medicamento.</div>
   <% } else { %>

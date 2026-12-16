@@ -16,7 +16,7 @@ const common = {
   waLink: () => null,
 };
 
-test('medicine search renders every pharmacy and never renders quantity', async () => {
+test('medicine search keeps results compact and never renders quantity', async () => {
   const medication = {
     id: 'm1',
     nombre_comercial: 'Paracetamol',
@@ -47,8 +47,6 @@ test('medicine search renders every pharmacy and never renders quantity', async 
       availableCount: Number(stock.is_available) === 1 ? 1 : 0,
       medicines: [{ medicine: medication, stock }],
     })),
-    pharmacyMatchCount: pharmacies.length,
-    hasDemoStock: true,
     location: { city: 'Malabo', source: 'manual' },
     cities: [{ name: 'Malabo' }, { name: 'Bata' }],
     nextPath: '/medicamentos?q=paracetamol',
@@ -57,7 +55,28 @@ test('medicine search renders every pharmacy and never renders quantity', async 
   for (const pharmacy of pharmacies) assert.match(html, new RegExp(pharmacy.name));
   assert.match(html, /No disponible/);
   assert.match(html, /1200 XAF/);
+  assert.match(html, /<span class="demo-badge">Demo<\/span>/);
+  assert.doesNotMatch(html, /Ordenadas por|Algunas disponibilidades|coincidencia\(s\)|class="chips"/);
   assert.doesNotMatch(html, /98765/);
+});
+
+test('medicine category filters remain available when browsing the catalog', async () => {
+  const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
+    ...common,
+    q: '',
+    sintoma: '',
+    categoria: '',
+    contexto: null,
+    resultados: [],
+    stockByMedicine: {},
+    pharmacyResults: [],
+    location: null,
+    cities: [],
+    nextPath: '/medicamentos',
+  });
+
+  assert.match(html, /class="chips"/);
+  assert.match(html, />Todos<\/a>/);
 });
 
 test('medicine results are grouped into one compact list per pharmacy', async () => {
@@ -99,8 +118,6 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
     resultados: medications,
     stockByMedicine: {},
     pharmacyResults,
-    pharmacyMatchCount: 5,
-    hasDemoStock: false,
     location: null,
     cities: [],
     nextPath: '/medicamentos?q=Paracetamol&q=Ibuprofeno',
@@ -155,7 +172,7 @@ test('multi-medicine results identify every requested search term', async () => 
     nextPath: '/medicamentos?q=Paracetamol&q=Ibuprofeno',
   });
 
-  assert.match(html, /0 coincidencia\(s\) en 0 farmacia\(s\) para <strong>“Paracetamol” \+ “Ibuprofeno”<\/strong>/);
+  assert.doesNotMatch(html, /coincidencia\(s\)|class="chips"/);
 });
 
 test('public header leaves pharmacy account access in its dedicated portal', async () => {
