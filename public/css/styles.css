@@ -307,6 +307,21 @@ textarea.inp{font-family:inherit;resize:vertical}
 .availability-row>a{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .availability-price{color:var(--fg);white-space:nowrap;font-size:.88rem}
 .availability-pharmacy{flex-wrap:wrap}
+.pharmacy-results{display:grid;gap:8px;margin-top:8px}
+.pharmacy-result{padding:10px 14px}
+.pharmacy-result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:7px;border-bottom:1px solid var(--slate100)}
+.pharmacy-result-name{min-width:0;font-size:.93rem;overflow-wrap:anywhere}
+.pharmacy-result-name strong{font-weight:750}
+.pharmacy-result-head>span{flex:0 0 auto}
+.pharmacy-medicine-list{margin:0;padding:0;list-style:none}
+.pharmacy-medicine-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--slate100)}
+.pharmacy-medicine-row:last-child{border-bottom:0;padding-bottom:0}
+.pharmacy-medicine-main{min-width:0}
+.pharmacy-medicine-name{font-size:.87rem;font-weight:650;overflow-wrap:anywhere}
+.pharmacy-medicine-detail{font-size:.74rem}
+.pharmacy-medicine-meta{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.pharmacy-medicine-meta .tag{white-space:nowrap}
+.pharmacy-medicine-meta .availability-price{font-size:.83rem}
 .follow-status{margin:10px 0 0}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
@@ -403,6 +418,9 @@ textarea.inp{font-family:inherit;resize:vertical}
   .availability-row .tag{justify-self:end}
   .med-result-head{display:block}
   .med-result-head .tags{justify-content:flex-start;margin-top:8px}
+  .pharmacy-result{padding:9px 10px}
+  .pharmacy-medicine-row{align-items:start}
+  .pharmacy-medicine-meta{max-width:55%;gap:4px}
 }
 @media (min-width:1100px){
   .app{max-width:1280px}

@@ -330,15 +330,41 @@ app.get('/medicamentos', async (req, res, next) => {
       ), location);
     }
     const stockByMedicine = Object.create(null);
+    const medicationById = contexto ? new Map(resultados.map((med) => [String(med.id), med])) : new Map();
+    const medicationOrder = contexto ? new Map(resultados.map((med, index) => [String(med.id), index])) : new Map();
+    const pharmacyResultsById = new Map();
     for (const stock of stockRows) {
       if (!stockByMedicine[stock.medicine_id]) stockByMedicine[stock.medicine_id] = [];
       stockByMedicine[stock.medicine_id].push(stock);
+      if (!contexto) continue;
+      const medicine = medicationById.get(String(stock.medicine_id));
+      if (!medicine) throw new Error(`Inventory returned an unknown medicine: ${stock.medicine_id}`);
+      let pharmacy = pharmacyResultsById.get(stock.farmacia_id);
+      if (!pharmacy) {
+        pharmacy = {
+          id: stock.farmacia_id,
+          name: stock.name,
+          city: stock.city,
+          medicines: [],
+          availableCount: 0,
+        };
+        pharmacyResultsById.set(stock.farmacia_id, pharmacy);
+      }
+      pharmacy.medicines.push({ medicine, stock });
+      if (Number(stock.is_available) === 1) pharmacy.availableCount += 1;
     }
+    const pharmacyResults = [...pharmacyResultsById.values()];
+    for (const pharmacy of pharmacyResults) {
+      pharmacy.medicines.sort((a, b) =>
+        medicationOrder.get(String(a.medicine.id)) - medicationOrder.get(String(b.medicine.id))
+      );
+    }
+    const pharmacyMatchCount = pharmacyResults.reduce((count, pharmacy) => count + pharmacy.medicines.length, 0);
 
     res.render('medicamentos', {
       title: 'Medicamentos · FarmaGuinea',
       q, sintoma, categoria, contexto, resultados,
-      location, cities, nextPath: req.originalUrl, stockByMedicine,
+      location, cities, nextPath: req.originalUrl, stockByMedicine, pharmacyResults, pharmacyMatchCount,
       hasDemoStock: stockRows.some((stock) => Number(stock.is_demo) === 1),
       categorias: CATEGORIAS,
     });

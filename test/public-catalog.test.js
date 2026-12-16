@@ -39,6 +39,14 @@ test('medicine search renders every pharmacy and never renders quantity', async 
     contexto: { tipo: 'texto', q: 'paracetamol' },
     resultados: [medication],
     stockByMedicine: { m1: pharmacies },
+    pharmacyResults: pharmacies.map((stock) => ({
+      id: stock.farmacia_id,
+      name: stock.name,
+      city: stock.city,
+      availableCount: Number(stock.is_available) === 1 ? 1 : 0,
+      medicines: [{ medicine: medication, stock }],
+    })),
+    pharmacyMatchCount: pharmacies.length,
     hasDemoStock: true,
     location: { city: 'Malabo', source: 'manual' },
     cities: [{ name: 'Malabo' }, { name: 'Bata' }],
@@ -51,6 +59,52 @@ test('medicine search renders every pharmacy and never renders quantity', async 
   assert.doesNotMatch(html, /98765/);
 });
 
+test('medicine results are grouped into one compact list per pharmacy', async () => {
+  const medications = [
+    { id: 'm1', nombre_comercial: 'Paracetamol', concentracion: '500 mg', principio_activo: ['Paracetamol'], forma: 'comprimido' },
+    { id: 'm2', nombre_comercial: 'Ibuprofeno', concentracion: '400 mg', principio_activo: ['Ibuprofeno'], forma: 'comprimido' },
+  ];
+  const pharmacyResults = [
+    {
+      id: 'p1',
+      name: 'Farmacia Uno',
+      city: 'Malabo',
+      availableCount: 1,
+      medicines: [
+        { medicine: medications[0], stock: { is_available: 1, precio_xaf: 1200, is_demo: 0 } },
+        { medicine: medications[1], stock: { is_available: 0, precio_xaf: 900, is_demo: 0 } },
+      ],
+    },
+    {
+      id: 'p2',
+      name: 'Farmacia Dos',
+      city: 'Bata',
+      availableCount: 1,
+      medicines: [{ medicine: medications[0], stock: { is_available: 1, precio_xaf: 1500, is_demo: 0 } }],
+    },
+  ];
+  const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
+    ...common,
+    q: '',
+    sintoma: '',
+    categoria: '',
+    contexto: { tipo: 'texto', q: '“Paracetamol” + “Ibuprofeno”' },
+    resultados: medications,
+    stockByMedicine: {},
+    pharmacyResults,
+    pharmacyMatchCount: 3,
+    hasDemoStock: false,
+    location: null,
+    cities: [],
+    nextPath: '/medicamentos?q=Paracetamol&q=Ibuprofeno',
+  });
+
+  assert.equal((html.match(/class="pharmacy-result card"/g) || []).length, 2);
+  assert.equal((html.match(/class="pharmacy-medicine-row"/g) || []).length, 3);
+  assert.match(html, /Farmacia Uno/);
+  assert.match(html, /Ibuprofeno/);
+});
+
 test('multi-medicine results identify every requested search term', async () => {
   const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
     ...common,
@@ -60,13 +114,15 @@ test('multi-medicine results identify every requested search term', async () => 
     contexto: { tipo: 'texto', q: '“Paracetamol” + “Ibuprofeno”' },
     resultados: [],
     stockByMedicine: {},
+    pharmacyResults: [],
+    pharmacyMatchCount: 0,
     hasDemoStock: false,
     location: null,
     cities: [],
     nextPath: '/medicamentos?q=Paracetamol&q=Ibuprofeno',
   });
 
-  assert.match(html, /0 resultado\(s\) para <strong>“Paracetamol” \+ “Ibuprofeno”<\/strong>/);
+  assert.match(html, /0 coincidencia\(s\) en 0 farmacia\(s\) para <strong>“Paracetamol” \+ “Ibuprofeno”<\/strong>/);
 });
 
 test('pharmacy profile lists medicines and offers browser follow', async () => {
