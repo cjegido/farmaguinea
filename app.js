@@ -6,6 +6,7 @@
 // ============================================================
 
 require('dotenv').config();
+const crypto = require('crypto');
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
@@ -861,10 +862,24 @@ app.get('/selema', async (req, res, next) => {
     const c1 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='activa'"))[0];
     const c2 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='pendiente'"))[0];
     const c3 = (await query('SELECT COUNT(*) AS n FROM pharmacies'))[0];
+    const pharmaciesForPushTest = await query(
+      `SELECT p.id, p.name, COUNT(s.id) AS follower_count
+       FROM pharmacies p
+       LEFT JOIN pharmacy_push_subscriptions s ON s.pharmacy_id = p.id
+       GROUP BY p.id, p.name
+       ORDER BY p.name`
+    );
+    const pushTestToken = crypto.randomBytes(32).toString('hex');
+    req.session.adminPushTestToken = pushTestToken;
+    const pushTestResult = req.session.adminPushTestResult || null;
+    delete req.session.adminPushTestResult;
     res.render('admin/index', {
       title: 'Administración · FarmaGuinea',
       pendientes, usuarios,
       stats: { activas: c1.n, pendientes: c2.n, farmacias: c3.n },
+      pharmaciesForPushTest,
+      pushTestToken,
+      pushTestResult,
       flash: req.query.ok || null,
     });
   } catch (e) { next(e); }
@@ -882,6 +897,50 @@ app.post('/selema', async (req, res, next) => {
     req.session.userId = user.id;
     await auth.touchLastLogin(user.id);
     res.redirect('/selema');
+  } catch (e) { next(e); }
+});
+
+app.post('/selema/notificaciones/test', requireAdminArea, async (req, res, next) => {
+  try {
+    const expectedToken = req.session.adminPushTestToken;
+    const submittedToken = req.body.push_test_token;
+    req.session.adminPushTestToken = null;
+    if (
+      typeof expectedToken !== 'string' ||
+      typeof submittedToken !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(expectedToken) ||
+      !/^[a-f0-9]{64}$/.test(submittedToken) ||
+      !crypto.timingSafeEqual(Buffer.from(expectedToken, 'hex'), Buffer.from(submittedToken, 'hex'))
+    ) {
+      return res.status(403).send('Solicitud de prueba no válida.');
+    }
+
+    const now = Date.now();
+    if (req.session.lastPushTestAt && now - req.session.lastPushTestAt < 60000) {
+      req.session.adminPushTestResult = { status: 'rate-limited' };
+      return res.redirect('/selema');
+    }
+    req.session.lastPushTestAt = now;
+
+    const pharmacyId = typeof req.body.pharmacy_id === 'string' ? req.body.pharmacy_id.trim() : '';
+    const result = await push.notifyTest(query, pharmacyId);
+    const status = !result.pharmacyFound
+      ? 'not-found'
+      : result.subscriberCount === 0
+        ? 'no-subscribers'
+        : result.sent === 0
+          ? 'failed'
+          : result.failed > 0
+            ? 'partial'
+            : 'sent';
+    req.session.adminPushTestResult = {
+      status,
+      pharmacyName: result.pharmacyName,
+      subscriberCount: result.subscriberCount,
+      sent: result.sent,
+      failed: result.failed,
+    };
+    return res.redirect('/selema');
   } catch (e) { next(e); }
 });
 

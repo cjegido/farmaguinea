@@ -13,6 +13,44 @@
     <div class="stat-tile"><b><%= stats.farmacias %></b><span>Farmacias</span></div>
   </div>
 
+  <section class="detail-card" style="margin-bottom:20px">
+    <h2 class="section-title" style="margin:0 0 8px">Prueba de notificaciones push</h2>
+    <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a todos los seguidores de una farmacia, sin modificar su catálogo.</p>
+    <% if (pushTestResult) { %>
+      <div class="note" role="status" style="margin-bottom:12px">
+        <% if (pushTestResult.status === 'sent') { %>
+          Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>.
+        <% } else if (pushTestResult.status === 'partial') { %>
+          Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>; fallos: <%= pushTestResult.failed %>.
+        <% } else if (pushTestResult.status === 'no-subscribers') { %>
+          <%= pushTestResult.pharmacyName %> no tiene seguidores suscritos a notificaciones.
+        <% } else if (pushTestResult.status === 'not-found') { %>
+          No se encontró la farmacia seleccionada.
+        <% } else if (pushTestResult.status === 'rate-limited') { %>
+          Espera un minuto antes de enviar otra notificación de prueba.
+        <% } else { %>
+          No se pudo enviar el aviso a los seguidores de <%= pushTestResult.pharmacyName %>. Revisa los registros del servidor.
+        <% } %>
+      </div>
+    <% } %>
+    <% if (pharmaciesForPushTest.length) { %>
+      <form method="post" action="/selema/notificaciones/test" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia elegida. ¿Continuar?')" style="display:flex;flex-direction:column;gap:10px">
+        <input type="hidden" name="push_test_token" value="<%= pushTestToken %>">
+        <label class="fld">Farmacia
+          <select class="inp" name="pharmacy_id" required>
+            <option value="">Selecciona una farmacia</option>
+            <% pharmaciesForPushTest.forEach(function(pharmacy){ %>
+              <option value="<%= pharmacy.id %>"><%= pharmacy.name %> · <%= pharmacy.follower_count %> seguidores</option>
+            <% }) %>
+          </select>
+        </label>
+        <button class="btn wa" type="submit">Enviar notificación de prueba</button>
+      </form>
+    <% } else { %>
+      <div class="empty">No hay farmacias disponibles para la prueba.</div>
+    <% } %>
+  </section>
+
   <!-- Pendientes de aprobación -->
   <h2 class="section-title" style="margin:0 0 10px">Pendientes de aprobación (<%= pendientes.length %>)</h2>
   <% if (!pendientes.length) { %>

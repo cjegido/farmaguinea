@@ -101,6 +101,9 @@ con un correo de contacto en formato `mailto:correo@tudominio.com`. La clave
 privada debe mantenerse secreta. Ejecuta `node scripts/migrate.js` y reinicia
 la aplicación. Los usuarios podrán seguir farmacias desde un navegador que
 admita notificaciones push.
+Un administrador también puede enviar una notificación de prueba desde
+`/selema`; el aviso llega a todos los seguidores de la farmacia seleccionada
+sin crear ni modificar medicamentos.
 
 ---
 

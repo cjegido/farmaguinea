@@ -78,26 +78,61 @@ async function notifyNewMedicine(query, pharmacyId, medicineId) {
     url: `/medicamentos/${encodeURIComponent(medicineId)}`,
   });
 
-  await Promise.all(subscriptions.map(async (subscription) => {
+  return sendToSubscriptions(query, subscriptions, payload);
+}
+
+async function notifyTest(query, pharmacyId, sendNotification = webPush.sendNotification) {
+  const pharmacies = await query('SELECT id, name FROM pharmacies WHERE id = ?', [pharmacyId]);
+  if (!pharmacies.length) {
+    return { pharmacyFound: false, pharmacyName: null, subscriberCount: 0, sent: 0, failed: 0 };
+  }
+  const subscriptions = await query(
+    'SELECT id, endpoint, p256dh, auth FROM pharmacy_push_subscriptions WHERE pharmacy_id = ?',
+    [pharmacyId]
+  );
+  if (!subscriptions.length) {
+    return { pharmacyFound: true, pharmacyName: pharmacies[0].name, subscriberCount: 0, sent: 0, failed: 0 };
+  }
+
+  vapidConfig();
+  const payload = JSON.stringify({
+    title: 'Notificación de prueba · FarmaGuinea',
+    body: `Aviso de prueba para ${pharmacies[0].name}. Si lo recibes, las notificaciones funcionan.`,
+    url: `/farmacias/${encodeURIComponent(pharmacyId)}`,
+  });
+  const delivery = await sendToSubscriptions(query, subscriptions, payload, sendNotification);
+  return {
+    pharmacyFound: true,
+    pharmacyName: pharmacies[0].name,
+    subscriberCount: subscriptions.length,
+    ...delivery,
+  };
+}
+
+async function sendToSubscriptions(query, subscriptions, payload, sendNotification = webPush.sendNotification) {
+  const deliveries = await Promise.all(subscriptions.map(async (subscription) => {
     try {
-      await webPush.sendNotification({
+      await sendNotification({
         endpoint: subscription.endpoint,
         keys: { p256dh: subscription.p256dh, auth: subscription.auth },
       }, payload);
+      return true;
     } catch (error) {
       const statusCode = Number(error.statusCode);
       if (statusCode === 404 || statusCode === 410) {
         await query('DELETE FROM pharmacy_push_subscriptions WHERE id = ?', [subscription.id]);
         console.info('Removed expired pharmacy push subscription', { subscriptionId: subscription.id, statusCode });
-        return;
       }
       console.error('Pharmacy push delivery failed', {
         subscriptionId: subscription.id,
         statusCode: Number.isFinite(statusCode) ? statusCode : null,
         message: error.message,
       });
+      return false;
     }
   }));
+  const sent = deliveries.filter(Boolean).length;
+  return { sent, failed: deliveries.length - sent };
 }
 
 module.exports = {
@@ -107,4 +142,5 @@ module.exports = {
   isVapidConfigured,
   vapidConfig,
   notifyNewMedicine,
+  notifyTest,
 };
