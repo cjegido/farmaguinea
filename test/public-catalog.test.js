@@ -63,16 +63,20 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
   const medications = [
     { id: 'm1', nombre_comercial: 'Paracetamol', concentracion: '500 mg', principio_activo: ['Paracetamol'], forma: 'comprimido' },
     { id: 'm2', nombre_comercial: 'Ibuprofeno', concentracion: '400 mg', principio_activo: ['Ibuprofeno'], forma: 'comprimido' },
+    { id: 'm3', nombre_comercial: 'Dalsy', concentracion: '20 mg/ml', principio_activo: ['Ibuprofeno'], forma: 'jarabe' },
+    { id: 'm4', nombre_comercial: 'Espidifen', concentracion: '600 mg', principio_activo: ['Ibuprofeno'], forma: 'sobre' },
   ];
   const pharmacyResults = [
     {
       id: 'p1',
       name: 'Farmacia Uno',
       city: 'Malabo',
-      availableCount: 1,
+      availableCount: 3,
       medicines: [
         { medicine: medications[0], stock: { is_available: 1, precio_xaf: 1200, is_demo: 0 } },
         { medicine: medications[1], stock: { is_available: 0, precio_xaf: 900, is_demo: 0 } },
+        { medicine: medications[2], stock: { is_available: 1, precio_xaf: 1300, is_demo: 0 } },
+        { medicine: medications[3], stock: { is_available: 1, precio_xaf: 1400, is_demo: 0 } },
       ],
     },
     {
@@ -92,7 +96,7 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
     resultados: medications,
     stockByMedicine: {},
     pharmacyResults,
-    pharmacyMatchCount: 3,
+    pharmacyMatchCount: 5,
     hasDemoStock: false,
     location: null,
     cities: [],
@@ -100,7 +104,12 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
   });
 
   assert.equal((html.match(/class="pharmacy-result card"/g) || []).length, 2);
-  assert.equal((html.match(/class="pharmacy-medicine-row"/g) || []).length, 3);
+  assert.equal((html.match(/class="pharmacy-medicine-row"/g) || []).length, 5);
+  const visibleListStart = html.indexOf('<ul class="pharmacy-medicine-list">');
+  const collapsedListStart = html.indexOf('<details class="pharmacy-more">');
+  const visibleRows = html.slice(visibleListStart, collapsedListStart);
+  assert.equal((visibleRows.match(/class="pharmacy-medicine-row"/g) || []).length, 3);
+  assert.match(html, /Ver todos \(1 más\)/);
   assert.match(html, /Farmacia Uno/);
   assert.match(html, /Ibuprofeno/);
 });
@@ -123,6 +132,19 @@ test('multi-medicine results identify every requested search term', async () => 
   });
 
   assert.match(html, /0 coincidencia\(s\) en 0 farmacia\(s\) para <strong>“Paracetamol” \+ “Ibuprofeno”<\/strong>/);
+});
+
+test('public header leaves pharmacy account access in its dedicated portal', async () => {
+  const header = await ejs.renderFile(path.join(views, 'partials', 'header.ejs'), {
+    ...common,
+    currentUser: null,
+  });
+  const portal = await ejs.renderFile(path.join(views, 'publica.ejs'), common);
+
+  assert.doesNotMatch(header, /href="\/acceder"|href="\/registro"/);
+  assert.match(header, /href="\/publica"/);
+  assert.match(portal, /href="\/acceder">Iniciar sesión<\/a>/);
+  assert.match(portal, /href="\/registro">Crear cuenta de farmacia<\/a>/);
 });
 
 test('pharmacy profile lists medicines and offers browser follow', async () => {

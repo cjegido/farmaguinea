@@ -1,0 +1,12 @@
+<% var m = item.medicine; var f = item.stock; %>
+<li class="pharmacy-medicine-row">
+  <div class="pharmacy-medicine-main">
+    <a class="pharmacy-medicine-name" href="/medicamentos/<%= m.id %>"><%= m.nombre_comercial %><% if (m.concentracion) { %> · <%= m.concentracion %><% } %></a>
+    <div class="muted small pharmacy-medicine-detail"><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %></div>
+  </div>
+  <div class="pharmacy-medicine-meta">
+    <span class="tag <%= Number(f.is_available) === 1 ? 'ok' : '' %>"><%= Number(f.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
+    <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+    <% if (Number(f.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+  </div>
+</li>

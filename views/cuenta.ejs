@@ -10,10 +10,9 @@
       <button class="btn" type="submit">Cerrar sesión</button>
     </form>
   <% } else { %>
-    <h1 style="margin:8px 0 4px">Tu cuenta</h1>
-    <p class="muted small" style="margin:0 0 22px">Inicia sesión para gestionar tu farmacia.</p>
-    <a class="btn wa" href="/acceder">Iniciar sesión</a>
-    <p class="muted small" style="margin-top:14px">¿Tienes una farmacia? <a href="/registro" style="color:var(--primary);font-weight:600">Regístrala aquí</a></p>
+    <h1 style="margin:8px 0 4px">Acceso para farmacias</h1>
+    <p class="muted small" style="margin:0 0 22px">Inicia sesión o crea la cuenta de tu farmacia desde el portal.</p>
+    <a class="btn wa" href="/publica">Ir a Para farmacias</a>
   <% } %>
 </div>
 <%- include('partials/footer', { active:'cuenta' }) %>

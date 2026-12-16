@@ -1093,8 +1093,9 @@ app.post('/selema/usuarios/:id/reactivar', requireAdminArea, async (req, res, ne
 app.get('/cuenta', (req, res) => res.render('cuenta', { title: 'Cuenta · FarmaGuinea', active: 'cuenta' }));
 app.get('/mis-listas', (req, res) => res.render('mis-listas', { title: 'Mis listas · FarmaGuinea', active: 'listas' }));
 
-// /publica se consolida en /registro
-app.get('/publica', (req, res) => res.redirect('/registro'));
+app.get('/publica', (req, res) => {
+  res.render('publica', { title: 'Para farmacias · FarmaGuinea', active: 'farmacias' });
+});
 
 // ---------- API JSON (opcional) ----------
 app.get('/api/push/vapid-public-key', (req, res, next) => {

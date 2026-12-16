@@ -34,12 +34,6 @@ main{padding-bottom:88px}
 .brand-txt{font-weight:800;font-size:1.15rem;letter-spacing:-.2px}
 .brand-txt .g{color:var(--primary)}
 .hdr-link{color:var(--muted);font-weight:600;font-size:.95rem}
-/* En movil los accesos de sesion viven en la pestaña "Cuenta"; se ocultan del
-   encabezado para no amontonar el logo. En escritorio se muestran (ver media). */
-.hdr-cta{display:flex;align-items:center;gap:12px}
-.hdr>.hdr-link{display:inline-block}
-.hdr-btn{display:none;background:var(--primary);color:#fff;font-weight:700;font-size:.9rem;padding:8px 14px;border-radius:10px;white-space:nowrap}
-.hdr-btn:hover{background:var(--primary-d);text-decoration:none}
 .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:.9rem;padding:14px 18px 2px}
 
 /* ---------- Hero ---------- */
@@ -322,6 +316,18 @@ textarea.inp{font-family:inherit;resize:vertical}
 .pharmacy-medicine-meta{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .pharmacy-medicine-meta .tag{white-space:nowrap}
 .pharmacy-medicine-meta .availability-price{font-size:.83rem}
+.pharmacy-more{border-top:1px solid var(--slate100)}
+.pharmacy-more summary{padding:7px 0 2px;color:var(--primary);font-size:.8rem;font-weight:700;cursor:pointer;list-style:none}
+.pharmacy-more summary::-webkit-details-marker{display:none}
+.pharmacy-more summary::before{content:"+";display:inline-block;width:18px}
+.pharmacy-more[open] summary::before{content:"−"}
+.pharmacy-more .more-close{display:none}
+.pharmacy-more[open] .more-open{display:none}
+.pharmacy-more[open] .more-close{display:inline}
+.pharmacy-portal-card{max-width:560px;margin:0 auto;padding:20px}
+.pharmacy-portal-card h2{margin:0 0 6px;font-size:1.25rem}
+.pharmacy-portal-card p{margin:0}
+.pharmacy-portal-actions{display:grid;gap:10px;margin-top:18px}
 .follow-status{margin:10px 0 0}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
@@ -384,9 +390,6 @@ textarea.inp{font-family:inherit;resize:vertical}
   .main-nav a:hover{color:var(--primary);text-decoration:none}
   .main-nav a.on{color:var(--primary)}
   .tabbar{display:none}
-  .hdr-cta{display:inline-flex}
-  .hdr>.hdr-link{display:inline-block}
-  .hdr-btn{display:inline-flex}
 
   .hero{background:#fff;padding:30px 30px 6px}
   .hero h1{font-size:2.1rem;margin-top:6px}
@@ -409,6 +412,7 @@ textarea.inp{font-family:inherit;resize:vertical}
   /* Páginas de contenido centradas y legibles */
   .wiz-card{max-width:620px;margin:0 auto}
   .page-narrow{max-width:760px;margin-left:auto;margin-right:auto}
+  .pharmacy-portal-actions{grid-template-columns:1fr 1fr}
 
   .site-foot{padding-left:30px;padding-right:30px}
 }

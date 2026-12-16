@@ -7,8 +7,9 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
 ## Qué hace
 
 - **Inicio**: buscador para añadir hasta cinco medicamentos y consultar sus
-  resultados agrupados por farmacia, sin sugerencias automáticas mientras se
-  escribe; ciudades, servicios y dolencias destacadas, estado de farmacias.
+  resultados agrupados por farmacia, con las tres coincidencias principales
+  visibles y el resto desplegable; sin sugerencias automáticas al escribir.
+  Incluye ciudades, servicios y dolencias destacadas, estado de farmacias.
 - **Medicamentos**: búsqueda por nombre comercial, principio activo o sinónimo;
   todas las farmacias que han publicado el medicamento, disponibilidad sin
   mostrar cantidades, precios orientativos y orden aproximado por cercanía y
@@ -20,7 +21,8 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
 - **Cuentas de farmacia**: solicitud pendiente de revisión manual, correo de
   recepción y aprobación, acceso con email o teléfono asociado, gestión de
   inventario, perfil y estadísticas. El panel admin muestra autorización,
-  representante legal, contacto y ubicación de cada farmacia.
+  representante legal, contacto y ubicación de cada farmacia. El acceso de
+  inicio de sesión y registro está en el portal «Para farmacias».
 - **API JSON**: `/api/medicamentos`, `/api/farmacias`, `/api/health`.
 
 ## Tecnología
