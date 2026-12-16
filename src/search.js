@@ -45,6 +45,19 @@ function searchMedications(meds, q) {
     .map((x) => x.m);
 }
 
+function searchMedicationSuggestions(meds, q, limit = 6) {
+  const nq = normalize(q);
+  return searchMedications(meds, q)
+    .sort((a, b) => {
+      const nameRank = (medicine) => {
+        const name = normalize(medicine.nombre_comercial);
+        return name === nq ? 0 : name.startsWith(nq) ? 1 : 2;
+      };
+      return nameRank(a) - nameRank(b);
+    })
+    .slice(0, limit);
+}
+
 function combineMedicationResults(groups) {
   const seen = new Set();
   const results = [];
@@ -84,6 +97,7 @@ module.exports = {
   normalize,
   asArray,
   searchMedications,
+  searchMedicationSuggestions,
   combineMedicationResults,
   matchSymptom,
   medicationsForPrincipios,

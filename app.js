@@ -312,7 +312,7 @@ app.get('/medicamentos', async (req, res, next) => {
     if (resultados.length) {
       const ids = resultados.map((med) => med.id);
       const placeholders = ids.map(() => '?').join(', ');
-      stockRows = sortAvailability(await query(
+      const inventoryRows = hydrate('pharmacies', await query(
         `SELECT ps.medicine_id,
                 CASE
                   WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
@@ -320,6 +320,7 @@ app.get('/medicamentos', async (req, res, next) => {
                   ELSE 0
                 END AS is_available,
                 ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city,
+                p.weekly_schedule, p.duty_shifts, p.is_24h,
                 COALESCE(p.latitude, c.lat) AS latitude,
                 COALESCE(p.longitude, c.lon) AS longitude
          FROM pharmacy_stock ps
@@ -327,7 +328,8 @@ app.get('/medicamentos', async (req, res, next) => {
          LEFT JOIN cities c ON c.name = p.city
          WHERE ps.medicine_id IN (${placeholders})`,
         ids
-      ), location);
+      ));
+      stockRows = sortAvailability(inventoryRows, location);
     }
     const stockByMedicine = Object.create(null);
     const medicationById = contexto ? new Map(resultados.map((med) => [String(med.id), med])) : new Map();
@@ -345,6 +347,7 @@ app.get('/medicamentos', async (req, res, next) => {
           id: stock.farmacia_id,
           name: stock.name,
           city: stock.city,
+          estadoCalc: oh.pharmacyStatus(stock),
           medicines: [],
           availableCount: 0,
         };
@@ -1175,7 +1178,7 @@ app.get('/api/sugerencias', async (req, res, next) => {
     const [meds, syms, servs] = await Promise.all([getMedications(), getSymptoms(), getServices()]);
     const out = [];
 
-    search.searchMedications(meds, q).slice(0, 6).forEach((m) => {
+    search.searchMedicationSuggestions(meds, q).forEach((m) => {
       const sub = [m.concentracion, search.asArray(m.principio_activo)[0] || ''].filter(Boolean).join(' · ');
       out.push({ tipo: 'medicamento', label: m.nombre_comercial, sub, href: `/medicamentos/${m.id}` });
     });

@@ -258,12 +258,98 @@
     var input = wrap.querySelector('[data-search-input]');
     var addButton = wrap.querySelector('[data-search-add]');
     var selectedList = wrap.querySelector('[data-search-selected]');
+    var suggestionBox = wrap.querySelector('[data-search-suggestions]');
     var status = wrap.querySelector('[data-search-status]');
     var hist = wrap.querySelector('[data-history]');
     var HKEY = 'fg_hist';
     var MAX_TERMS = Number(wrap.getAttribute('data-max-terms')) || 5;
     var terms = [];
+    var suggestions = [];
+    var activeSuggestion = -1;
+    var suggestionTimer = null;
+    var suggestionRequest = 0;
+    var suggestionController = null;
     input.removeAttribute('name');
+
+    function closeSuggestions() {
+      if (suggestionController) suggestionController.abort();
+      suggestionRequest += 1;
+      suggestions = [];
+      activeSuggestion = -1;
+      suggestionBox.innerHTML = '';
+      suggestionBox.classList.add('hidden');
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function renderSuggestions(items) {
+      suggestions = items.slice(0, 10);
+      activeSuggestion = -1;
+      suggestionBox.innerHTML = '';
+      if (!suggestions.length) {
+        closeSuggestions();
+        return;
+      }
+      suggestions.forEach(function (item, index) {
+        var option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'search-suggestion';
+        option.id = 'medicine-search-suggestion-' + index;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.setAttribute('data-suggestion-index', String(index));
+        var text = document.createElement('span');
+        text.className = 'search-suggestion-text';
+        var label = document.createElement('strong');
+        label.textContent = item.label;
+        text.appendChild(label);
+        if (item.sub) {
+          var sub = document.createElement('span');
+          sub.className = 'search-suggestion-sub';
+          sub.textContent = item.sub;
+          text.appendChild(sub);
+        }
+        var type = document.createElement('span');
+        type.className = 'search-suggestion-type';
+        type.textContent = item.tipo === 'medicamento' ? 'Medicamento' : item.tipo === 'sintoma' ? 'Síntoma' : 'Servicio';
+        option.appendChild(text);
+        option.appendChild(type);
+        suggestionBox.appendChild(option);
+      });
+      suggestionBox.classList.remove('hidden');
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function requestSuggestions(query) {
+      if (suggestionController) suggestionController.abort();
+      suggestionController = new AbortController();
+      var requestId = ++suggestionRequest;
+      fetch('/api/sugerencias?q=' + encodeURIComponent(query), {
+        headers: { Accept: 'application/json' },
+        signal: suggestionController.signal
+      }).then(function (response) {
+        if (!response.ok) throw new Error('No se pudieron cargar las sugerencias.');
+        return response.json();
+      }).then(function (items) {
+        if (requestId !== suggestionRequest || input.value.trim() !== query) return;
+        renderSuggestions(items);
+      }).catch(function (error) {
+        if (error.name === 'AbortError' || requestId !== suggestionRequest) return;
+        closeSuggestions();
+        status.textContent = 'No se pudieron cargar las sugerencias. Puedes seguir escribiendo y buscar.';
+      });
+    }
+
+    function setActiveSuggestion(index) {
+      activeSuggestion = (index + suggestions.length) % suggestions.length;
+      var options = suggestionBox.querySelectorAll('[data-suggestion-index]');
+      options.forEach(function (option, optionIndex) {
+        var selected = optionIndex === activeSuggestion;
+        option.setAttribute('aria-selected', selected ? 'true' : 'false');
+        option.classList.toggle('active', selected);
+      });
+      input.setAttribute('aria-activedescendant', 'medicine-search-suggestion-' + activeSuggestion);
+    }
 
     function getHist() {
       try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; }
@@ -309,12 +395,13 @@
       addButton.disabled = input.disabled || !input.value.trim();
     }
 
-    function addTerm() {
-      var term = input.value.trim().replace(/\s+/g, ' ');
+    function addTerm(value) {
+      var term = (typeof value === 'string' ? value : input.value).trim().replace(/\s+/g, ' ');
       if (!term) {
         status.textContent = 'Escribe el nombre de un medicamento.';
         return false;
       }
+      closeSuggestions();
       if (term.length < 2) {
         status.textContent = 'Escribe al menos 2 caracteres.';
         return false;
@@ -383,10 +470,36 @@
       }
     });
 
+    suggestionBox.addEventListener('mousedown', function (e) {
+      if (e.target.closest('[data-suggestion-index]')) e.preventDefault();
+    });
+
+    suggestionBox.addEventListener('click', function (e) {
+      var option = e.target.closest('[data-suggestion-index]');
+      if (!option) return;
+      var item = suggestions[Number(option.getAttribute('data-suggestion-index'))];
+      if (!item) return;
+      if (item.tipo === 'medicamento') {
+        input.value = '';
+        addTerm(item.label);
+      } else {
+        window.location.href = item.href;
+      }
+    });
+
     input.addEventListener('input', function () {
       status.textContent = '';
       addButton.disabled = !input.value.trim() || terms.length >= MAX_TERMS;
       if (input.value.trim()) hist.classList.add('hidden');
+      if (suggestionTimer) clearTimeout(suggestionTimer);
+      closeSuggestions();
+      var query = input.value.trim();
+      if (query.length < 2 || terms.length >= MAX_TERMS) {
+        return;
+      }
+      suggestionTimer = setTimeout(function () {
+        requestSuggestions(query);
+      }, 180);
     });
 
     input.addEventListener('focus', function () {
@@ -394,7 +507,28 @@
     });
 
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); addTerm(); }
+      if (suggestions.length && e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveSuggestion(activeSuggestion + 1);
+      } else if (suggestions.length && e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveSuggestion(activeSuggestion < 0 ? suggestions.length - 1 : activeSuggestion - 1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeSuggestion >= 0 && suggestions[activeSuggestion]) {
+          var item = suggestions[activeSuggestion];
+          if (item.tipo === 'medicamento') {
+            input.value = '';
+            addTerm(item.label);
+          } else {
+            window.location.href = item.href;
+          }
+        } else {
+          addTerm();
+        }
+      } else if (e.key === 'Escape') {
+        closeSuggestions();
+      }
     });
 
     addButton.addEventListener('click', addTerm);
@@ -424,6 +558,7 @@
 
     document.addEventListener('click', function (e) {
       if (!wrap.contains(e.target)) hist.classList.add('hidden');
+      if (!wrap.contains(e.target)) closeSuggestions();
     });
     renderTerms();
   }

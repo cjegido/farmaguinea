@@ -20,3 +20,15 @@ test('multi-term medicine search combines matches without duplicates', () => {
 
   assert.deepEqual(results.map((medication) => medication.id), ['m1', 'm3', 'm2']);
 });
+
+test('medicine suggestions prioritize matching commercial names', () => {
+  const medications = [
+    { id: 'm1', nombre_comercial: 'Buscapina Compositum', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm2', nombre_comercial: 'Paracetamol 500mg', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm3', nombre_comercial: 'Efferalgan', principio_activo: ['Paracetamol'], activo: 1 },
+  ];
+
+  const suggestions = search.searchMedicationSuggestions(medications, 'para', 2);
+
+  assert.deepEqual(suggestions.map((medication) => medication.id), ['m2', 'm1']);
+});

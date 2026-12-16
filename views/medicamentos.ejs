@@ -61,7 +61,13 @@
             <a class="pharmacy-result-name" href="/farmacias/<%= pharmacy.id %>">
               <strong><%= pharmacy.name %></strong><% if (pharmacy.city) { %><span class="muted"> · <%= pharmacy.city %></span><% } %>
             </a>
-            <span class="muted small"><%= pharmacy.availableCount %>/<%= pharmacy.medicines.length %> disponibles</span>
+            <div class="pharmacy-result-meta">
+              <span class="pharmacy-status pharmacy-status--<%= pharmacy.estadoCalc.status %>" title="<%= pharmacy.estadoCalc.detail || pharmacy.estadoCalc.label %>">
+                <span class="pharmacy-status-dot" aria-hidden="true"></span>
+                <%= pharmacy.estadoCalc.onDuty ? 'De guardia' : pharmacy.estadoCalc.label %>
+              </span>
+              <span class="muted small"><%= pharmacy.availableCount %>/<%= pharmacy.medicines.length %> disponibles</span>
+            </div>
           </div>
           <% var visibleMedicines = pharmacy.medicines.slice(0, 3); var additionalMedicines = pharmacy.medicines.slice(3); %>
           <ul class="pharmacy-medicine-list">

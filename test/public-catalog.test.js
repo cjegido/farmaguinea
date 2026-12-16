@@ -43,6 +43,7 @@ test('medicine search renders every pharmacy and never renders quantity', async 
       id: stock.farmacia_id,
       name: stock.name,
       city: stock.city,
+      estadoCalc: { status: 'unknown', label: 'Horario no indicado', detail: '', onDuty: false },
       availableCount: Number(stock.is_available) === 1 ? 1 : 0,
       medicines: [{ medicine: medication, stock }],
     })),
@@ -71,6 +72,7 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
       id: 'p1',
       name: 'Farmacia Uno',
       city: 'Malabo',
+      estadoCalc: { status: 'open', label: 'Abierta', detail: 'Cierra a las 20:00', onDuty: false },
       availableCount: 3,
       medicines: [
         { medicine: medications[0], stock: { is_available: 1, precio_xaf: 1200, is_demo: 0 } },
@@ -83,6 +85,7 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
       id: 'p2',
       name: 'Farmacia Dos',
       city: 'Bata',
+      estadoCalc: { status: 'closed', label: 'Cerrada', detail: 'Abre mañana a las 08:00', onDuty: false },
       availableCount: 1,
       medicines: [{ medicine: medications[0], stock: { is_available: 1, precio_xaf: 1500, is_demo: 0 } }],
     },
@@ -111,7 +114,28 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
   assert.equal((visibleRows.match(/class="pharmacy-medicine-row"/g) || []).length, 3);
   assert.match(html, /Ver todos \(1 más\)/);
   assert.match(html, /Farmacia Uno/);
+  assert.match(html, /pharmacy-status--open/);
+  assert.match(html, /pharmacy-status--closed/);
   assert.match(html, /Ibuprofeno/);
+});
+
+test('home medicine search exposes accessible, selectable suggestions', async () => {
+  const html = await ejs.renderFile(path.join(views, 'home.ejs'), {
+    ...common,
+    maxSearchTerms: 5,
+    location: null,
+    nextPath: '/',
+    cities: [],
+    services: [],
+    ailments: [],
+    pharmacies: [],
+    stats: { pharmacies: 0, medications: 0, cities: 0 },
+    currentUser: null,
+  });
+
+  assert.match(html, /aria-autocomplete="list"/);
+  assert.match(html, /id="medicine-search-suggestions"[^>]*role="listbox"/);
+  assert.match(html, /Elige una sugerencia o escribe el medicamento/);
 });
 
 test('multi-medicine results identify every requested search term', async () => {

@@ -94,13 +94,16 @@
   </div>
   <h1>¿Qué medicamentos buscas?</h1>
   <div class="search-wrap" data-search data-max-terms="<%= maxSearchTerms %>">
-    <form id="home-medicine-search" class="search" action="/medicamentos" method="get" autocomplete="off">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-      <input name="q" data-search-input placeholder="Ej. paracetamol" autocomplete="off" aria-label="Añadir un medicamento a la búsqueda">
-      <button class="search-add" type="button" data-search-add>Añadir</button>
-    </form>
+    <div class="search-autocomplete">
+      <form id="home-medicine-search" class="search" action="/medicamentos" method="get" autocomplete="off">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input name="q" data-search-input placeholder="Ej. paracetamol" autocomplete="off" aria-label="Añadir un medicamento a la búsqueda" aria-autocomplete="list" aria-controls="medicine-search-suggestions" aria-expanded="false">
+        <button class="search-add" type="button" data-search-add>Añadir</button>
+      </form>
+      <div id="medicine-search-suggestions" class="search-suggestions hidden" data-search-suggestions role="listbox" aria-label="Sugerencias de búsqueda"></div>
+    </div>
     <ul class="search-selected hidden" data-search-selected aria-label="Medicamentos añadidos"></ul>
-    <p class="search-help">Añade hasta <%= maxSearchTerms %> medicamentos y pulsa Buscar. No mostraremos sugerencias mientras escribes.</p>
+    <p class="search-help">Elige una sugerencia o escribe el medicamento. Puedes añadir hasta <%= maxSearchTerms %> antes de buscar.</p>
     <div class="search-actions">
       <button class="btn" type="submit" form="home-medicine-search">Buscar</button>
     </div>
