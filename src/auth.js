@@ -20,12 +20,56 @@ async function verifyPassword(plain, hash) {
   catch { return false; }
 }
 
-async function findUserByEmail(email) {
-  const rows = await query(
+async function findUserByEmail(email, queryFn = query) {
+  const rows = await queryFn(
     'SELECT * FROM pharmacy_users WHERE email = ? LIMIT 1',
     [String(email || '').trim().toLowerCase()]
   );
   return rows[0] || null;
+}
+
+function normalizePhone(value) {
+  const raw = String(value || '').trim();
+  if (!raw || !/^\+?[\d\s().-]+$/.test(raw)) return null;
+  const digits = raw.replace(/\D/g, '');
+  let normalized;
+  if (raw.startsWith('+')) normalized = `+${digits}`;
+  else if (digits.startsWith('00')) normalized = `+${digits.slice(2)}`;
+  else if (digits.startsWith('240')) normalized = `+${digits}`;
+  else normalized = `+240${digits.replace(/^0+/, '')}`;
+  if (!/^\+[1-9]\d{6,14}$/.test(normalized)) return null;
+  return normalized;
+}
+
+async function findUserByPhone(phone, queryFn = query) {
+  const normalized = normalizePhone(phone);
+  if (!normalized) return null;
+  const rows = await queryFn(
+    "SELECT id, telefono FROM pharmacy_users WHERE telefono IS NOT NULL AND telefono <> ''"
+  );
+  const matches = rows.filter((row) => normalizePhone(row.telefono) === normalized);
+  if (matches.length !== 1) return null;
+  const users = await queryFn('SELECT * FROM pharmacy_users WHERE id = ? LIMIT 1', [matches[0].id]);
+  return users[0] || null;
+}
+
+async function phoneExists(phone, excludeId = null, queryFn = query) {
+  const normalized = normalizePhone(phone);
+  if (!normalized) return false;
+  const rows = await queryFn(
+    "SELECT id, telefono FROM pharmacy_users WHERE telefono IS NOT NULL AND telefono <> ''"
+  );
+  return rows.some((row) =>
+    (excludeId == null || String(row.id) !== String(excludeId)) &&
+    normalizePhone(row.telefono) === normalized
+  );
+}
+
+async function findUserByIdentifier(identifier, queryFn = query) {
+  const value = String(identifier || '').trim();
+  return value.includes('@')
+    ? findUserByEmail(value, queryFn)
+    : findUserByPhone(value, queryFn);
 }
 
 async function findUserById(id) {
@@ -91,6 +135,7 @@ function requireAdmin(req, res, next) {
 
 module.exports = {
   hashPassword, verifyPassword, findUserByEmail, findUserById,
+  findUserByPhone, findUserByIdentifier, phoneExists, normalizePhone,
   createUser, touchLastLogin, publicUser,
   loadCurrentUser, requireAuth, requireAdmin,
 };

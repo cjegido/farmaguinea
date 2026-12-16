@@ -15,6 +15,10 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
   calculado en hora de Guinea Ecuatorial, ficha pública con su catálogo y precios,
   seguimiento con avisos push, WhatsApp, teléfono y mapa.
 - **Servicios** y **Dolencias**: catálogos con sus fichas.
+- **Cuentas de farmacia**: solicitud pendiente de revisión manual, correo de
+  recepción y aprobación, acceso con email o teléfono asociado, gestión de
+  inventario, perfil y estadísticas. El panel admin muestra autorización,
+  representante legal, contacto y ubicación de cada farmacia.
 - **API JSON**: `/api/medicamentos`, `/api/farmacias`, `/api/health`.
 
 ## Tecnología

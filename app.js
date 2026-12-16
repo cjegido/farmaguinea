@@ -168,10 +168,17 @@ async function getSymptoms() {
 async function getServices() {
   return hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden'));
 }
+const PUBLIC_PHARMACY_COLUMNS = [
+  'id', 'name', 'tipo_establecimiento', 'owner_name', 'address', 'street', 'city',
+  'reference_point', 'weekly_schedule', 'duty_shifts', 'phone', 'whatsapp', 'email',
+  'license_number', 'estado', 'latitude', 'longitude', 'is_24h',
+  'verified', 'description', 'created_date', 'updated_date',
+].join(', ');
+
 async function getPharmacies(city) {
   const sql = city
-    ? 'SELECT * FROM pharmacies WHERE city = ? ORDER BY name'
-    : 'SELECT * FROM pharmacies ORDER BY name';
+    ? `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies WHERE city = ? ORDER BY name`
+    : `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies ORDER BY name`;
   return hydrate('pharmacies', await query(sql, city ? [city] : []));
 }
 async function getCities() {
@@ -373,7 +380,10 @@ app.get('/farmacias', async (req, res, next) => {
 
 app.get('/farmacias/:id', async (req, res, next) => {
   try {
-    const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ?', [req.params.id]));
+    const rows = hydrate('pharmacies', await query(
+      `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies WHERE id = ?`,
+      [req.params.id]
+    ));
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrada' });
     const ph = rows[0];
     logEvent(ph.id, 'view');
@@ -450,13 +460,13 @@ app.get('/acceder', (req, res) => {
 app.post('/acceder', async (req, res, next) => {
   try {
     if (demasiadosIntentos(req)) return res.status(429).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Demasiados intentos. Espera unos minutos.', next: '' });
-    const email = (req.body.email || '').trim().toLowerCase();
+    const identifier = String(req.body.identifier || req.body.email || '').trim();
     const password = req.body.password || '';
     const dest = (req.body.next || '').startsWith('/') ? req.body.next : '/panel';
-    const user = await auth.findUserByEmail(email);
+    const user = await auth.findUserByIdentifier(identifier);
     const ok = user && await auth.verifyPassword(password, user.password_hash);
     if (!ok) {
-      return res.status(401).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Correo o contraseña incorrectos.', next: req.body.next || '' });
+      return res.status(401).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Correo, teléfono o contraseña incorrectos.', next: req.body.next || '' });
     }
     if (user.estado === 'suspendida') {
       return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta está suspendida. Contacta con el administrador.', next: '' });
@@ -508,6 +518,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       farmacia: (b.farmacia || '').trim(),
       tipo_establecimiento: (b.tipo_establecimiento || '').trim(),
       owner_name: (b.owner_name || '').trim(),
+      legal_representative: (b.legal_representative || '').trim(),
       license_number: (b.license_number || '').trim(),
       city: (b.city || '').trim(),
       address: (b.address || '').trim(),
@@ -534,11 +545,14 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     }
     const docFile = req.file ? req.file.filename : null;
 
-    if (!form.farmacia || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
+    if (!form.farmacia || !form.owner_name || !form.legal_representative || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
     if (!form.license_number) return fail('Indica el número de autorización del Ministerio de Sanidad.');
     if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
     const exists = await auth.findUserByEmail(form.email);
     if (exists) return fail('Ya existe una cuenta con ese correo.');
+    const accountPhone = form.telefono ? auth.normalizePhone(form.telefono) : null;
+    if (form.telefono && !accountPhone) return fail('Indica un teléfono válido para la cuenta.');
+    if (accountPhone && await auth.phoneExists(accountPhone)) return fail('Ese teléfono ya está asociado a otra cuenta.');
 
     // Coordenadas (opcionales, del mapa)
     const lat = parseFloat(b.latitude); const lng = parseFloat(b.longitude);
@@ -567,11 +581,12 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     const phId = 'ph_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await query(
       `INSERT INTO pharmacies
-        (id, name, tipo_establecimiento, owner_name, city, address, street, reference_point,
+        (id, name, tipo_establecimiento, owner_name, legal_representative, city, address, street, reference_point,
          phone, whatsapp, email, license_number, license_doc, description,
          latitude, longitude, is_24h, weekly_schedule, estado, verified, created_date)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
-      [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.city || null,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
+      [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.legal_representative,
+       form.city || null,
        form.address || null, form.street || null, form.reference_point || null,
        tel240(form.ph_phone), tel240(form.ph_whatsapp), form.email,
        form.license_number, docFile, form.description || null,
@@ -583,7 +598,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     }
     await auth.createUser({
       nombre: form.nombre, email: form.email, password,
-      telefono: tel240(form.telefono), pharmacy_id: phId,
+      telefono: accountPhone, pharmacy_id: phId,
       rol: 'farmacia', estado: 'pendiente',
     });
     const phInfo = { name: form.farmacia, city: form.city, license: form.license_number };
@@ -685,7 +700,16 @@ app.get('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, nex
     const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
     const pharmacy = rows[0] || null;
     const cities = await query('SELECT * FROM cities ORDER BY orden');
-    res.render('panel/perfil', { title: 'Perfil y horarios · Panel', pharmacy, cities, dias: oh.DAYS, active: 'cuenta', flash: req.query.ok || null });
+    res.render('panel/perfil', {
+      title: 'Perfil y horarios · Panel',
+      pharmacy,
+      accountUser: { email: req.currentUser.email, telefono: req.currentUser.telefono },
+      accountPhoneFlash: req.query.accountPhone || null,
+      cities,
+      dias: oh.DAYS,
+      active: 'cuenta',
+      flash: req.query.ok || null,
+    });
   } catch (e) { next(e); }
 });
 
@@ -710,7 +734,7 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
     }
     await query(
       `UPDATE pharmacies SET
-        name=?, tipo_establecimiento=?, owner_name=?, address=?, street=?, city=?,
+        name=?, tipo_establecimiento=?, owner_name=?, legal_representative=?, address=?, street=?, city=?,
         reference_point=?, phone=?, whatsapp=?, email=?, description=?, is_24h=?,
         weekly_schedule=?, duty_shifts=?, updated_date=NOW()
        WHERE id=?`,
@@ -718,6 +742,7 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         (b.name || '').trim() || 'Mi farmacia',
         (b.tipo_establecimiento || '').trim() || null,
         (b.owner_name || '').trim() || null,
+        (b.legal_representative || '').trim() || null,
         (b.address || '').trim() || null,
         (b.street || '').trim() || null,
         (b.city || '').trim() || null,
@@ -733,6 +758,19 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
       ]
     );
     res.redirect('/panel/perfil?ok=1');
+  } catch (e) { next(e); }
+});
+
+app.post('/panel/cuenta/telefono', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+  try {
+    const rawPhone = String(req.body.telefono || '').trim();
+    const phone = rawPhone ? auth.normalizePhone(rawPhone) : null;
+    if (rawPhone && !phone) return res.redirect('/panel/perfil?accountPhone=invalid');
+    if (phone && await auth.phoneExists(phone, req.currentUser.id)) {
+      return res.redirect('/panel/perfil?accountPhone=exists');
+    }
+    await query('UPDATE pharmacy_users SET telefono = ? WHERE id = ?', [phone, req.currentUser.id]);
+    return res.redirect('/panel/perfil?accountPhone=updated');
   } catch (e) { next(e); }
 });
 
@@ -862,6 +900,18 @@ app.get('/selema', async (req, res, next) => {
     const c1 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='activa'"))[0];
     const c2 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='pendiente'"))[0];
     const c3 = (await query('SELECT COUNT(*) AS n FROM pharmacies'))[0];
+    const farmacias = await query(
+      `SELECT p.id, p.name, p.tipo_establecimiento, p.owner_name, p.legal_representative,
+              p.city, p.address, p.street, p.reference_point, p.latitude, p.longitude,
+              p.phone, p.whatsapp, p.email, p.license_number, p.license_doc,
+              p.estado, p.verified,
+              (SELECT u.nombre FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_name,
+              (SELECT u.email FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_email,
+              (SELECT u.telefono FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_phone,
+              (SELECT u.estado FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_status
+       FROM pharmacies p
+       ORDER BY CASE WHEN p.estado = 'pendiente' THEN 0 ELSE 1 END, p.name`
+    );
     const pharmaciesForPushTest = await query(
       `SELECT p.id, p.name, COUNT(s.id) AS follower_count
        FROM pharmacies p
@@ -877,6 +927,7 @@ app.get('/selema', async (req, res, next) => {
       title: 'Administración · FarmaGuinea',
       pendientes, usuarios,
       stats: { activas: c1.n, pendientes: c2.n, farmacias: c3.n },
+      farmacias,
       pharmaciesForPushTest,
       pushTestToken,
       pushTestResult,

@@ -3,7 +3,7 @@
 
 <div class="wrap" style="padding-top:12px">
   <h1 style="margin:6px 0 2px">Perfil y horarios</h1>
-  <p class="muted small" style="margin:0 0 16px">Estos datos se muestran en tu ficha pública y definen tu estado (abierta/cerrada/guardia).</p>
+  <p class="muted small" style="margin:0 0 16px">Los datos de contacto y ubicación aparecen en tu ficha pública. El representante legal se usa para la revisión administrativa.</p>
 
   <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
 
@@ -20,6 +20,9 @@
       </label>
       <label class="fld">Responsable
         <input class="inp" name="owner_name" value="<%= pharmacy.owner_name || '' %>">
+      </label>
+      <label class="fld">Representante legal
+        <input class="inp" name="legal_representative" value="<%= pharmacy.legal_representative || '' %>">
       </label>
       <label class="fld">Ciudad
         <select class="inp" name="city">
@@ -91,6 +94,25 @@
 
     <button class="btn wa" type="submit" style="width:100%">Guardar cambios</button>
   </form>
+
+  <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+    <strong>Acceso a tu cuenta</strong>
+    <p class="muted small" style="margin:0">Puedes iniciar sesión con tu correo o con el teléfono asociado a tu cuenta.</p>
+    <p class="small" style="margin:0"><strong>Correo de acceso:</strong> <%= accountUser.email %></p>
+    <% if (accountPhoneFlash === 'updated') { %>
+      <div class="note" role="status">Teléfono de acceso actualizado.</div>
+    <% } else if (accountPhoneFlash === 'exists') { %>
+      <div class="alert urgente" role="alert">Ese teléfono ya está asociado a otra cuenta.</div>
+    <% } else if (accountPhoneFlash === 'invalid') { %>
+      <div class="alert urgente" role="alert">Introduce un teléfono válido.</div>
+    <% } %>
+    <form method="post" action="/panel/cuenta/telefono" style="display:flex;flex-direction:column;gap:10px">
+      <label class="fld">Teléfono asociado <span class="muted small">(opcional y privado)</span>
+        <input class="inp" name="telefono" type="tel" maxlength="24" value="<%= accountUser.telefono || '' %>" placeholder="+240 555 123 456">
+      </label>
+      <button class="btn" type="submit">Guardar teléfono de acceso</button>
+    </form>
+  </div>
 </div>
 
 <script>

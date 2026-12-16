@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS pharmacies (
   name                VARCHAR(255) NOT NULL,
   tipo_establecimiento VARCHAR(60) NULL,
   owner_name          VARCHAR(255) NULL,
+  legal_representative VARCHAR(255) NULL,
   address             VARCHAR(255) NULL,
   street              VARCHAR(255) NULL,
   city                VARCHAR(80)  NULL,

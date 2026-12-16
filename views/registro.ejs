@@ -36,7 +36,11 @@
       </label>
       <label class="wf"><span class="wf-ico">👤</span> Farmacéutico titular *
         <input class="inp" name="owner_name" data-req value="<%= f.owner_name||'' %>" placeholder="Ej: Juan García Nzang">
-        <small>Nombre del propietario o responsable de la farmacia.</small>
+        <small>Nombre del farmacéutico titular o responsable técnico.</small>
+      </label>
+      <label class="wf"><span class="wf-ico">🪪</span> Representante legal *
+        <input class="inp" name="legal_representative" data-req value="<%= f.legal_representative||'' %>" placeholder="Nombre y apellidos">
+        <small>Puede ser la misma persona que el farmacéutico titular.</small>
       </label>
       <label class="wf"><span class="wf-ico">📞</span> Teléfono *
         <span class="pref-wrap"><span class="pref">+240</span><input class="inp" name="ph_phone" data-req value="<%= f.ph_phone||'' %>" inputmode="tel" placeholder="555 123 456"></span>
@@ -120,6 +124,10 @@
       </label>
       <label class="wf"><span class="wf-ico">✉️</span> Tu correo (para iniciar sesión) *
         <input class="inp" name="email" type="email" data-req value="<%= f.email||'' %>" placeholder="tucorreo@ejemplo.com">
+      </label>
+      <label class="wf"><span class="wf-ico">📱</span> Teléfono asociado a tu cuenta <span class="muted" style="font-weight:400">(opcional)</span>
+        <input class="inp" name="telefono" type="tel" value="<%= f.telefono||'' %>" maxlength="24" placeholder="+240 555 123 456">
+        <small>Podrás iniciar sesión con este número o con tu correo. No se muestra en la ficha pública.</small>
       </label>
       <label class="wf"><span class="wf-ico">🔒</span> Contraseña * <span class="muted" style="font-weight:400">(mín. 8)</span>
         <input class="inp" name="password" type="password" data-req minlength="8" placeholder="••••••••">

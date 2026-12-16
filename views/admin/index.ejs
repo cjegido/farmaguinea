@@ -13,6 +13,49 @@
     <div class="stat-tile"><b><%= stats.farmacias %></b><span>Farmacias</span></div>
   </div>
 
+  <h2 class="section-title" style="margin:0 0 10px">Farmacias registradas (<%= farmacias.length %>)</h2>
+  <% if (!farmacias.length) { %>
+    <div class="empty" style="margin-bottom:20px">Todavía no hay farmacias registradas.</div>
+  <% } else { %>
+    <div class="list" style="margin-bottom:20px">
+      <% farmacias.forEach(function(ph){ %>
+        <article class="row-item" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div>
+              <strong><%= ph.name %></strong>
+              <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="badge <%= ph.estado === 'activa' || ph.estado === 'aprobada' ? 'open' : 'unknown' %>"><%= ph.estado || 'Sin estado' %></span>
+              <% if (Number(ph.verified) === 1) { %><span class="badge open">Verificada</span><% } %>
+            </div>
+          </div>
+          <div class="small"><strong>Farmacéutico titular / responsable:</strong> <%= ph.owner_name || 'No indicado' %></div>
+          <div class="small"><strong>Representante legal:</strong> <%= ph.legal_representative || 'No indicado' %></div>
+          <div class="small">
+            <strong>Permiso del Ministerio:</strong> <%= ph.license_number || 'No indicado' %>
+            <% if (ph.license_doc) { %> · <a href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Ver documento PDF</a><% } else { %> · PDF no adjunto<% } %>
+          </div>
+          <div class="small"><strong>Teléfono:</strong> <%= ph.phone || 'No indicado' %> · <strong>WhatsApp:</strong> <%= ph.whatsapp || 'No indicado' %></div>
+          <div class="small"><strong>Correo de contacto:</strong> <%= ph.email || 'No indicado' %></div>
+          <div class="small">
+            <strong>Ubicación:</strong> <%= [ph.address, ph.street, ph.city].filter(Boolean).join(', ') || 'No indicada' %>
+            <% if (ph.reference_point) { %> · <strong>Referencia:</strong> <%= ph.reference_point %><% } %>
+            <% if (ph.latitude != null && ph.longitude != null) { %>
+              · <a href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Ver mapa</a>
+            <% } %>
+          </div>
+          <div class="muted small">
+            <strong>Cuenta:</strong> <%= ph.account_name || 'Sin usuario vinculado' %>
+            <% if (ph.account_email) { %> · <%= ph.account_email %><% } %>
+            <% if (ph.account_phone) { %> · Tel. acceso: <%= ph.account_phone %><% } %>
+            <% if (ph.account_status) { %> · <%= ph.account_status %><% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+
   <section class="detail-card" style="margin-bottom:20px">
     <h2 class="section-title" style="margin:0 0 8px">Prueba de notificaciones push</h2>
     <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a todos los seguidores de una farmacia, sin modificar su catálogo.</p>
