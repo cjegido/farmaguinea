@@ -44,6 +44,10 @@ app.get('/service-worker.js', (req, res) => {
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Cabeceras de seguridad básicas
 app.use((req, res, next) => {
