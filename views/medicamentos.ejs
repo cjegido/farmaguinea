@@ -43,7 +43,7 @@
   <% if (contexto && contexto.tipo==='sintoma') { %>
     <div class="note">Medicamentos para <strong><%= contexto.sintoma.nombre %></strong>.<% if (contexto.sintoma.aviso) { %><br><span class="muted small"><%= contexto.sintoma.aviso %></span><% } %></div>
   <% } else if (contexto && contexto.tipo==='texto') { %>
-    <p class="muted small"><%= resultados.length %> resultado(s) para “<strong><%= contexto.q %></strong>”.</p>
+    <p class="muted small"><%= resultados.length %> resultado(s) para <strong><%= contexto.q %></strong>.</p>
   <% } else if (contexto && contexto.tipo==='categoria') { %>
     <p class="muted small"><strong><%= categorias[contexto.categoria]||contexto.categoria %></strong> · <%= resultados.length %> medicamento(s).</p>
   <% } %>

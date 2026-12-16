@@ -51,6 +51,24 @@ test('medicine search renders every pharmacy and never renders quantity', async 
   assert.doesNotMatch(html, /98765/);
 });
 
+test('multi-medicine results identify every requested search term', async () => {
+  const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
+    ...common,
+    q: '',
+    sintoma: '',
+    categoria: '',
+    contexto: { tipo: 'texto', q: '“Paracetamol” + “Ibuprofeno”' },
+    resultados: [],
+    stockByMedicine: {},
+    hasDemoStock: false,
+    location: null,
+    cities: [],
+    nextPath: '/medicamentos?q=Paracetamol&q=Ibuprofeno',
+  });
+
+  assert.match(html, /0 resultado\(s\) para <strong>“Paracetamol” \+ “Ibuprofeno”<\/strong>/);
+});
+
 test('pharmacy profile lists medicines and offers browser follow', async () => {
   const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
     ...common,

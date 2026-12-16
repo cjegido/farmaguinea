@@ -1,5 +1,7 @@
 'use strict';
 
+const MAX_SEARCH_TERMS = 5;
+
 // Normaliza texto para buscar sin importar acentos/mayúsculas.
 function normalize(s) {
   return String(s || '')
@@ -43,6 +45,19 @@ function searchMedications(meds, q) {
     .map((x) => x.m);
 }
 
+function combineMedicationResults(groups) {
+  const seen = new Set();
+  const results = [];
+  for (const group of groups) {
+    for (const medication of group) {
+      if (seen.has(medication.id)) continue;
+      seen.add(medication.id);
+      results.push(medication);
+    }
+  }
+  return results;
+}
+
 // Encuentra un síntoma por nombre o sinónimo.
 function matchSymptom(symptoms, q) {
   const nq = normalize(q);
@@ -64,4 +79,12 @@ function medicationsForPrincipios(meds, principios) {
   });
 }
 
-module.exports = { normalize, asArray, searchMedications, matchSymptom, medicationsForPrincipios };
+module.exports = {
+  MAX_SEARCH_TERMS,
+  normalize,
+  asArray,
+  searchMedications,
+  combineMedicationResults,
+  matchSymptom,
+  medicationsForPrincipios,
+};

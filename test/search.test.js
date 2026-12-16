@@ -1,0 +1,22 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const search = require('../src/search');
+
+test('multi-term medicine search combines matches without duplicates', () => {
+  const medications = [
+    { id: 'm1', nombre_comercial: 'Paracetamol', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm2', nombre_comercial: 'Ibuprofeno', principio_activo: ['Ibuprofeno'], activo: 1 },
+    { id: 'm3', nombre_comercial: 'Paracetamol Forte', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm4', nombre_comercial: 'Paracetamol inactivo', principio_activo: ['Paracetamol'], activo: 0 },
+  ];
+
+  const results = search.combineMedicationResults([
+    search.searchMedications(medications, 'paracetamol'),
+    search.searchMedications(medications, 'ibuprofeno'),
+    search.searchMedications(medications, 'PARACETAMOL'),
+  ]);
+
+  assert.deepEqual(results.map((medication) => medication.id), ['m1', 'm3', 'm2']);
+});

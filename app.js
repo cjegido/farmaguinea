@@ -250,6 +250,7 @@ app.get('/', async (req, res, next) => {
     res.render('home', {
       title: 'FarmaGuinea · Encuentra tus medicamentos en Guinea Ecuatorial',
       cities, services, ailments,
+      maxSearchTerms: search.MAX_SEARCH_TERMS,
       location: getLocation(req, cities),
       nextPath: req.originalUrl,
       stats: { pharmacies: phs.length, medications: meds[0].n, cities: cities.length },
@@ -260,7 +261,17 @@ app.get('/', async (req, res, next) => {
 
 app.get('/medicamentos', async (req, res, next) => {
   try {
-    const q = (req.query.q || '').trim();
+    const queryTerms = (Array.isArray(req.query.q) ? req.query.q : [req.query.q])
+      .filter((term) => typeof term === 'string')
+      .map((term) => term.trim())
+      .filter(Boolean);
+    if (queryTerms.length > search.MAX_SEARCH_TERMS) {
+      return res.status(400).render('error', {
+        title: 'Búsqueda demasiado larga',
+        message: `Puedes buscar hasta ${search.MAX_SEARCH_TERMS} medicamentos a la vez.`,
+      });
+    }
+    const q = queryTerms.length === 1 ? queryTerms[0] : '';
     const sintoma = (req.query.sintoma || '').trim();
     const categoria = (req.query.categoria || '').trim();
     const [meds, cities] = await Promise.all([getMedications(), getCities()]);
@@ -275,9 +286,21 @@ app.get('/medicamentos', async (req, res, next) => {
         resultados = search.medicationsForPrincipios(meds, s.principios);
         contexto = { tipo: 'sintoma', sintoma: s };
       }
-    } else if (q) {
-      resultados = search.searchMedications(meds, q);
-      contexto = { tipo: 'texto', q };
+    } else if (queryTerms.length) {
+      let symptoms = null;
+      const resultGroups = [];
+      for (const term of queryTerms) {
+        if (search.normalize(term).length < 2) { resultGroups.push([]); continue; }
+        let matches = search.searchMedications(meds, term);
+        if (!matches.length) {
+          if (!symptoms) symptoms = await getSymptoms();
+          const matchedSymptom = search.matchSymptom(symptoms, term);
+          if (matchedSymptom) matches = search.medicationsForPrincipios(meds, matchedSymptom.principios);
+        }
+        resultGroups.push(matches);
+      }
+      resultados = search.combineMedicationResults(resultGroups);
+      contexto = { tipo: 'texto', q: queryTerms.map((term) => `“${term}”`).join(' + ') };
     } else if (categoria) {
       resultados = meds.filter((m) => m.categoria === categoria);
       contexto = { tipo: 'categoria', categoria };

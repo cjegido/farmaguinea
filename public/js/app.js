@@ -1,4 +1,4 @@
-/* FarmaGuinea · interacciones de cliente (onboarding, ciudad, búsqueda predictiva) */
+/* FarmaGuinea · interacciones de cliente (onboarding, ciudad, búsqueda) */
 (function () {
   var cityBtn = document.querySelector('[data-city]');
   var cityMenu = document.querySelector('[data-city-menu]');
@@ -251,23 +251,19 @@
     });
   }
 
-  // ---------- Búsqueda predictiva + historial ----------
+  // ---------- Búsqueda de varios medicamentos ----------
   var wrap = document.querySelector('[data-search]');
   if (wrap) {
     var form = wrap.querySelector('form');
-    var input = wrap.querySelector('input[name="q"]');
-    var box = wrap.querySelector('[data-suggest]');
+    var input = wrap.querySelector('[data-search-input]');
+    var addButton = wrap.querySelector('[data-search-add]');
+    var selectedList = wrap.querySelector('[data-search-selected]');
+    var status = wrap.querySelector('[data-search-status]');
     var hist = wrap.querySelector('[data-history]');
     var HKEY = 'fg_hist';
-    var items = [];
-    var active = -1;
-    var timer = null;
+    var MAX_TERMS = Number(wrap.getAttribute('data-max-terms')) || 5;
+    var terms = [];
 
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-      });
-    }
     function getHist() {
       try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; }
     }
@@ -282,63 +278,114 @@
       setHist(arr);
     }
 
+    function renderTerms() {
+      selectedList.innerHTML = '';
+      form.querySelectorAll('[data-selected-term]').forEach(function (field) { field.remove(); });
+      terms.forEach(function (term, index) {
+        var hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'q';
+        hidden.value = term;
+        hidden.setAttribute('data-selected-term', '');
+        form.appendChild(hidden);
+
+        var chip = document.createElement('li');
+        chip.className = 'search-term';
+        var label = document.createElement('span');
+        label.textContent = term;
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('data-remove-term', String(index));
+        remove.setAttribute('aria-label', 'Quitar ' + term);
+        chip.appendChild(label);
+        chip.appendChild(remove);
+        selectedList.appendChild(chip);
+      });
+      selectedList.classList.toggle('hidden', terms.length === 0);
+      input.disabled = terms.length >= MAX_TERMS;
+      input.placeholder = input.disabled ? 'Límite de ' + MAX_TERMS + ' medicamentos alcanzado' : 'Ej. paracetamol';
+      addButton.disabled = input.disabled || !input.value.trim();
+    }
+
+    function addTerm() {
+      var term = input.value.trim().replace(/\s+/g, ' ');
+      if (!term) {
+        status.textContent = 'Escribe el nombre de un medicamento.';
+        return false;
+      }
+      if (term.length < 2) {
+        status.textContent = 'Escribe al menos 2 caracteres.';
+        return false;
+      }
+      if (terms.some(function (item) { return item.toLowerCase() === term.toLowerCase(); })) {
+        input.value = '';
+        status.textContent = 'Ese medicamento ya está en la lista.';
+        renderTerms();
+        return true;
+      }
+      if (terms.length >= MAX_TERMS) {
+        status.textContent = 'Puedes buscar hasta ' + MAX_TERMS + ' medicamentos a la vez.';
+        return false;
+      }
+      terms.push(term);
+      input.value = '';
+      status.textContent = term + ' añadido. ' + terms.length + ' de ' + MAX_TERMS + '.';
+      hist.classList.add('hidden');
+      renderTerms();
+      input.focus();
+      return true;
+    }
+
     function renderHist() {
       var arr = getHist();
-      if (!arr.length) { hist.classList.add('hidden'); hist.innerHTML = ''; return; }
-      var html = '<span class="h-label">Búsquedas recientes</span>';
-      html += arr.map(function (t) {
-        return '<span class="h-chip"><a href="/medicamentos?q=' + encodeURIComponent(t) + '">' + esc(t) + '</a>' +
-          '<button type="button" data-del="' + esc(t) + '" aria-label="Quitar">&times;</button></span>';
-      }).join('');
-      hist.innerHTML = html;
+      hist.innerHTML = '';
+      if (!arr.length) { hist.classList.add('hidden'); return; }
+      var label = document.createElement('span');
+      label.className = 'h-label';
+      label.textContent = 'Búsquedas recientes';
+      hist.appendChild(label);
+      arr.forEach(function (term) {
+        var chip = document.createElement('span');
+        chip.className = 'h-chip';
+        var add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'h-term';
+        add.textContent = term;
+        add.setAttribute('data-history-term', term);
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('data-del', term);
+        remove.setAttribute('aria-label', 'Quitar ' + term + ' del historial');
+        chip.appendChild(add);
+        chip.appendChild(remove);
+        hist.appendChild(chip);
+      });
       hist.classList.remove('hidden');
     }
-    hist && hist.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-del]');
-      if (!b) return;
-      e.preventDefault();
-      var term = b.getAttribute('data-del');
-      setHist(getHist().filter(function (t) { return t !== term; }));
-      renderHist();
-      input.focus();
+
+    hist.addEventListener('click', function (e) {
+      var remove = e.target.closest('[data-del]');
+      if (remove) {
+        e.preventDefault();
+        var removedTerm = remove.getAttribute('data-del');
+        setHist(getHist().filter(function (term) { return term !== removedTerm; }));
+        renderHist();
+        return;
+      }
+      var recent = e.target.closest('[data-history-term]');
+      if (recent) {
+        e.preventDefault();
+        input.value = recent.getAttribute('data-history-term');
+        addTerm();
+      }
     });
 
-    var ICON = {
-      medicamento: ['#e7f4ef', '#0a7553', '℞'],
-      sintoma: ['#fdeaf3', '#d6459a', '•'],
-      servicio: ['#e7f0fe', '#2f73e0', '+'],
-    };
-    function renderBox() {
-      if (!items.length) { box.classList.add('hidden'); box.innerHTML = ''; active = -1; return; }
-      box.innerHTML = items.map(function (it, n) {
-        var m = ICON[it.tipo] || ICON.medicamento;
-        return '<a href="' + esc(it.href) + '" class="s-row' + (n === active ? ' active' : '') + '" data-n="' + n + '">' +
-          '<span class="s-ico" style="background:' + m[0] + ';color:' + m[1] + '">' + m[2] + '</span>' +
-          '<span class="s-txt"><span class="s-main">' + esc(it.label) + '</span>' +
-          (it.sub ? '<span class="s-sub">' + esc(it.sub) + '</span>' : '') + '</span>' +
-          '<span class="s-tag">' + esc(it.tipo) + '</span></a>';
-      }).join('');
-      box.classList.remove('hidden');
-      hist.classList.add('hidden');
-    }
-
-    function fetchSuggest(q) {
-      fetch('/api/sugerencias?q=' + encodeURIComponent(q))
-        .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (data) {
-          if (document.activeElement !== input) return;
-          items = Array.isArray(data) ? data : [];
-          active = -1;
-          renderBox();
-        })
-        .catch(function () {});
-    }
-
     input.addEventListener('input', function () {
-      var q = input.value.trim();
-      clearTimeout(timer);
-      if (q.length < 2) { items = []; renderBox(); renderHist(); return; }
-      timer = setTimeout(function () { fetchSuggest(q); }, 180);
+      status.textContent = '';
+      addButton.disabled = !input.value.trim() || terms.length >= MAX_TERMS;
+      if (input.value.trim()) hist.classList.add('hidden');
     });
 
     input.addEventListener('focus', function () {
@@ -346,18 +393,38 @@
     });
 
     input.addEventListener('keydown', function (e) {
-      if (box.classList.contains('hidden') || !items.length) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % items.length; renderBox(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + items.length) % items.length; renderBox(); }
-      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); window.location.href = items[active].href; }
-      else if (e.key === 'Escape') { items = []; renderBox(); }
+      if (e.key === 'Enter') { e.preventDefault(); addTerm(); }
     });
 
-    form.addEventListener('submit', function () { pushHist(input.value); });
+    addButton.addEventListener('click', addTerm);
+
+    selectedList.addEventListener('click', function (e) {
+      var remove = e.target.closest('[data-remove-term]');
+      if (!remove) return;
+      terms.splice(Number(remove.getAttribute('data-remove-term')), 1);
+      status.textContent = '';
+      renderTerms();
+      input.focus();
+    });
+
+    form.addEventListener('submit', function (e) {
+      if (input.value.trim() && !addTerm()) {
+        e.preventDefault();
+        return;
+      }
+      if (!terms.length) {
+        e.preventDefault();
+        status.textContent = 'Añade al menos un medicamento para buscar.';
+        input.focus();
+        return;
+      }
+      terms.forEach(pushHist);
+    });
 
     document.addEventListener('click', function (e) {
-      if (!wrap.contains(e.target)) { box.classList.add('hidden'); hist.classList.add('hidden'); }
+      if (!wrap.contains(e.target)) hist.classList.add('hidden');
     });
+    renderTerms();
   }
 
   // ---------- PWA: service worker + instalar ----------
