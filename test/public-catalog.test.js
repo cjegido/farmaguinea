@@ -152,7 +152,8 @@ test('home medicine search exposes accessible, selectable suggestions', async ()
   assert.match(html, /aria-autocomplete="list"/);
   assert.match(html, /id="medicine-search-suggestions"[^>]*role="listbox"/);
   assert.match(html, /Elige una sugerencia o escribe el medicamento/);
-  assert.match(html, /data-city-choice>Elegir ciudad ahora/);
+  assert.match(html, /data-city-filter/);
+  assert.match(html, /data-use-location/);
 });
 
 test('multi-medicine results identify every requested search term', async () => {
@@ -186,6 +187,102 @@ test('public header leaves pharmacy account access in its dedicated portal', asy
   assert.match(header, /href="\/publica"/);
   assert.match(portal, /href="\/acceder">Iniciar sesión<\/a>/);
   assert.match(portal, /href="\/registro">Crear cuenta de farmacia<\/a>/);
+});
+
+test('admin analytics view presents aggregate usage and PWA installation metrics', async () => {
+  const html = await ejs.renderFile(path.join(views, 'admin', 'estadisticas.ejs'), {
+    ...common,
+    title: 'Estadísticas del sitio',
+    totals: {
+      visits: 42,
+      installs: 3,
+      searches: 18,
+      contacts: 7,
+      installPrompts: 10,
+      installAccepted: 4,
+      installDismissed: 2,
+      pwaOpens: 5,
+      whatsapp: 5,
+      phone: 2,
+    },
+    pages: [{ label: 'Inicio', count: 25 }],
+    days: [{ date: '2026-12-17', label: '17', views: 10, installs: 1 }],
+  });
+
+  assert.match(html, /Visitas a páginas/);
+  assert.match(html, /Instalaciones confirmadas/);
+  assert.match(html, /Búsquedas realizadas/);
+  assert.match(html, /Páginas más visitadas/);
+  assert.match(html, /no recogen IP, identificadores de usuario, ubicación exacta ni el texto buscado/);
+});
+
+test('pharmacy registration asks only for basic verification and account details', async () => {
+  const html = await ejs.renderFile(path.join(views, 'registro.ejs'), {
+    ...common,
+    title: 'Registro',
+    active: 'cuenta',
+    currentUser: null,
+    cities: [{ name: 'Malabo' }],
+    error: null,
+    form: {},
+  });
+
+  for (const field of ['farmacia', 'city', 'license_number', 'nombre', 'email', 'password']) {
+    assert.match(html, new RegExp(`name="${field}"[^>]*required`));
+  }
+  assert.match(html, /name="ph_phone" type="tel"/);
+  assert.doesNotMatch(html, /name="ph_phone"[^>]*required/);
+  assert.doesNotMatch(html, /data-step|name="(owner_name|legal_representative|ph_whatsapp|address|documento|servicios)"/);
+});
+
+test('home keeps the onboarding location choice and highlights medicines and nearby pharmacies', async () => {
+  const html = await ejs.renderFile(path.join(views, 'home.ejs'), {
+    ...common,
+    title: 'FarmaGuinea',
+    active: 'home',
+    currentUser: null,
+    cities: [{ name: 'Malabo', lat: 3.75, lon: 8.78 }],
+    location: { city: 'Malabo', source: 'ip', latitude: 3.75, longitude: 8.78 },
+    nextPath: '/',
+    maxSearchTerms: 3,
+    pharmacies: [{
+      id: 'p1',
+      name: 'Farmacia Centro',
+      street: 'Centro',
+      distance_km: 2.3,
+      estadoCalc: { status: 'open', label: 'Abierta' },
+    }],
+  });
+
+  assert.equal((html.match(/data-slide/g) || []).length, 3);
+  assert.match(html, /Hemos detectado que estás en Malabo/);
+  assert.match(html, /name="next" value="\/"/);
+  assert.match(html, /Encuentra tus medicamentos/);
+  assert.match(html, /data-search-input/);
+  assert.match(html, /data-use-location/);
+  assert.match(html, /Farmacias cerca de ti/);
+  assert.match(html, /Farmacia Centro/);
+  assert.match(html, /home-pharmacy-invite/);
+  assert.doesNotMatch(html, /home-stats|home-how|home-services/);
+});
+
+test('onboarding requires a city when no location is detected', async () => {
+  const html = await ejs.renderFile(path.join(views, 'home.ejs'), {
+    ...common,
+    title: 'FarmaGuinea',
+    active: 'home',
+    currentUser: null,
+    cities: [{ name: 'Malabo' }, { name: 'Bata' }],
+    location: null,
+    nextPath: '/',
+    maxSearchTerms: 3,
+    pharmacies: [],
+  });
+
+  assert.match(html, /¿En qué ciudad buscas\?/);
+  assert.match(html, /<option value="" disabled selected>Elige una ciudad<\/option>/);
+  assert.match(html, /<option value="Bata"\s*>Bata<\/option>/);
+  assert.match(html, /data-onb-location-form/);
 });
 
 test('pharmacy profile lists medicines and offers browser follow', async () => {

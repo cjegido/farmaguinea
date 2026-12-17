@@ -1,45 +1,69 @@
 <%- include('partials/header', { title, active:'farmacias' }) %>
 
 <div class="wrap pharmacy-directory">
-  <h1><%= city ? (guardia ? 'Farmacias de guardia en ' : 'Farmacias en ') + city : 'Farmacias' %></h1>
+  <div class="pharmacy-directory-head">
+    <div>
+      <p class="eyebrow">Directorio</p>
+      <h1><%= city ? (guardia ? 'Farmacias de guardia' : 'Farmacias cerca de ti') : 'Encuentra farmacias cercanas' %></h1>
+      <% if (city) { %><p class="directory-city"><%= city %></p><% } %>
+    </div>
+    <%- include('partials/location-picker', { cities, location, nextPath }) %>
+  </div>
 
   <% if (!city) { %>
-    <div class="empty">
-      Selecciona tu ciudad para ver las farmacias cercanas.
-      <a href="/">Elegir ciudad</a>
+    <div class="location-empty">
+      <p>Elige tu ciudad o usa tu ubicación para ver las farmacias cercanas.</p>
     </div>
   <% } else { %>
     <% if (neighborhoods.length > 1) { %>
       <form class="pharmacy-area-filter" action="/farmacias" method="get">
         <% if (!location) { %><input type="hidden" name="city" value="<%= city %>"><% } %>
         <% if (guardia) { %><input type="hidden" name="guardia" value="1"><% } %>
-        <label for="pharmacy-neighborhood">Barrio</label>
-        <select id="pharmacy-neighborhood" name="barrio">
-          <option value="">Todos los barrios</option>
-          <% neighborhoods.forEach(function(neighborhood){ %>
-            <option value="<%= neighborhood %>" <%= selectedNeighborhood === neighborhood ? 'selected' : '' %>><%= neighborhood %></option>
-          <% }) %>
-        </select>
-        <button type="submit">Filtrar</button>
+        <label for="pharmacy-neighborhood">Filtrar por barrio</label>
+        <div class="pharmacy-area-control">
+          <select id="pharmacy-neighborhood" name="barrio">
+            <option value="">Todos los barrios</option>
+            <% neighborhoods.forEach(function(neighborhood){ %>
+              <option value="<%= neighborhood %>" <%= selectedNeighborhood === neighborhood ? 'selected' : '' %>><%= neighborhood %></option>
+            <% }) %>
+          </select>
+          <button type="submit">Aplicar</button>
+        </div>
       </form>
     <% } %>
 
     <% if (!pharmacies.length) { %>
-      <div class="empty">
+      <div class="location-empty">
         <%= selectedNeighborhood ? 'No hay farmacias en este barrio.' : guardia ? 'No hay farmacias de guardia en esta ciudad.' : 'No hay farmacias registradas en esta ciudad.' %>
       </div>
     <% } else { %>
-      <div class="pharmacy-directory-list">
-        <% pharmacies.forEach(function(pharmacy){ %>
-          <a class="pharmacy-directory-item" href="/farmacias/<%= pharmacy.id %>">
-            <span class="pharmacy-directory-main">
-              <strong><%= pharmacy.name %></strong>
-              <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
-            </span>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          </a>
-        <% }) %>
+      <div class="pharmacy-list-tools">
+        <p>Ordenadas por distancia aproximada desde <strong><%= city %></strong>.</p>
+        <button class="btn ghost" type="button" data-sort-nearby>Usar mi ubicación</button>
+        <p class="location-status" data-sort-status role="status" aria-live="polite"></p>
       </div>
+
+      <ul class="pharmacy-directory-list" data-pharmacy-list>
+        <% pharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; %>
+          <li class="pharmacy-directory-row" data-pharmacy-item
+            data-lat="<%= pharmacy.latitude == null ? '' : pharmacy.latitude %>"
+            data-lon="<%= pharmacy.longitude == null ? '' : pharmacy.longitude %>">
+            <a class="pharmacy-directory-item" href="/farmacias/<%= pharmacy.id %>">
+              <span class="pharmacy-directory-main">
+                <span class="pharmacy-directory-meta">
+                  <% if (status.label) { %><span class="pharmacy-list-status <%= status.status === 'open' ? 'is-open' : status.status === 'closed' ? 'is-closed' : '' %>"><%= status.label %></span><% } %>
+                  <span class="pharmacy-distance" data-pharmacy-distance>
+                    <%= pharmacy.distance_km == null ? 'Distancia sin datos' : 'Aprox. ' + (pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km') %>
+                  </span>
+                </span>
+                <strong><%= pharmacy.name %></strong>
+                <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
+              </span>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
     <% } %>
   <% } %>
 </div>

@@ -12,6 +12,10 @@
     <div class="stat-tile"><b><%= stats.activas %></b><span>Activas</span></div>
     <div class="stat-tile"><b><%= stats.farmacias %></b><span>Farmacias</span></div>
   </div>
+  <a class="detail-card admin-analytics-link" href="/selema/estadisticas">
+    <span><strong>Estadísticas del sitio</strong><small>Visitas, búsquedas, instalaciones PWA y contactos</small></span>
+    <span aria-hidden="true">→</span>
+  </a>
 
   <h2 class="section-title" style="margin:0 0 10px">Farmacias registradas (<%= farmacias.length %>)</h2>
   <% if (!farmacias.length) { %>

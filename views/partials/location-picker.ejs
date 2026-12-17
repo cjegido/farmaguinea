@@ -1,0 +1,45 @@
+<div class="location-picker" data-location-picker>
+  <button class="location-trigger" type="button" data-city aria-haspopup="dialog" aria-expanded="false" aria-controls="location-picker-menu">
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+    </svg>
+    <span class="location-trigger-copy">
+      <small><%= location && location.source === 'ip' ? 'Hemos detectado que estás en' : location ? 'Tu ciudad seleccionada' : 'Elegir ciudad' %></small>
+      <strong><%= location ? location.city : 'Elegir ciudad' %></strong>
+    </span>
+    <svg class="location-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="m7 10 5 5 5-5"/>
+    </svg>
+  </button>
+
+  <div class="location-menu card hidden" id="location-picker-menu" data-city-menu role="dialog" aria-label="Elegir ubicación">
+    <div class="location-menu-head">
+      <div><strong>¿Dónde estás?</strong><small>Elige una ciudad para encontrar farmacias cercanas.</small></div>
+      <button class="location-close" type="button" data-close-location aria-label="Cerrar">×</button>
+    </div>
+
+    <button class="location-use" type="button" data-use-location>
+      <span class="location-use-icon" aria-hidden="true">⌖</span>
+      <span><strong>Usar mi ubicación</strong><small>Encontrar la ciudad más cercana</small></span>
+      <span class="location-use-arrow" aria-hidden="true">→</span>
+    </button>
+    <p class="location-status" data-location-status role="status" aria-live="polite"></p>
+
+    <label class="location-search">
+      <span class="sr-only">Buscar ciudad</span>
+      <input class="inp" type="search" data-city-filter placeholder="Buscar ciudad">
+    </label>
+    <div class="location-options" data-city-options>
+      <% cities.forEach(function(city){ %>
+        <a class="location-option" href="/ubicacion?city=<%= encodeURIComponent(city.name) %>&amp;next=<%= encodeURIComponent(nextPath) %>"
+          data-city-option data-name="<%= city.name %>" data-lat="<%= city.lat == null ? '' : city.lat %>" data-lon="<%= city.lon == null ? '' : city.lon %>">
+          <span><%= city.name %></span>
+          <% if (location && location.city === city.name) { %><span class="location-current">Actual</span><% } %>
+        </a>
+      <% }) %>
+    </div>
+    <% if (location && location.source === 'manual') { %>
+      <a class="location-approx" href="/ubicacion?auto=1&amp;next=<%= encodeURIComponent(nextPath) %>">Usar ubicación aproximada</a>
+    <% } %>
+  </div>
+</div>

@@ -1,0 +1,83 @@
+<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+<% var maxViews = Math.max(1, ...days.map(function(day){ return day.views; })); %>
+<% var maxInstalls = Math.max(1, ...days.map(function(day){ return day.installs; })); %>
+
+<div class="wrap admin-analytics">
+  <div class="admin-analytics-heading">
+    <div>
+      <p class="eyebrow">Actividad de FarmaGuinea</p>
+      <h1>Estadísticas</h1>
+      <p class="muted small">Resumen agregado de los últimos 30 días.</p>
+    </div>
+    <a class="btn ghost" href="/selema">Volver al panel</a>
+  </div>
+
+  <div class="admin-analytics-summary">
+    <article class="stat-tile"><b><%= totals.visits %></b><span>Visitas a páginas</span></article>
+    <article class="stat-tile"><b><%= totals.installs %></b><span>Instalaciones confirmadas</span></article>
+    <article class="stat-tile"><b><%= totals.searches %></b><span>Búsquedas realizadas</span></article>
+    <article class="stat-tile"><b><%= totals.contacts %></b><span>Clics de contacto</span></article>
+  </div>
+
+  <section class="detail-card admin-analytics-card">
+    <h2 class="section-title">Visitas por día</h2>
+    <% if (days.some(function(day){ return day.views > 0; })) { %>
+      <div class="bars analytics-bars" aria-label="Visitas diarias durante los últimos 30 días">
+        <% days.forEach(function(day){ %>
+          <div class="bar-col" title="<%= day.date %>: <%= day.views %> visitas">
+            <div class="bar" style="height:<%= Math.round(day.views / maxViews * 100) %>%"></div>
+            <span class="bar-lbl"><%= day.label %></span>
+          </div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p class="muted small">Aún no hay visitas registradas.</p>
+    <% } %>
+  </section>
+
+  <section class="detail-card admin-analytics-card">
+    <h2 class="section-title">Instalaciones PWA por día</h2>
+    <% if (days.some(function(day){ return day.installs > 0; })) { %>
+      <div class="bars analytics-bars" aria-label="Instalaciones confirmadas durante los últimos 30 días">
+        <% days.forEach(function(day){ %>
+          <div class="bar-col" title="<%= day.date %>: <%= day.installs %> instalaciones">
+            <div class="bar analytics-install-bar" style="height:<%= Math.round(day.installs / maxInstalls * 100) %>%"></div>
+            <span class="bar-lbl"><%= day.label %></span>
+          </div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p class="muted small">Aún no hay instalaciones confirmadas.</p>
+    <% } %>
+    <p class="muted small admin-analytics-note">La confirmación automática está disponible en navegadores compatibles. En iPhone/iPad se muestran las aperturas desde la pantalla de inicio, no una confirmación de instalación.</p>
+  </section>
+
+  <section class="detail-card admin-analytics-card">
+    <h2 class="section-title">Páginas más visitadas</h2>
+    <% if (pages.length) { %>
+      <ul class="analytics-list">
+        <% pages.forEach(function(page){ %>
+          <li><span><%= page.label %></span><strong><%= page.count %></strong></li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p class="muted small">Todavía no hay datos para este periodo.</p>
+    <% } %>
+  </section>
+
+  <section class="detail-card admin-analytics-card">
+    <h2 class="section-title">Uso y contactos</h2>
+    <ul class="analytics-list">
+      <li><span>Prompts de instalación mostrados</span><strong><%= totals.installPrompts %></strong></li>
+      <li><span>Prompts aceptados</span><strong><%= totals.installAccepted %></strong></li>
+      <li><span>Prompts rechazados</span><strong><%= totals.installDismissed %></strong></li>
+      <li><span>Aperturas desde una PWA instalada</span><strong><%= totals.pwaOpens %></strong></li>
+      <li><span>Contactos por WhatsApp</span><strong><%= totals.whatsapp %></strong></li>
+      <li><span>Llamadas iniciadas</span><strong><%= totals.phone %></strong></li>
+    </ul>
+  </section>
+
+  <p class="admin-analytics-privacy">Privacidad: estas estadísticas solo recopilan contadores diarios agregados; no recogen IP, identificadores de usuario, ubicación exacta ni el texto buscado. Las visitas son vistas de página, no visitantes únicos.</p>
+</div>
+
+<%- include('../partials/admin-footer') %>

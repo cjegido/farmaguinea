@@ -18,6 +18,7 @@
       <span style="font-weight:600;opacity:.6;font-size:.78rem;margin-left:6px">Admin</span>
     </span>
     <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+      <a href="/selema/estadisticas" class="admin-nav-link">Estadísticas</a>
       <form method="post" action="/selema/salir" style="margin:0">
         <button type="submit" style="background:none;border:0;cursor:pointer;color:#cbd5e1;font-size:.9rem;font-weight:600">Salir</button>
       </form>

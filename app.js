@@ -15,6 +15,7 @@ const multer = require('multer');
 const { query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
+const analytics = require('./src/analytics');
 const locations = require('./src/location');
 const pharmacyDirectory = require('./src/pharmacy-directory');
 const { sortAvailability } = require('./src/availability');
@@ -222,6 +223,59 @@ function logEvent(farmaciaId, tipo) {
   query('INSERT INTO pharmacy_events (farmacia_id, tipo) VALUES (?, ?)', [farmaciaId, tipo]).catch(() => {});
 }
 
+function incrementAnalytics(eventName, dimension = '') {
+  return query(
+    `INSERT INTO analytics_daily (event_date, event_name, dimension, event_count)
+     VALUES (UTC_DATE(), ?, ?, 1)
+     ON DUPLICATE KEY UPDATE event_count = event_count + 1`,
+    [eventName, dimension]
+  );
+}
+
+function analyticsOptedOut(req) {
+  const doNotTrack = String(req.get('DNT') || '').toLowerCase();
+  return doNotTrack === '1' || doNotTrack === 'yes' || req.get('Sec-GPC') === '1';
+}
+
+app.use((req, res, next) => {
+  if (
+    req.method !== 'GET' ||
+    analyticsOptedOut(req)
+  ) return next();
+  const page = analytics.publicPageKey(req.path);
+  if (!page) return next();
+  res.on('finish', () => {
+    if (res.statusCode < 400) {
+      incrementAnalytics('page_view', page).catch((error) => {
+        console.error('[analytics] No se pudo registrar una visita agregada:', error.message);
+      });
+    }
+  });
+  next();
+});
+
+app.post('/api/analytics', async (req, res, next) => {
+  const eventName = analytics.clientEvent(req.body && req.body.event);
+  if (!eventName) return res.status(400).json({ error: 'Evento no válido.' });
+
+  const origin = req.get('origin');
+  if (origin) {
+    let originUrl;
+    try { originUrl = new URL(origin); } catch (error) {
+      return res.status(403).json({ error: 'Origen no válido.' });
+    }
+    if (originUrl.host !== req.get('host')) {
+      return res.status(403).json({ error: 'Origen no permitido.' });
+    }
+  }
+  if (analyticsOptedOut(req)) return res.sendStatus(204);
+
+  try {
+    await incrementAnalytics(eventName);
+    res.sendStatus(204);
+  } catch (error) { next(error); }
+});
+
 // ---------- Rutas web ----------
 app.get('/ubicacion', async (req, res, next) => {
   try {
@@ -245,21 +299,24 @@ app.get('/ubicacion', async (req, res, next) => {
 
 app.get('/', async (req, res, next) => {
   try {
-    const [cities, services, ailments, meds, phs] = await Promise.all([
-      getCities(),
-      hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden')),
-      hydrate('ailments', await query('SELECT * FROM ailments WHERE activo = 1 ORDER BY orden')),
-      query('SELECT COUNT(*) AS n FROM medications WHERE activo = 1'),
-      getPharmacies(),
-    ]);
+    const cities = await getCities();
+    const location = getLocation(req, cities);
+    const pharmacies = location
+      ? pharmacyDirectory.sortByProximity(
+        (await getPharmacies(location.city)).map((pharmacy) => ({
+          ...pharmacy,
+          estadoCalc: oh.pharmacyStatus(pharmacy),
+        })),
+        location
+      ).slice(0, 3)
+      : [];
     res.render('home', {
       title: 'FarmaGuinea · Encuentra tus medicamentos en Guinea Ecuatorial',
-      cities, services, ailments,
+      cities,
+      pharmacies,
       maxSearchTerms: search.MAX_SEARCH_TERMS,
-      location: getLocation(req, cities),
+      location,
       nextPath: req.originalUrl,
-      stats: { pharmacies: phs.length, medications: meds[0].n, cities: cities.length },
-      pharmacies: phs.map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p) })),
     });
   } catch (e) { next(e); }
 });
@@ -414,9 +471,14 @@ app.get('/farmacias', async (req, res, next) => {
     const city = pharmacyDirectory.resolveDirectoryCity(location, requestedCity, cities);
     const guardia = req.query.guardia === '1';
     const cityPharmacies = city ? await getPharmacies(city) : [];
-    const pharmacies = cityPharmacies
+    const cityCenter = cities.find((item) => item.name === city);
+    const distanceOrigin = location || (cityCenter ? {
+      latitude: cityCenter.lat,
+      longitude: cityCenter.lon,
+    } : null);
+    const pharmacies = pharmacyDirectory.sortByProximity(cityPharmacies
       .map((p) => ({ ...p, estadoCalc: oh.pharmacyStatus(p) }))
-      .filter((p) => !guardia || p.estadoCalc.onDuty);
+      .filter((p) => !guardia || p.estadoCalc.onDuty), distanceOrigin);
     const directory = pharmacyDirectory.filterByNeighborhood(
       pharmacies,
       typeof req.query.barrio === 'string' ? req.query.barrio : ''
@@ -426,11 +488,13 @@ app.get('/farmacias', async (req, res, next) => {
         ? `${guardia ? 'Farmacias de guardia en' : 'Farmacias en'} ${city} · FarmaGuinea`
         : 'Farmacias · FarmaGuinea',
       city,
+      cities,
       pharmacies: directory.pharmacies,
       neighborhoods: directory.neighborhoods,
       selectedNeighborhood: directory.selectedNeighborhood,
       guardia,
       location,
+      nextPath: req.originalUrl,
     });
   } catch (e) { next(e); }
 });
@@ -541,15 +605,12 @@ app.post('/salir', (req, res) => {
   req.session.destroy(() => res.redirect('/'));
 });
 
-// Registro de farmacia (versión básica; el alta por pasos llega en una fase posterior)
+// Registro inicial simplificado de farmacia; el perfil se completa después.
 app.get('/registro', async (req, res, next) => {
   try {
     if (req.currentUser) return res.redirect('/panel');
-    const [cities, servicios] = await Promise.all([
-      query('SELECT * FROM cities ORDER BY orden'),
-      query('SELECT id, nombre FROM services_catalog WHERE activo = 1 ORDER BY nombre'),
-    ]);
-    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, servicios, dias: oh.DAYS, error: null, form: {} });
+    const cities = await query('SELECT * FROM cities ORDER BY orden');
+    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: null, form: {} });
   } catch (e) { next(e); }
 });
 
@@ -563,17 +624,14 @@ function tel240(v) {
 
 app.post('/registro', uploadDoc, async (req, res, next) => {
   const rerenderData = async () => {
-    const [cities, servicios] = await Promise.all([
-      query('SELECT * FROM cities ORDER BY orden'),
-      query('SELECT id, nombre FROM services_catalog WHERE activo = 1 ORDER BY nombre'),
-    ]);
-    return { cities, servicios, dias: oh.DAYS };
+    const cities = await query('SELECT * FROM cities ORDER BY orden');
+    return { cities };
   };
   try {
     const b = req.body;
     const form = {
       farmacia: (b.farmacia || '').trim(),
-      tipo_establecimiento: (b.tipo_establecimiento || '').trim(),
+      tipo_establecimiento: (b.tipo_establecimiento || 'Farmacia').trim(),
       owner_name: (b.owner_name || '').trim(),
       legal_representative: (b.legal_representative || '').trim(),
       license_number: (b.license_number || '').trim(),
@@ -582,7 +640,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       street: (b.street || '').trim(),
       reference_point: (b.reference_point || '').trim(),
       ph_phone: (b.ph_phone || '').trim(),
-      ph_whatsapp: (b.ph_whatsapp || '').trim(),
+      ph_whatsapp: (b.ph_whatsapp || b.ph_phone || '').trim(),
       description: (b.description || '').trim(),
       nombre: (b.nombre || '').trim(),
       email: (b.email || '').trim().toLowerCase(),
@@ -602,7 +660,9 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     }
     const docFile = req.file ? req.file.filename : null;
 
-    if (!form.farmacia || !form.owner_name || !form.legal_representative || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
+    if (!form.farmacia || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return fail('Indica un correo electrónico válido.');
+    if (!form.city) return fail('Selecciona la ciudad de tu farmacia.');
     if (!form.license_number) return fail('Indica el número de autorización del Ministerio de Sanidad.');
     if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
     const exists = await auth.findUserByEmail(form.email);
@@ -642,7 +702,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
          phone, whatsapp, email, license_number, license_doc, description,
          latitude, longitude, is_24h, weekly_schedule, estado, verified, created_date)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
-      [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.legal_representative,
+      [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.legal_representative || null,
        form.city || null,
        form.address || null, form.street || null, form.reference_point || null,
        tel240(form.ph_phone), tel240(form.ph_whatsapp), form.email,
@@ -913,6 +973,95 @@ function requireAdminArea(req, res, next) {
   if (req.currentUser.must_change_password && req.path !== '/selema/cambiar-clave') return res.redirect('/selema/cambiar-clave');
   return next();
 }
+
+app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
+  try {
+    const [eventRows, dailyRows] = await Promise.all([
+      query(
+        `SELECT event_name, dimension, SUM(event_count) AS total
+         FROM analytics_daily
+         WHERE event_date >= UTC_DATE() - INTERVAL 29 DAY
+         GROUP BY event_name, dimension`
+      ),
+      query(
+        `SELECT DATE_FORMAT(event_date, '%Y-%m-%d') AS event_date,
+                SUM(CASE WHEN event_name = 'page_view' THEN event_count ELSE 0 END) AS views,
+                SUM(CASE WHEN event_name = 'pwa_installed' THEN event_count ELSE 0 END) AS installs
+         FROM analytics_daily
+         WHERE event_date >= UTC_DATE() - INTERVAL 29 DAY
+         GROUP BY event_date
+         ORDER BY event_date`
+      ),
+    ]);
+
+    const totals = {
+      visits: 0,
+      installs: 0,
+      searches: 0,
+      contacts: 0,
+      installPrompts: 0,
+      installAccepted: 0,
+      installDismissed: 0,
+      pwaOpens: 0,
+      whatsapp: 0,
+      phone: 0,
+    };
+    const pages = [];
+    eventRows.forEach((row) => {
+      const count = Number(row.total) || 0;
+      if (row.event_name === 'page_view') {
+        totals.visits += count;
+        const label = analytics.PAGE_LABELS[row.dimension];
+        if (label) pages.push({ label, count });
+      } else if (row.event_name === 'pwa_installed') {
+        totals.installs += count;
+      } else if (row.event_name === 'search_submitted') {
+        totals.searches += count;
+      } else if (row.event_name === 'pwa_install_prompt') {
+        totals.installPrompts += count;
+      } else if (row.event_name === 'pwa_install_accepted') {
+        totals.installAccepted += count;
+      } else if (row.event_name === 'pwa_install_dismissed') {
+        totals.installDismissed += count;
+      } else if (row.event_name === 'pwa_opened') {
+        totals.pwaOpens += count;
+      } else if (row.event_name === 'pharmacy_contact') {
+        totals.contacts += count;
+        if (row.dimension === 'whatsapp') totals.whatsapp += count;
+        if (row.dimension === 'telefono') totals.phone += count;
+      }
+    });
+    pages.sort((a, b) => b.count - a.count);
+
+    const byDate = Object.create(null);
+    dailyRows.forEach((row) => {
+      byDate[row.event_date] = {
+        views: Number(row.views) || 0,
+        installs: Number(row.installs) || 0,
+      };
+    });
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const days = [];
+    for (let offset = 29; offset >= 0; offset--) {
+      const date = new Date(today.getTime() - offset * 86400000);
+      const key = date.toISOString().slice(0, 10);
+      days.push({
+        date: key,
+        label: String(date.getUTCDate()),
+        views: byDate[key] ? byDate[key].views : 0,
+        installs: byDate[key] ? byDate[key].installs : 0,
+      });
+    }
+
+    res.render('admin/estadisticas', {
+      title: 'Estadísticas del sitio · Admin',
+      totals,
+      pages,
+      days,
+    });
+  } catch (error) { next(error); }
+});
 
 app.get('/selema/cambiar-clave', (req, res) => {
   if (!(req.currentUser && req.currentUser.rol === 'admin')) return res.redirect('/selema');
@@ -1214,6 +1363,9 @@ app.get('/r/:phId/whatsapp', async (req, res, next) => {
     const rows = await query('SELECT whatsapp, phone FROM pharmacies WHERE id = ?', [req.params.phId]);
     if (!rows.length) return res.redirect('/');
     logEvent(req.params.phId, 'whatsapp');
+    incrementAnalytics('pharmacy_contact', 'whatsapp').catch((error) => {
+      console.error('[analytics] No se pudo registrar un contacto agregado:', error.message);
+    });
     return res.redirect(waLink(rows[0].whatsapp || rows[0].phone) || '/');
   } catch (e) { next(e); }
 });
@@ -1222,6 +1374,9 @@ app.get('/r/:phId/telefono', async (req, res, next) => {
     const rows = await query('SELECT phone FROM pharmacies WHERE id = ?', [req.params.phId]);
     if (!rows.length || !rows[0].phone) return res.redirect('/');
     logEvent(req.params.phId, 'telefono');
+    incrementAnalytics('pharmacy_contact', 'telefono').catch((error) => {
+      console.error('[analytics] No se pudo registrar un contacto agregado:', error.message);
+    });
     return res.redirect('tel:' + String(rows[0].phone).replace(/\s/g, ''));
   } catch (e) { next(e); }
 });

@@ -1,6 +1,7 @@
 'use strict';
 
 const { normalize } = require('./search');
+const { distanceKm } = require('./availability');
 
 function resolveDirectoryCity(location, requestedCity, cities) {
   const locatedCity = cities.find((city) => location && city.name === location.city);
@@ -9,6 +10,22 @@ function resolveDirectoryCity(location, requestedCity, cities) {
   const requested = normalize(requestedCity);
   const match = cities.find((city) => normalize(city.name) === requested);
   return match ? match.name : '';
+}
+
+function sortByProximity(pharmacies, origin) {
+  return pharmacies
+    .map((pharmacy, index) => ({
+      pharmacy,
+      index,
+      distanceKm: origin ? distanceKm(origin, pharmacy) : null,
+    }))
+    .sort((a, b) => {
+      const distanceA = a.distanceKm == null ? Infinity : a.distanceKm;
+      const distanceB = b.distanceKm == null ? Infinity : b.distanceKm;
+      if (distanceA !== distanceB) return distanceA - distanceB;
+      return String(a.pharmacy.name || '').localeCompare(String(b.pharmacy.name || ''), 'es') || a.index - b.index;
+    })
+    .map(({ pharmacy, distanceKm: distance }) => ({ ...pharmacy, distance_km: distance }));
 }
 
 function filterByNeighborhood(pharmacies, requestedNeighborhood) {
@@ -32,4 +49,4 @@ function filterByNeighborhood(pharmacies, requestedNeighborhood) {
   };
 }
 
-module.exports = { resolveDirectoryCity, filterByNeighborhood };
+module.exports = { resolveDirectoryCity, sortByProximity, filterByNeighborhood };

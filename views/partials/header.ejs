@@ -25,6 +25,7 @@
     <nav class="main-nav">
       <a href="/" class="<%= (typeof active!=='undefined'&&(active==='home'||active==='buscar'))?'on':'' %>">Inicio</a>
       <a href="/medicamentos" class="<%= (typeof active!=='undefined'&&active==='medicamentos')?'on':'' %>">Medicamentos</a>
+      <a href="/farmacias" class="<%= (typeof active!=='undefined'&&active==='farmacias')?'on':'' %>">Farmacias</a>
       <a href="/publica">Para farmacias</a>
     </nav>
     <% if (typeof currentUser !== 'undefined' && currentUser) { %>

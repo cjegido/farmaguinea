@@ -1,205 +1,55 @@
 <%- include('partials/header', { title, active:'cuenta' }) %>
 <% var f = form || {}; %>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
-<div class="wrap" style="padding-top:16px">
+<div class="wrap" style="padding-top:16px;max-width:640px">
   <h1 style="margin:4px 0 2px">Registra tu farmacia</h1>
-  <p class="muted small" style="margin:0 0 16px">Gratis y sin comisiones. Un administrador revisará tus datos y la autorización.</p>
+  <p class="muted small" style="margin:0 0 16px">Crea tu cuenta con los datos básicos. Tras aprobar la farmacia, completarás el resto desde el panel.</p>
 
   <% if (typeof error !== 'undefined' && error) { %>
-    <div class="alert urgente" style="margin:0 0 14px"><%= error %></div>
+    <div class="alert urgente" role="alert" style="margin:0 0 14px"><%= error %></div>
   <% } %>
 
-  <div class="wiz-card">
-  <!-- Progreso -->
-  <div class="wiz-top">
-    <div class="wiz-top-row"><span id="wiz-step">Paso 1 de 5</span><span id="wiz-label">Datos</span></div>
-    <div class="wiz-bar"><div class="wiz-bar-fill" id="wiz-fill"></div></div>
-  </div>
+  <form method="post" action="/registro">
+    <div class="wiz-card" style="display:flex;flex-direction:column;gap:16px">
+      <label class="wf">Nombre de la farmacia *
+        <input class="inp" name="farmacia" required maxlength="255" autocomplete="organization" value="<%= f.farmacia||'' %>" placeholder="Ej: Farmacia San José">
+      </label>
 
-  <form method="post" action="/registro" enctype="multipart/form-data" id="wiz-form" novalidate>
-    <input type="hidden" name="latitude" id="lat" value="">
-    <input type="hidden" name="longitude" id="lng" value="">
-
-    <!-- PASO 1 · Datos -->
-    <section class="wiz-step" data-step data-label="Datos">
-      <label class="wf"><span class="wf-ico">🏪</span> Nombre de la farmacia *
-        <input class="inp" name="farmacia" data-req value="<%= f.farmacia||'' %>" placeholder="Ej: Farmacia San José">
-        <small>Es el nombre que verán los clientes en el buscador.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">🏢</span> Tipo de establecimiento
-        <select class="inp" name="tipo_establecimiento">
-          <% var tipos=['Farmacia','Parafarmacia','Botiquín','Laboratorio','Depósito de medicamentos']; var tsel=f.tipo_establecimiento||'Farmacia'; %>
-          <% tipos.forEach(function(tp){ %><option value="<%= tp %>" <%= tsel===tp?'selected':'' %>><%= tp %></option><% }) %>
-        </select>
-        <small>¿Eres un laboratorio? También puedes unirte para que te encuentren quienes necesitan un análisis.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">👤</span> Farmacéutico titular *
-        <input class="inp" name="owner_name" data-req value="<%= f.owner_name||'' %>" placeholder="Ej: Juan García Nzang">
-        <small>Nombre del farmacéutico titular o responsable técnico.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">🪪</span> Representante legal *
-        <input class="inp" name="legal_representative" data-req value="<%= f.legal_representative||'' %>" placeholder="Nombre y apellidos">
-        <small>Puede ser la misma persona que el farmacéutico titular.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">📞</span> Teléfono *
-        <span class="pref-wrap"><span class="pref">+240</span><input class="inp" name="ph_phone" data-req value="<%= f.ph_phone||'' %>" inputmode="tel" placeholder="555 123 456"></span>
-        <small>Guardamos el prefijo +240 automáticamente.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">💬</span> WhatsApp *
-        <span class="pref-wrap"><span class="pref">+240</span><input class="inp" name="ph_whatsapp" data-req value="<%= f.ph_whatsapp||'' %>" inputmode="tel" placeholder="555 123 456"></span>
-        <small>Por defecto, el mismo número que el teléfono.</small>
-      </label>
-    </section>
-
-    <!-- PASO 2 · Ubicación -->
-    <section class="wiz-step hidden" data-step data-label="Ubicación">
-      <label class="wf"><span class="wf-ico">📍</span> Ciudad *
-        <select class="inp" name="city" data-req>
+      <label class="wf">Ciudad *
+        <select class="inp" name="city" required>
           <option value="">Selecciona una ciudad</option>
           <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= f.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
           <option value="Otra" <%= f.city==='Otra'?'selected':'' %>>Otra</option>
         </select>
-        <small>Si no aparece tu ciudad, elige «Otra».</small>
       </label>
-      <label class="wf"><span class="wf-ico">🏘️</span> Barrio
-        <input class="inp" name="street" value="<%= f.street||'' %>" placeholder="Ej: Barrio Caracolas">
-        <small>Barrio o zona donde está la farmacia.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">🗺️</span> Dirección *
-        <input class="inp" name="address" data-req value="<%= f.address||'' %>" placeholder="Ej: Calle de la Independencia, local 4">
-        <small>Calle, número y cualquier detalle útil.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">🏛️</span> Punto de referencia
-        <input class="inp" name="reference_point" value="<%= f.reference_point||'' %>" placeholder="Ej: frente al mercado central">
-        <small>Un lugar conocido cerca, ayuda a encontrarte.</small>
-      </label>
-      <div class="wf"><span class="wf-ico">📌</span> Ubicación en el mapa
-        <div id="map" class="wiz-map"></div>
-        <small>Toca el mapa para marcar tu ubicación (opcional pero recomendado).</small>
-      </div>
-    </section>
 
-    <!-- PASO 3 · Horario -->
-    <section class="wiz-step hidden" data-step data-label="Horario">
-      <label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:6px">
-        <input type="checkbox" name="is_24h" id="is24h"> Abierta 24 horas
+      <label class="wf">Nº de autorización del Ministerio de Sanidad *
+        <input class="inp" name="license_number" required maxlength="60" value="<%= f.license_number||'' %>" placeholder="Ej: MS-2025-00123">
       </label>
-      <p class="muted small" style="margin:0 0 10px">Deja un día en blanco para marcarlo como cerrado.</p>
-      <div id="sched-days">
-        <% dias.forEach(function(d){ %>
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-            <span style="width:84px;flex:0 0 auto;font-size:.9rem"><%= d.label %></span>
-            <input class="inp" type="time" name="open_<%= d.key %>" value="<%= (d.key==='sun')?'09:00':'08:00' %>" style="flex:1">
-            <span class="muted">—</span>
-            <input class="inp" type="time" name="close_<%= d.key %>" value="<%= (d.key==='sun')?'13:00':'20:00' %>" style="flex:1">
-          </div>
-        <% }) %>
-      </div>
-    </section>
 
-    <!-- PASO 4 · Servicios -->
-    <section class="wiz-step hidden" data-step data-label="Servicios">
-      <p class="muted small" style="margin:0 0 12px">Marca los servicios que ofreces (opcional). Aparecerán en tu ficha.</p>
-      <div class="serv-grid">
-        <% servicios.forEach(function(s){ %>
-          <label class="serv-chk"><input type="checkbox" name="servicios" value="<%= s.id %>"> <span><%= s.nombre %></span></label>
-        <% }) %>
-      </div>
-    </section>
+      <label class="wf">Tu nombre *
+        <input class="inp" name="nombre" required maxlength="255" autocomplete="name" value="<%= f.nombre||'' %>" placeholder="Nombre y apellidos">
+      </label>
 
-    <!-- PASO 5 · Cuenta y autorización -->
-    <section class="wiz-step hidden" data-step data-label="Cuenta">
-      <label class="wf"><span class="wf-ico">🛡️</span> Nº de autorización (Ministerio de Sanidad) *
-        <input class="inp" name="license_number" data-req value="<%= f.license_number||'' %>" placeholder="Ej: MS-2025-00123">
-        <small>Necesaria para verificar tu farmacia.</small>
+      <label class="wf">Correo para iniciar sesión *
+        <input class="inp" name="email" type="email" required maxlength="190" autocomplete="email" value="<%= f.email||'' %>" placeholder="tucorreo@ejemplo.com">
       </label>
-      <label class="wf"><span class="wf-ico">📄</span> Documento de autorización <span class="muted" style="font-weight:400">(PDF, máx. 500 KB)</span>
-        <input class="inp" name="documento" type="file" accept="application/pdf,.pdf" style="padding:9px 12px">
-      </label>
-      <hr style="border:0;border-top:1px solid var(--border);margin:6px 0 2px">
-      <p style="font-weight:700;margin:6px 0 2px">Tu cuenta de acceso</p>
-      <label class="wf"><span class="wf-ico">🧑</span> Tu nombre *
-        <input class="inp" name="nombre" data-req value="<%= f.nombre||'' %>" placeholder="Nombre y apellidos">
-      </label>
-      <label class="wf"><span class="wf-ico">✉️</span> Tu correo (para iniciar sesión) *
-        <input class="inp" name="email" type="email" data-req value="<%= f.email||'' %>" placeholder="tucorreo@ejemplo.com">
-      </label>
-      <label class="wf"><span class="wf-ico">📱</span> Teléfono asociado a tu cuenta <span class="muted" style="font-weight:400">(opcional)</span>
-        <input class="inp" name="telefono" type="tel" value="<%= f.telefono||'' %>" maxlength="24" placeholder="+240 555 123 456">
-        <small>Podrás iniciar sesión con este número o con tu correo. No se muestra en la ficha pública.</small>
-      </label>
-      <label class="wf"><span class="wf-ico">🔒</span> Contraseña * <span class="muted" style="font-weight:400">(mín. 8)</span>
-        <input class="inp" name="password" type="password" data-req minlength="8" placeholder="••••••••">
-      </label>
-    </section>
 
-    <div class="wiz-nav">
-      <button type="button" class="btn ghost" id="wiz-prev" style="display:none">← Atrás</button>
-      <button type="button" class="btn wa" id="wiz-next" style="flex:1">Continuar →</button>
-      <button type="submit" class="btn wa" id="wiz-submit" style="flex:1;display:none">Enviar solicitud</button>
+      <label class="wf">Contraseña * <span class="muted" style="font-weight:400">(mínimo 8 caracteres)</span>
+        <input class="inp" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+      </label>
+
+      <label class="wf">Teléfono de contacto <span class="muted" style="font-weight:400">(opcional)</span>
+        <input class="inp" name="ph_phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel" value="<%= f.ph_phone||'' %>" placeholder="+240 555 123 456">
+      </label>
+
+      <button class="btn wa" type="submit" style="width:100%">Crear cuenta</button>
     </div>
   </form>
-  </div>
 
   <p class="muted small" style="text-align:center;margin-top:16px">¿Ya tienes cuenta?
     <a href="/acceder" style="color:var(--primary);font-weight:600">Inicia sesión</a>
   </p>
 </div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-(function(){
-  var steps = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
-  var total = steps.length, cur = 0, mapReady = false, map;
-  var elStep = document.getElementById('wiz-step'), elLabel = document.getElementById('wiz-label'), elFill = document.getElementById('wiz-fill');
-  var bPrev = document.getElementById('wiz-prev'), bNext = document.getElementById('wiz-next'), bSub = document.getElementById('wiz-submit');
-
-  function render(){
-    steps.forEach(function(s,i){ s.classList.toggle('hidden', i!==cur); });
-    elStep.textContent = 'Paso ' + (cur+1) + ' de ' + total;
-    elLabel.textContent = steps[cur].getAttribute('data-label');
-    elFill.style.width = Math.round((cur+1)/total*100) + '%';
-    bPrev.style.display = cur===0 ? 'none' : '';
-    bNext.style.display = cur===total-1 ? 'none' : '';
-    bSub.style.display = cur===total-1 ? '' : 'none';
-    window.scrollTo({top:0,behavior:'smooth'});
-    if (cur===1 && !mapReady) initMap();
-    if (cur===1 && map) setTimeout(function(){ map.invalidateSize(); }, 120);
-  }
-  function validate(step){
-    var reqs = step.querySelectorAll('[data-req]'), ok = true;
-    reqs.forEach(function(el){
-      var bad = !el.value.trim();
-      if (el.type==='email' && el.value) bad = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value);
-      if (el.name==='password' && el.value) bad = el.value.length < 8;
-      el.classList.toggle('inp-bad', bad);
-      if (bad && ok) { el.focus(); ok = false; }
-    });
-    return ok;
-  }
-  bNext.addEventListener('click', function(){ if(validate(steps[cur])){ cur++; render(); } });
-  bPrev.addEventListener('click', function(){ cur--; render(); });
-  document.getElementById('wiz-form').addEventListener('submit', function(e){ if(!validate(steps[cur])){ e.preventDefault(); } });
-
-  // Copiar teléfono a WhatsApp si está vacío
-  var tel = document.querySelector('[name=ph_phone]'), wa = document.querySelector('[name=ph_whatsapp]');
-  if (tel && wa) tel.addEventListener('blur', function(){ if(!wa.value.trim()) wa.value = tel.value; });
-
-  function initMap(){
-    if (!window.L) return; mapReady = true;
-    map = L.map('map').setView([3.7523, 8.7742], 11); // Malabo
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    var marker;
-    map.on('click', function(e){
-      if (marker) marker.setLatLng(e.latlng); else marker = L.marker(e.latlng).addTo(map);
-      document.getElementById('lat').value = e.latlng.lat.toFixed(6);
-      document.getElementById('lng').value = e.latlng.lng.toFixed(6);
-    });
-    setTimeout(function(){ map.invalidateSize(); }, 150);
-  }
-  render();
-})();
-</script>
 
 <%- include('partials/footer', { active:'cuenta' }) %>

@@ -1,108 +1,214 @@
-/* FarmaGuinea · interacciones de cliente (onboarding, ciudad, búsqueda) */
+/* FarmaGuinea · ubicación, búsqueda y acciones de farmacia */
 (function () {
-  var cityBtn = document.querySelector('[data-city]');
-  var cityMenu = document.querySelector('[data-city-menu]');
+  function coordinate(value) {
+    if (value == null || value === '') return null;
+    var number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
 
-  // ---------- Onboarding (carrusel de bienvenida, 1ª visita) ----------
-  var onb = document.getElementById('onb');
-  if (onb) {
-    var seen = false;
-    try { seen = localStorage.getItem('fg_onb_done') === '1'; } catch (e) {}
-    if (seen) {
-      onb.remove();
+  function distanceKm(origin, destination) {
+    var lat1 = coordinate(origin.latitude), lon1 = coordinate(origin.longitude);
+    var lat2 = coordinate(destination.latitude), lon2 = coordinate(destination.longitude);
+    if ([lat1, lon1, lat2, lon2].some(function (value) { return value === null; })) return null;
+    var radians = function (degrees) { return degrees * Math.PI / 180; };
+    var dLat = radians(lat2 - lat1), dLon = radians(lon2 - lon1);
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(radians(lat1)) * Math.cos(radians(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function requestDeviceLocation(button, status, onSuccess) {
+    if (!navigator.geolocation) {
+      status.textContent = 'La ubicación no está disponible en este navegador. Elige una ciudad.';
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'Buscando ubicación…';
+    navigator.geolocation.getCurrentPosition(function (position) {
+      button.disabled = false;
+      status.textContent = '';
+      onSuccess({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+    }, function (error) {
+      button.disabled = false;
+      status.textContent = error.code === 1
+        ? 'Permite el acceso a tu ubicación o elige una ciudad.'
+        : 'No pudimos detectar tu ubicación. Elige una ciudad.';
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  }
+
+  function normalizeCity(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+
+  function analyticsAllowed() {
+    var doNotTrack = navigator.doNotTrack || window.doNotTrack;
+    return doNotTrack !== '1' && doNotTrack !== 'yes' && navigator.globalPrivacyControl !== true;
+  }
+
+  function trackAnalytics(eventName) {
+    if (!analyticsAllowed()) return;
+    fetch('/api/analytics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: eventName }),
+      keepalive: true,
+    }).catch(function () {});
+  }
+
+  var onboarding = document.querySelector('[data-onboarding]');
+  if (onboarding) {
+    var onboardingSeen = false;
+    try { onboardingSeen = localStorage.getItem('fg_onb_location_v2_done') === '1'; } catch (error) {}
+    if (onboardingSeen) {
+      onboarding.remove();
     } else {
       document.body.style.overflow = 'hidden';
-      var slides = onb.querySelectorAll('[data-slide]');
-      var dots = onb.querySelectorAll('[data-dot]');
-      var btnNext = onb.querySelector('[data-next]');
-      var btnSkip = onb.querySelector('[data-skip]');
-      var cityChoiceButtons = onb.querySelectorAll('[data-city-choice]');
-      var i = 0;
-      function render() {
-        slides.forEach(function (s, n) { s.classList.toggle('hidden', n !== i); });
-        dots.forEach(function (d, n) { d.classList.toggle('on', n === i); });
-        if (btnNext) btnNext.textContent = (i === slides.length - 1) ? 'Empezar' : 'Siguiente';
+      var onboardingSlides = Array.prototype.slice.call(onboarding.querySelectorAll('[data-slide]'));
+      var onboardingDots = Array.prototype.slice.call(onboarding.querySelectorAll('[data-dot]'));
+      var onboardingNext = onboarding.querySelector('[data-onb-next]');
+      var onboardingSkip = onboarding.querySelector('[data-onb-skip]');
+      var onboardingForm = onboarding.querySelector('[data-onb-location-form]');
+      var onboardingStep = 0;
+
+      function markOnboardingSeen() {
+        try { localStorage.setItem('fg_onb_location_v2_done', '1'); } catch (error) {}
       }
-      function done() {
-        try { localStorage.setItem('fg_onb_done', '1'); } catch (e) {}
+
+      function completeOnboarding() {
+        markOnboardingSeen();
         document.body.style.overflow = '';
-        onb.remove();
+        onboarding.remove();
       }
-      if (btnNext) btnNext.addEventListener('click', function () {
-        if (i < slides.length - 1) { i++; render(); } else { done(); }
-      });
-      if (btnSkip) btnSkip.addEventListener('click', done);
-      cityChoiceButtons.forEach(function (button) {
-        button.addEventListener('click', function () {
-          done();
-          if (cityBtn) {
-            cityBtn.click();
-            cityBtn.focus();
-          }
+
+      function renderOnboardingStep() {
+        onboardingSlides.forEach(function (slide, index) {
+          slide.classList.toggle('hidden', index !== onboardingStep);
         });
+        onboardingDots.forEach(function (dot, index) {
+          dot.classList.toggle('on', index === onboardingStep);
+        });
+        if (onboardingNext) onboardingNext.textContent = onboardingStep === onboardingSlides.length - 1
+          ? 'Continuar al home'
+          : 'Siguiente';
+      }
+
+      if (onboardingNext) onboardingNext.addEventListener('click', function () {
+        if (onboardingStep < onboardingSlides.length - 1) {
+          onboardingStep += 1;
+          renderOnboardingStep();
+        } else if (onboardingForm) {
+          onboardingForm.requestSubmit();
+        } else {
+          completeOnboarding();
+        }
       });
-      render();
+      if (onboardingSkip) onboardingSkip.addEventListener('click', completeOnboarding);
+      if (onboardingForm) onboardingForm.addEventListener('submit', function () {
+        markOnboardingSeen();
+        document.body.style.overflow = '';
+      });
+      renderOnboardingStep();
     }
   }
 
-  // ---------- Selector de ciudad ----------
-  if (cityBtn && cityMenu) {
-    cityBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      cityMenu.classList.toggle('hidden');
-    });
-    document.addEventListener('click', function (e) {
-      if (!cityBtn.contains(e.target) && !cityMenu.contains(e.target)) cityMenu.classList.add('hidden');
-    });
-  }
+  document.querySelectorAll('[data-location-picker]').forEach(function (picker) {
+    var trigger = picker.querySelector('[data-city]');
+    var menu = picker.querySelector('[data-city-menu]');
+    var filter = picker.querySelector('[data-city-filter]');
+    var status = picker.querySelector('[data-location-status]');
+    var useLocation = picker.querySelector('[data-use-location]');
+    var options = Array.prototype.slice.call(picker.querySelectorAll('[data-city-option]'));
+    if (!trigger || !menu) return;
 
-  // ---------- Invitación a farmacias ----------
-  var inviteUrl = window.location.origin + '/registro';
-  var inviteWhatsApp = document.querySelector('[data-invite-whatsapp]');
-  var inviteCopy = document.querySelector('[data-invite-copy]');
-  var inviteStatus = document.querySelector('[data-invite-status]');
-
-  if (inviteWhatsApp) {
-    var inviteMessage = 'Hola 👋 Te recomiendo FarmaGuinea, una plataforma gratuita para que tus clientes encuentren los medicamentos de tu farmacia. Regístrate aquí: ' + inviteUrl;
-    inviteWhatsApp.href = 'https://wa.me/?text=' + encodeURIComponent(inviteMessage);
-  }
-
-  function copyFallback(text) {
-    return new Promise(function (resolve, reject) {
-      var field = document.createElement('textarea');
-      field.value = text;
-      field.setAttribute('readonly', '');
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.appendChild(field);
-      field.select();
-      var copied = false;
-      try {
-        copied = document.execCommand('copy');
-      } catch (e) {
-        document.body.removeChild(field);
-        reject(e);
-        return;
+    function setOpen(open) {
+      menu.classList.toggle('hidden', !open);
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && filter) {
+        filter.value = '';
+        options.forEach(function (option) { option.hidden = false; });
       }
-      document.body.removeChild(field);
-      if (copied) resolve();
-      else reject(new Error('No se pudo copiar el enlace.'));
-    });
-  }
+    }
 
-  if (inviteCopy && inviteStatus) {
-    inviteCopy.addEventListener('click', function () {
-      inviteCopy.disabled = true;
-      inviteStatus.textContent = '';
-      var copyPromise = navigator.clipboard && navigator.clipboard.writeText
-        ? navigator.clipboard.writeText(inviteUrl).catch(function () { return copyFallback(inviteUrl); })
-        : copyFallback(inviteUrl);
-      copyPromise.then(function () {
-        inviteStatus.textContent = 'Enlace copiado.';
-      }).catch(function () {
-        inviteStatus.textContent = 'No se pudo copiar automáticamente. Comparte este enlace: ' + inviteUrl;
-      }).then(function () {
-        inviteCopy.disabled = false;
+    trigger.addEventListener('click', function () {
+      setOpen(menu.classList.contains('hidden'));
+    });
+    var closeButton = picker.querySelector('[data-close-location]');
+    if (closeButton) closeButton.addEventListener('click', function () {
+      setOpen(false);
+      trigger.focus();
+    });
+    document.addEventListener('click', function (event) {
+      if (!picker.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !menu.classList.contains('hidden')) {
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+
+    if (filter) filter.addEventListener('input', function () {
+      var query = normalizeCity(filter.value);
+      options.forEach(function (option) {
+        option.hidden = !normalizeCity(option.dataset.name).includes(query);
+      });
+    });
+
+    if (useLocation && status) useLocation.addEventListener('click', function () {
+      requestDeviceLocation(useLocation, status, function (position) {
+        var nearest = null, nearestDistance = Infinity;
+        options.forEach(function (option) {
+          var latitude = coordinate(option.dataset.lat);
+          var longitude = coordinate(option.dataset.lon);
+          var distance = distanceKm(position, { latitude: latitude, longitude: longitude });
+          if (distance !== null && distance < nearestDistance) {
+            nearest = option;
+            nearestDistance = distance;
+          }
+        });
+        if (nearest) window.location.href = nearest.href;
+        else status.textContent = 'No hay coordenadas para comparar. Elige una ciudad de la lista.';
+      });
+    });
+  });
+
+  var pharmacyList = document.querySelector('[data-pharmacy-list]');
+  var sortNearbyButton = document.querySelector('[data-sort-nearby]');
+  var sortStatus = document.querySelector('[data-sort-status]');
+  if (pharmacyList && sortNearbyButton && sortStatus) {
+    sortNearbyButton.addEventListener('click', function () {
+      requestDeviceLocation(sortNearbyButton, sortStatus, function (position) {
+        var items = Array.prototype.slice.call(pharmacyList.querySelectorAll('[data-pharmacy-item]'));
+        items.forEach(function (item) {
+          var distance = distanceKm(position, {
+            latitude: item.dataset.lat,
+            longitude: item.dataset.lon,
+          });
+          item.dataset.distance = distance == null ? '' : String(distance);
+          var label = item.querySelector('[data-pharmacy-distance]');
+          if (label) {
+            label.textContent = distance == null
+              ? 'Distancia sin datos'
+              : distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km';
+          }
+        });
+        items.sort(function (a, b) {
+          var distanceA = coordinate(a.dataset.distance);
+          var distanceB = coordinate(b.dataset.distance);
+          var rankA = distanceA == null ? Infinity : distanceA;
+          var rankB = distanceB == null ? Infinity : distanceB;
+          if (rankA !== rankB) return rankA - rankB;
+          var nameA = a.querySelector('strong').textContent;
+          var nameB = b.querySelector('strong').textContent;
+          return nameA.localeCompare(nameB, 'es');
+        });
+        items.forEach(function (item) { pharmacyList.appendChild(item); });
+        sortStatus.textContent = 'Ordenadas desde tu ubicación.';
       });
     });
   }
@@ -556,6 +662,7 @@
         input.focus();
         return;
       }
+      trackAnalytics('search_submitted');
       terms.forEach(pushHist);
     });
 
@@ -593,14 +700,36 @@
       '<button type="button" class="ib-add">Instalar</button>' +
       '<button type="button" class="ib-x" aria-label="Cerrar">&times;</button>';
     document.body.appendChild(bar);
+    trackAnalytics('pwa_install_prompt');
     bar.querySelector('.ib-add').addEventListener('click', function () {
       if (!deferredPrompt) { bar.remove(); return; }
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.finally(function () { deferredPrompt = null; bar.remove(); });
+      var installPrompt = deferredPrompt;
+      installPrompt.prompt();
+      installPrompt.userChoice.then(function (choice) {
+        trackAnalytics(choice.outcome === 'accepted' ? 'pwa_install_accepted' : 'pwa_install_dismissed');
+      }).catch(function () {}).then(function () {
+        deferredPrompt = null;
+        bar.remove();
+      });
     });
     bar.querySelector('.ib-x').addEventListener('click', function () {
       try { localStorage.setItem('fg_install_dismiss', '1'); } catch (x) {}
+      trackAnalytics('pwa_install_banner_closed');
       bar.remove();
     });
+  }
+
+  window.addEventListener('appinstalled', function () {
+    trackAnalytics('pwa_installed');
+  });
+
+  var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (isStandalone && analyticsAllowed()) {
+    var pwaOpenRecorded = false;
+    try {
+      pwaOpenRecorded = sessionStorage.getItem('fg_pwa_open_recorded') === '1';
+      if (!pwaOpenRecorded) sessionStorage.setItem('fg_pwa_open_recorded', '1');
+    } catch (error) {}
+    if (!pwaOpenRecorded) trackAnalytics('pwa_opened');
   }
 })();
