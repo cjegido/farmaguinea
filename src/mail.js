@@ -35,7 +35,10 @@ function getTransport() {
 }
 
 function baseUrl() {
-  return (process.env.BASE_URL || 'https://farmaguinea.com').replace(/\/$/, '');
+  const url = process.env.NODE_ENV === 'production'
+    ? 'https://farmaguinea.com'
+    : process.env.BASE_URL || 'https://farmaguinea.com';
+  return url.replace(/\/$/, '');
 }
 
 function esc(s) {
