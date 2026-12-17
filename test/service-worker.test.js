@@ -25,7 +25,7 @@ function createWorker(fetchImpl, matchImpl) {
   vm.runInNewContext(serviceWorker, {
     caches,
     fetch: fetchImpl,
-    location: { origin: 'https://nodo.bayamselam.net' },
+    location: { origin: 'https://farmaguinea.com' },
     Promise,
     Request: class Request {},
     self: { addEventListener: (name, listener) => { listeners[name] = listener; } },
@@ -46,7 +46,7 @@ function requestNavigation(worker, url) {
 test('navigation responses are not cached by URL across city sessions', async () => {
   const networkResponse = new Response('fresh city page');
   const worker = createWorker(async () => networkResponse, async () => null);
-  const response = await requestNavigation(worker, 'https://nodo.bayamselam.net/');
+  const response = await requestNavigation(worker, 'https://farmaguinea.com/');
 
   assert.equal(await response.text(), 'fresh city page');
   assert.equal(worker.cacheWrites, 0);
@@ -57,7 +57,7 @@ test('failed navigations fall back only to the generic offline page', async () =
   const offlineResponse = new Response('offline');
   const worker = createWorker(async () => { throw new Error('network unavailable'); },
     async (key) => key === '/offline.html' ? offlineResponse : null);
-  const response = await requestNavigation(worker, 'https://nodo.bayamselam.net/');
+  const response = await requestNavigation(worker, 'https://farmaguinea.com/');
 
   assert.equal(await response.text(), 'offline');
   assert.deepEqual(worker.cacheLookups, ['/offline.html']);

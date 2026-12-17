@@ -35,7 +35,7 @@ function getTransport() {
 }
 
 function baseUrl() {
-  return (process.env.BASE_URL || 'https://nodo.bayamselam.net').replace(/\/$/, '');
+  return (process.env.BASE_URL || 'https://farmaguinea.com').replace(/\/$/, '');
 }
 
 function esc(s) {
