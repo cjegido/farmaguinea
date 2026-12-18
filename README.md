@@ -2,7 +2,7 @@
 
 Reconstrucción de FarmaGuinea como aplicación propia (sin Base44), lista para
 alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**,
-4 farmacias, servicios, síntomas, dolencias, sinónimos y ciudades.
+3 farmacias, servicios, síntomas, dolencias, sinónimos y ciudades.
 
 ## Qué hace
 
