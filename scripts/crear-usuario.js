@@ -40,7 +40,7 @@ async function run() {
   // Las cuentas creadas por script usan contraseña provisional: exigir cambio al entrar.
   if (existing) {
     await query(
-      "UPDATE pharmacy_users SET password_hash=?, nombre=?, rol=?, estado='activa', must_change_password=1, pharmacy_id=COALESCE(?, pharmacy_id) WHERE id=?",
+      "UPDATE pharmacy_users SET password_hash=?, nombre=?, rol=?, estado='activa', must_change_password=1, session_version=session_version+1, pharmacy_id=COALESCE(?, pharmacy_id) WHERE id=?",
       [hash, nombre, rol, pharmacyId, existing.id]
     );
     console.log(`Actualizado y ACTIVADO: ${email} (rol ${rol}) — deberá cambiar la contraseña al entrar.`);

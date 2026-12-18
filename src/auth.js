@@ -107,7 +107,8 @@ function loadCurrentUser() {
     try {
       if (req.session && req.session.userId) {
         const u = await findUserById(req.session.userId);
-        if (u && u.estado !== 'suspendida') {
+        const sessionVersion = Number(req.session.authVersion || 0);
+        if (u && u.estado !== 'suspendida' && sessionVersion === Number(u.session_version || 0)) {
           req.currentUser = u;
           res.locals.currentUser = publicUser(u);
         } else {

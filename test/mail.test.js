@@ -44,3 +44,12 @@ test('pharmacy approval email uses the canonical production URL', async () => {
   assert.match(sentMessage.html, /href="https:\/\/farmaguinea\.com\/acceder"/);
   assert.doesNotMatch(sentMessage.html, /old\.example\.test/);
 });
+
+test('password recovery email uses a canonical link without exposing the token to the server URL', async () => {
+  const token = 'a'.repeat(64);
+  await mail.sendPasswordReset({ email: 'user@example.test', nombre: '<Prueba>' }, token);
+  assert.match(sentMessage.html, new RegExp(`https://farmaguinea\\.com/restablecer-contrasena#${token}`));
+  assert.match(sentMessage.text, new RegExp(`#${token}`));
+  assert.match(sentMessage.html, /&lt;Prueba&gt;/);
+  assert.doesNotMatch(sentMessage.html, /old\.example\.test/);
+});

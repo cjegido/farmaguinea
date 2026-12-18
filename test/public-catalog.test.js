@@ -211,6 +211,26 @@ test('public header leaves pharmacy account access in its dedicated portal', asy
   assert.match(portal, /href="\/registro">Crear cuenta de farmacia<\/a>/);
 });
 
+test('pharmacy and admin login offer password recovery', async () => {
+  const pharmacy = await ejs.renderFile(path.join(views, 'acceder.ejs'), {
+    ...common, currentUser: null, error: null, next: '',
+  });
+  const admin = await ejs.renderFile(path.join(views, 'admin', 'login.ejs'), {
+    ...common, error: null,
+  });
+  assert.match(pharmacy, /href="\/recuperar-contrasena"/);
+  assert.match(admin, /href="\/recuperar-contrasena\?area=admin"/);
+});
+
+test('password reset form does not insert a token into its initial page', async () => {
+  const html = await ejs.renderFile(path.join(views, 'restablecer-contrasena.ejs'), {
+    ...common, currentUser: null, done: false, token: '', error: null, loginPath: '/acceder',
+  });
+  assert.match(html, /name="token" value=""/);
+  assert.match(html, /src="\/js\/password-reset\.js"/);
+  assert.match(html, /type="submit" disabled/);
+});
+
 test('admin analytics view presents aggregate usage and PWA installation metrics', async () => {
   const html = await ejs.renderFile(path.join(views, 'admin', 'estadisticas.ejs'), {
     ...common,

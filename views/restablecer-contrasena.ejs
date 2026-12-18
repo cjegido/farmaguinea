@@ -1,0 +1,27 @@
+<%- include('partials/header', { title, active:'cuenta' }) %>
+<div class="wrap" style="padding-top:28px">
+  <h1 style="text-align:center;margin:10px 0 16px"><%= done ? 'Contraseña actualizada' : 'Crear contraseña' %></h1>
+  <div class="card detail-card auth-card">
+    <% if (done) { %>
+      <p>Tu contraseña se ha actualizado. Las sesiones anteriores se han cerrado.</p>
+      <a class="btn wa" href="<%= loginPath %>">Iniciar sesión</a>
+    <% } else { %>
+      <% if (error) { %><div class="alert urgente" role="alert"><%= error %></div><% } %>
+      <p class="muted small" data-reset-message aria-live="polite">La contraseña debe tener al menos 8 caracteres y un máximo de 72 bytes.</p>
+      <form method="post" action="/restablecer-contrasena" data-reset-form style="display:flex;flex-direction:column;gap:14px">
+        <input type="hidden" name="token" value="<%= token %>">
+        <label class="fld">Nueva contraseña
+          <input class="inp" type="password" name="password" minlength="8" autocomplete="new-password" required>
+        </label>
+        <label class="fld">Repite la contraseña
+          <input class="inp" type="password" name="confirm" minlength="8" autocomplete="new-password" required>
+        </label>
+        <button class="btn wa" type="submit" disabled>Guardar contraseña</button>
+      </form>
+      <noscript><p class="note">Activa JavaScript y abre de nuevo el enlace del correo para cambiar la contraseña.</p></noscript>
+      <p class="muted small" style="text-align:center;margin:18px 0 0"><a href="/recuperar-contrasena">Solicitar otro enlace</a></p>
+    <% } %>
+  </div>
+</div>
+<% if (!done) { %><script src="/js/password-reset.js"></script><% } %>
+<%- include('partials/footer', { active:'cuenta' }) %>

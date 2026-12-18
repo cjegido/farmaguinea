@@ -83,7 +83,7 @@ function layout(preheader, titulo, cuerpoHtml) {
 </body></html>`;
 }
 
-async function sendMail({ to, subject, preheader, titulo, cuerpo }) {
+async function sendMail({ to, subject, preheader, titulo, cuerpo, text }) {
   const html = layout(preheader || subject, titulo, cuerpo);
   const t = getTransport();
   if (!t || !to) { console.log('[mail] no enviado (sin config o sin destinatario):', subject); return false; }
@@ -91,11 +91,23 @@ async function sendMail({ to, subject, preheader, titulo, cuerpo }) {
     await t.sendMail({
       from: process.env.MAIL_FROM || process.env.SMTP_USER,
       to, subject, html,
-      text: String(cuerpo || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+      text: text || String(cuerpo || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
       attachments: LOGO_OK ? [{ filename: 'farmaguinea.png', path: LOGO_PATH, cid: 'fglogo' }] : [],
     });
     return true;
   } catch (e) { console.error('[mail] error:', e.message); return false; }
+}
+
+async function sendPasswordReset(user, token) {
+  if (!user || !user.email || !/^[a-f0-9]{64}$/.test(token)) throw new Error('Solicitud de recuperación no válida.');
+  const url = `${baseUrl()}/restablecer-contrasena#${token}`;
+  const cuerpo = `
+    <p>Hola ${esc(user.nombre)},</p>
+    <p>Has solicitado cambiar tu contraseña. El enlace caduca en 30 minutos y solo se puede usar una vez.</p>
+    ${button(url, 'Crear nueva contraseña')}
+    <p>Si no has solicitado este cambio, ignora el correo. Tu contraseña no cambiará.</p>`;
+  const text = `Has solicitado cambiar tu contraseña de FarmaGuinea. Abre ${url}\n\nEl enlace caduca en 30 minutos y solo se puede usar una vez. Si no has solicitado este cambio, ignora el correo.`;
+  return sendMail({ to: user.email, subject: 'Recuperar contraseña · FarmaGuinea', titulo: 'Recuperar contraseña', cuerpo, text });
 }
 
 // Prueba simple (script test-mail)
@@ -146,5 +158,5 @@ async function notifyPharmacyApproved(user, ph) {
 
 module.exports = {
   configured, sendTest,
-  notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyPharmacyApproved,
+  notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyPharmacyApproved, sendPasswordReset,
 };

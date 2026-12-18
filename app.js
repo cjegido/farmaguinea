@@ -25,6 +25,7 @@ const mail = require('./src/mail');
 const { scanAndResolveMedicine, BarcodeError } = require('./src/barcodeScannerService');
 const { saveBatch, InventoryError } = require('./src/inventory');
 const { PRODUCT_CATEGORIES, saveProduct } = require('./src/pharmacy-products');
+const passwordRecovery = require('./src/password-recovery');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -595,6 +596,71 @@ app.get('/dolencias/:id', async (req, res, next) => {
 });
 
 // ---------- Autenticación de farmacias ----------
+const allowRecoveryRequest = passwordRecovery.createRequestLimiter();
+const allowRecoverySubmission = passwordRecovery.createRequestLimiter();
+
+function recoveryHeaders(req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+}
+
+app.get('/recuperar-contrasena', recoveryHeaders, (req, res) => {
+  res.render('recuperar-contrasena', {
+    title: 'Recuperar contraseña · FarmaGuinea', area: req.query.area === 'admin' ? 'admin' : 'farmacia',
+    error: null, sent: false,
+  });
+});
+
+app.post('/recuperar-contrasena', recoveryHeaders, (req, res) => {
+  const area = req.body.area === 'admin' ? 'admin' : 'farmacia';
+  const render = (status, error, sent) => res.status(status).render('recuperar-contrasena', {
+    title: 'Recuperar contraseña · FarmaGuinea', area, error, sent,
+  });
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (email.length > 190 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return render(400, 'Introduce un correo electrónico válido.', false);
+  }
+  if (!allowRecoveryRequest(req.ip, email)) {
+    return render(429, 'Demasiadas solicitudes. Espera 15 minutos antes de volver a intentarlo.', false);
+  }
+  if (!mail.configured()) {
+    console.error('[password-recovery] SMTP no está configurado.');
+    return render(503, 'La recuperación por correo no está disponible. Contacta con el administrador.', false);
+  }
+  passwordRecovery.requestPasswordReset(email, pool, mail.sendPasswordReset).catch((error) => {
+    console.error('[password-recovery] Error al procesar la solicitud:', error.message);
+  });
+  return render(200, null, true);
+});
+
+app.get('/restablecer-contrasena', recoveryHeaders, (req, res) => {
+  res.render('restablecer-contrasena', {
+    title: 'Crear contraseña · FarmaGuinea', error: null, token: '', done: false, loginPath: '/acceder',
+  });
+});
+
+app.post('/restablecer-contrasena', recoveryHeaders, async (req, res, next) => {
+  const token = typeof req.body.token === 'string' ? req.body.token : '';
+  const password = req.body.password;
+  const render = (status, error, value = token) => res.status(status).render('restablecer-contrasena', {
+    title: 'Crear contraseña · FarmaGuinea', error, token: value, done: false, loginPath: '/acceder',
+  });
+  try {
+    if (!/^[a-f0-9]{64}$/.test(token)) return render(400, 'El enlace no es válido. Solicita uno nuevo.', '');
+    if (!passwordRecovery.validPassword(password)) return render(400, 'La contraseña debe tener al menos 8 caracteres y un máximo de 72 bytes.');
+    if (password !== req.body.confirm) return render(400, 'Las contraseñas no coinciden.');
+    if (!allowRecoverySubmission(req.ip, token)) return render(429, 'Demasiados intentos. Espera 15 minutos antes de volver a intentarlo.');
+    const role = await passwordRecovery.resetPassword(token, password, pool);
+    if (!role) return render(400, 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.', '');
+    return res.render('restablecer-contrasena', {
+      title: 'Contraseña actualizada · FarmaGuinea', error: null, token: '', done: true,
+      loginPath: role === 'admin' ? '/selema' : '/acceder',
+    });
+  } catch (error) { next(error); }
+});
+
 app.get('/acceder', (req, res) => {
   if (req.currentUser) return res.redirect('/panel');
   res.render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: null, next: req.query.next || '' });
@@ -618,6 +684,7 @@ app.post('/acceder', async (req, res, next) => {
       return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta aún está pendiente de aprobación.', next: '' });
     }
     req.session.userId = user.id;
+    req.session.authVersion = Number(user.session_version || 0);
     await auth.touchLastLogin(user.id);
     res.redirect(dest);
   } catch (e) { next(e); }
@@ -1172,10 +1239,12 @@ app.post('/selema/cambiar-clave', async (req, res, next) => {
     const forced = !!req.currentUser.must_change_password;
     const fail = (msg) => res.status(400).render('admin/cambiar-clave', { title: 'Cambiar contraseña · Admin', error: msg, forced });
     if (!await auth.verifyPassword(actual, req.currentUser.password_hash)) return fail('La contraseña actual no es correcta.');
-    if (nueva.length < 8) return fail('La nueva contraseña debe tener al menos 8 caracteres.');
+    if (!passwordRecovery.validPassword(nueva)) return fail('La nueva contraseña debe tener al menos 8 caracteres y un máximo de 72 bytes.');
     if (nueva !== confirmar) return fail('Las contraseñas no coinciden.');
     const hash = await auth.hashPassword(nueva);
-    await query('UPDATE pharmacy_users SET password_hash=?, must_change_password=0 WHERE id=?', [hash, req.currentUser.id]);
+    const result = await query('UPDATE pharmacy_users SET password_hash=?, must_change_password=0, session_version=session_version+1 WHERE id=? AND password_hash=?', [hash, req.currentUser.id, req.currentUser.password_hash]);
+    if (!result.affectedRows) return fail('La contraseña ha cambiado. Inicia sesión de nuevo.');
+    req.session.authVersion = Number(req.currentUser.session_version || 0) + 1;
     res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
 });
@@ -1247,6 +1316,7 @@ app.post('/selema', async (req, res, next) => {
     if (!ok) return res.status(401).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Credenciales incorrectas.' });
     if (user.estado === 'suspendida') return res.status(403).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Cuenta suspendida.' });
     req.session.userId = user.id;
+    req.session.authVersion = Number(user.session_version || 0);
     await auth.touchLastLogin(user.id);
     res.redirect('/selema');
   } catch (e) { next(e); }

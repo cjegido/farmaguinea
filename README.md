@@ -96,6 +96,14 @@ Dos opciones:
 ### 7. Arrancar
 Pulsa **Restart** en la app. Abre tu dominio: debería cargar FarmaGuinea.
 
+### Recuperar contraseña
+Configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` y `SMTP_PASS`
+en `.env` y ejecuta la migración 015. Las farmacias y administradores pueden
+solicitar un enlace desde sus respectivos accesos usando el correo registrado.
+El enlace dura 30 minutos, es de un solo uso y cierra las sesiones anteriores.
+Si el correo no llega, revisa spam y los registros del servidor; SMTP debe estar
+operativo. La recuperación no activa cuentas pendientes ni suspendidas.
+
 ### Avisos push de nuevas publicaciones
 En el terminal de cPanel, con el entorno Node.js de la aplicación activado,
 genera las claves VAPID:
