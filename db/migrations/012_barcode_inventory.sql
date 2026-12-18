@@ -1,0 +1,42 @@
+CREATE TABLE IF NOT EXISTS global_medicines (
+  id                     CHAR(36) NOT NULL PRIMARY KEY,
+  ean13                  VARCHAR(14) NOT NULL,
+  country_origin         VARCHAR(10) NULL,
+  source                 VARCHAR(30) NOT NULL,
+  commercial_name        VARCHAR(255) NOT NULL,
+  active_ingredients     JSON NOT NULL,
+  normalized_search_text TEXT NOT NULL,
+  manufacturer           VARCHAR(255) NULL,
+  dosage_form            VARCHAR(100) NULL,
+  requires_prescription  BOOLEAN NULL DEFAULT FALSE,
+  image_url              TEXT NULL,
+  leaflet_url            TEXT NULL,
+  is_verified            BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at             TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at             TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_global_medicines_ean13 (ean13),
+  FULLTEXT KEY ft_global_medicines_search (normalized_search_text),
+  CONSTRAINT chk_global_origin CHECK (country_origin IS NULL OR country_origin IN ('ES', 'FR', 'IN', 'CN', 'OTHER')),
+  CONSTRAINT chk_global_source CHECK (source IN ('CIMA_ES', 'BDPM_FR', 'OPENFDA', 'PHARMACY_CROWDSOURCED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pharmacy_inventory_batches (
+  id                CHAR(36) NOT NULL PRIMARY KEY,
+  pharmacy_id       VARCHAR(32) NOT NULL,
+  medicine_id       CHAR(36) NOT NULL,
+  batch_number      VARCHAR(100) NULL,
+  expiry_date       DATE NOT NULL,
+  stock_quantity    INT NOT NULL DEFAULT 0,
+  unit_price_xaf    DECIMAL(10,2) NULL,
+  sync_status       VARCHAR(20) NOT NULL DEFAULT 'SYNCED',
+  client_updated_at DATETIME(3) NOT NULL,
+  created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_batch_pharmacy_medicine (pharmacy_id, medicine_id),
+  KEY idx_batch_expiry (expiry_date),
+  CONSTRAINT fk_batch_pharmacy FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id),
+  CONSTRAINT fk_batch_medicine FOREIGN KEY (medicine_id) REFERENCES global_medicines(id),
+  CONSTRAINT chk_batch_quantity CHECK (stock_quantity >= 0),
+  CONSTRAINT chk_batch_price CHECK (unit_price_xaf IS NULL OR unit_price_xaf >= 0),
+  CONSTRAINT chk_batch_sync CHECK (sync_status IN ('PENDING_SYNC', 'SYNCED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -128,6 +128,21 @@ npm start                # http://localhost:3000
 
 ## Notas
 
+- **Base del lector de códigos**: la migración 012 y `src/barcodeScannerService.js`
+  añaden un catálogo independiente y tablas de lotes para una futura integración;
+  no modifican el stock existente ni activan el lector, el filtrado por caducidad
+  o la sincronización offline. El servicio usa `mysql2/promise` (`query` devuelve
+  `[rows, fields]`) y devuelve el lote y la caducidad leídos como sugerencias
+  que la farmacia debe confirmar. Los errores de red se notifican y no se
+  interpretan como medicamento desconocido.
+  CIMA es una fuente española; BDPM se consulta mediante un servicio externo no
+  oficial y openFDA no verifica los datos de sus registros. `is_verified` solo
+  identifica una coincidencia con CIMA, no confirma autorización, disponibilidad
+  ni condiciones de prescripción en Guinea Ecuatorial. El prefijo GS1 no prueba
+  el país de origen. Se necesita control de acceso por farmacia, almacenamiento
+  local, sincronización y validación de caducidades antes de usar los lotes.
+  `client_updated_at` debe tratarse como UTC; el servidor debe validar relojes y
+  resolver conflictos antes de aceptar cambios sincronizados.
 - **Registro y perfil**: por ahora solo se registran farmacias. La ciudad debe
   elegirse entre las ciudades disponibles del catálogo, tanto al registrarse
   como al actualizar el perfil. Una ciudad antigua fuera del catálogo debe
