@@ -6,6 +6,7 @@
   <p class="muted small" style="margin:0 0 16px">Los datos de contacto y ubicación aparecen en tu ficha pública. El representante legal se usa para la revisión administrativa.</p>
 
   <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
+  <% if (typeof error !== 'undefined' && error) { %><div class="alert urgente" role="alert" style="margin-bottom:14px"><%= error %></div><% } %>
 
   <form method="post" action="/panel/perfil">
 
@@ -15,9 +16,7 @@
       <label class="fld">Nombre
         <input class="inp" name="name" required value="<%= pharmacy.name || '' %>">
       </label>
-      <label class="fld">Tipo de establecimiento
-        <input class="inp" name="tipo_establecimiento" placeholder="Farmacia, parafarmacia…" value="<%= pharmacy.tipo_establecimiento || '' %>">
-      </label>
+      <p class="fld">Tipo de establecimiento <strong>Farmacia</strong></p>
       <label class="fld">Responsable
         <input class="inp" name="owner_name" value="<%= pharmacy.owner_name || '' %>">
       </label>
@@ -25,11 +24,14 @@
         <input class="inp" name="legal_representative" value="<%= pharmacy.legal_representative || '' %>">
       </label>
       <label class="fld">Ciudad
-        <select class="inp" name="city">
+        <select class="inp" name="city" required>
           <option value="">Selecciona…</option>
           <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= pharmacy.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
         </select>
       </label>
+      <% if (pharmacy.city && !cities.some(function(c){ return c.name === pharmacy.city; })) { %>
+        <p class="muted small" style="margin:0">La ciudad guardada no figura en la lista. Selecciona una ciudad disponible para guardar los cambios.</p>
+      <% } %>
       <label class="fld">Dirección
         <input class="inp" name="address" value="<%= pharmacy.address || '' %>">
       </label>

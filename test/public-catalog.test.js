@@ -248,6 +248,8 @@ test('pharmacy registration asks only for basic verification and account details
   }
   assert.match(html, /name="ph_phone" type="tel"/);
   assert.doesNotMatch(html, /name="ph_phone"[^>]*required/);
+  assert.match(html, /<option value="Malabo"/);
+  assert.doesNotMatch(html, /<option value="Otra"/);
   assert.doesNotMatch(html, /data-step|name="(owner_name|legal_representative|ph_whatsapp|address|documento|servicios)"/);
 });
 

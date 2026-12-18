@@ -4,6 +4,10 @@ const { normalize } = require('./search');
 
 const CITY_COOKIE_NAME = 'fg_city';
 
+function findCity(name, cities) {
+  return cities.find((item) => item.name === name) || null;
+}
+
 function decodeHeader(value) {
   const raw = String(value || '').trim().replace(/\+/g, ' ');
   try { return decodeURIComponent(raw); } catch (e) { return raw; }
@@ -18,7 +22,7 @@ function cityFromCookie(header) {
 }
 
 function resolveLocation({ selectedCity, country, city }, cities) {
-  const selected = cities.find((item) => item.name === selectedCity);
+  const selected = findCity(selectedCity, cities);
   if (selected) return locationFromCity(selected, 'manual');
 
   if (String(country || '').toUpperCase() !== 'GQ') return null;
@@ -38,4 +42,4 @@ function locationFromCity(city, source) {
   };
 }
 
-module.exports = { CITY_COOKIE_NAME, cityFromCookie, resolveLocation };
+module.exports = { CITY_COOKIE_NAME, cityFromCookie, findCity, resolveLocation };

@@ -19,7 +19,6 @@
         <select class="inp" name="city" required>
           <option value="">Selecciona una ciudad</option>
           <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= f.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
-          <option value="Otra" <%= f.city==='Otra'?'selected':'' %>>Otra</option>
         </select>
       </label>
 

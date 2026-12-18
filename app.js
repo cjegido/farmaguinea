@@ -306,7 +306,7 @@ app.get('/ubicacion', async (req, res, next) => {
     } else {
       const selectedCity = typeof req.query.city === 'string' ? req.query.city.trim() : '';
       const cities = await getCities();
-      const match = cities.find((city) => city.name === selectedCity);
+      const match = locations.findCity(selectedCity, cities);
       if (!match) {
         return res.status(400).render('error', {
           title: 'Ciudad no disponible',
@@ -650,19 +650,14 @@ function tel240(v) {
 }
 
 app.post('/registro', uploadDoc, async (req, res, next) => {
-  const rerenderData = async () => {
-    const cities = await query('SELECT * FROM cities ORDER BY orden');
-    return { cities };
-  };
   try {
     const b = req.body;
     const form = {
       farmacia: (b.farmacia || '').trim(),
-      tipo_establecimiento: (b.tipo_establecimiento || 'Farmacia').trim(),
       owner_name: (b.owner_name || '').trim(),
       legal_representative: (b.legal_representative || '').trim(),
       license_number: (b.license_number || '').trim(),
-      city: (b.city || '').trim(),
+      city: typeof b.city === 'string' ? b.city.trim() : '',
       address: (b.address || '').trim(),
       street: (b.street || '').trim(),
       reference_point: (b.reference_point || '').trim(),
@@ -677,8 +672,8 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     const borrarSubida = () => { if (req.file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(req.file.filename))); } catch (e) {} } };
     const fail = async (msg) => {
       borrarSubida();
-      const d = await rerenderData();
-      return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', ...d, error: msg, form });
+      const cities = await getCities();
+      return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form });
     };
 
     if (req.uploadError) return fail(req.uploadError);
@@ -689,7 +684,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
 
     if (!form.farmacia || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return fail('Indica un correo electrónico válido.');
-    if (!form.city) return fail('Selecciona la ciudad de tu farmacia.');
+    if (!locations.findCity(form.city, await getCities())) return fail('Selecciona una ciudad disponible para tu farmacia.');
     if (!form.license_number) return fail('Indica el número de autorización del Ministerio de Sanidad.');
     if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
     const exists = await auth.findUserByEmail(form.email);
@@ -729,7 +724,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
          phone, whatsapp, email, license_number, license_doc, description,
          latitude, longitude, is_24h, weekly_schedule, estado, verified, created_date)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
-      [phId, form.farmacia, form.tipo_establecimiento || null, form.owner_name || null, form.legal_representative || null,
+      [phId, form.farmacia, 'farmacia', form.owner_name || null, form.legal_representative || null,
        form.city || null,
        form.address || null, form.street || null, form.reference_point || null,
        tel240(form.ph_phone), tel240(form.ph_whatsapp), form.email,
@@ -870,6 +865,25 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
       const end = (ends[i] || '').trim() || start;
       if (start) duty.push({ start, end });
     }
+    const city = typeof b.city === 'string' ? b.city.trim() : '';
+    const cities = await getCities();
+    if (!locations.findCity(city, cities)) {
+      const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
+      if (!rows.length) throw new Error('No se encontró la farmacia vinculada a la cuenta.');
+      const pharmacy = { ...rows[0] };
+      for (const field of ['name', 'owner_name', 'legal_representative', 'address', 'street', 'city', 'reference_point', 'phone', 'whatsapp', 'email', 'description']) {
+        pharmacy[field] = typeof b[field] === 'string' ? b[field] : '';
+      }
+      pharmacy.weekly_schedule = weekly;
+      pharmacy.duty_shifts = duty;
+      pharmacy.is_24h = b.is_24h === 'on';
+      return res.status(400).render('panel/perfil', {
+        title: 'Perfil y horarios · Panel', pharmacy,
+        accountUser: { email: req.currentUser.email, telefono: req.currentUser.telefono },
+        accountPhoneFlash: null, cities, dias: oh.DAYS, active: 'cuenta', flash: null,
+        error: 'Selecciona una ciudad disponible para tu farmacia.',
+      });
+    }
     await query(
       `UPDATE pharmacies SET
         name=?, tipo_establecimiento=?, owner_name=?, legal_representative=?, address=?, street=?, city=?,
@@ -880,12 +894,12 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
        WHERE id=?`,
       [
         (b.name || '').trim() || 'Mi farmacia',
-        (b.tipo_establecimiento || '').trim() || null,
+        'farmacia',
         (b.owner_name || '').trim() || null,
         (b.legal_representative || '').trim() || null,
         (b.address || '').trim() || null,
         (b.street || '').trim() || null,
-        (b.city || '').trim() || null,
+        city,
         (b.reference_point || '').trim() || null,
         (b.phone || '').trim() || null,
         (b.whatsapp || '').trim() || null,

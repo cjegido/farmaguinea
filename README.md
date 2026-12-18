@@ -128,6 +128,10 @@ npm start                # http://localhost:3000
 
 ## Notas
 
+- **Registro y perfil**: por ahora solo se registran farmacias. La ciudad debe
+  elegirse entre las ciudades disponibles del catálogo, tanto al registrarse
+  como al actualizar el perfil. Una ciudad antigua fuera del catálogo debe
+  corregirse al guardar el perfil.
 - **Stock de demostración**: la migración 005 añade hasta 200 medicamentos
   activos a cada farmacia solo donde aún no exista un registro de stock. Las
   filas se marcan como demo, se excluyen del panel de la farmacia y aparecen

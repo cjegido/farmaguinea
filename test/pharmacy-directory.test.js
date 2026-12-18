@@ -391,4 +391,91 @@ test('profile displays both real schedule periods without automatically publishi
   assert.match(html, /name="open_mon"[^>]*value="09:00"/);
   assert.match(html, /name="open2_mon"[^>]*value="16:00"/);
   assert.match(html, /name="confirm_real_schedule">/);
+  assert.match(html, /<select class="inp" name="city" required>/);
+  assert.doesNotMatch(html, /name="tipo_establecimiento"/);
+});
+
+test('profile asks pharmacies with an old city to select a catalog city', async () => {
+  const html = await ejs.renderFile(path.join(__dirname, '..', 'views', 'panel', 'perfil.ejs'), {
+    title: 'Perfil', active: 'cuenta', cssV: '1', jsV: '1', currentUser: null,
+    pharmacy: { name: 'Farmacia', city: 'Otra' },
+    accountUser: { email: 'test@example.com' }, accountPhoneFlash: null,
+    cities: [{ name: 'Malabo' }, { name: 'Bata' }], dias: DAYS, flash: null,
+  });
+  assert.match(html, /La ciudad guardada no figura en la lista/);
+  assert.match(html, /<option value="Malabo"/);
+  assert.doesNotMatch(html, /<option value="Otra"/);
+});
+
+test('registration and profile accept only catalog cities and save the pharmacy type', async (t) => {
+  const express = require('express');
+  const db = require('../src/db');
+  const auth = require('../src/auth');
+  const mail = require('../src/mail');
+  const storePath = require.resolve('express-mysql-session');
+  require(storePath);
+  const original = {
+    query: db.query, listen: express.application.listen, store: require.cache[storePath].exports,
+    findUserByEmail: auth.findUserByEmail, createUser: auth.createUser,
+    notifyAdminNewPharmacy: mail.notifyAdminNewPharmacy,
+    notifyPharmacyRegistered: mail.notifyPharmacyRegistered,
+  };
+  const writes = [];
+  db.query = async (sql, params) => {
+    if (sql.startsWith('SELECT * FROM cities')) return [{ name: 'Malabo' }, { name: 'Bata' }];
+    if (sql.startsWith('SELECT * FROM pharmacies')) return [{ id: 'p1', name: 'Farmacia', city: 'Otra', demo_weekly_schedule: { mon: [] } }];
+    if (/^\s*(INSERT|UPDATE)/.test(sql)) { writes.push({ sql, params }); return {}; }
+    throw new Error(`Consulta inesperada: ${sql}`);
+  };
+  express.application.listen = () => {};
+  require.cache[storePath].exports = (session) => function () { return new session.MemoryStore(); };
+  auth.findUserByEmail = async () => null;
+  auth.createUser = async () => {};
+  mail.notifyAdminNewPharmacy = async () => {};
+  mail.notifyPharmacyRegistered = async () => {};
+  t.after(() => {
+    db.query = original.query;
+    express.application.listen = original.listen;
+    require.cache[storePath].exports = original.store;
+    auth.findUserByEmail = original.findUserByEmail;
+    auth.createUser = original.createUser;
+    mail.notifyAdminNewPharmacy = original.notifyAdminNewPharmacy;
+    mail.notifyPharmacyRegistered = original.notifyPharmacyRegistered;
+    delete require.cache[require.resolve('../app')];
+  });
+  const app = require('../app');
+  const handler = (route) => app._router.stack.find((layer) => layer.route && layer.route.path === route && layer.route.methods.post).route.stack.at(-1).handle;
+  const response = () => ({
+    statusCode: 200,
+    status(code) { this.statusCode = code; return this; },
+    render(view, data) { this.view = view; this.data = data; return this; },
+    redirect(url) { this.url = url; return this; },
+  });
+  const next = (error) => { throw error; };
+  const registration = { farmacia: 'Farmacia', city: 'Otra', nombre: 'Nombre', email: 'test@example.com', password: '12345678', license_number: '123', tipo_establecimiento: 'parafarmacia' };
+  let res = response();
+  await handler('/registro')({ body: registration }, res, next);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.data.error, /ciudad disponible/);
+  assert.equal(writes.length, 0);
+
+  res = response();
+  await handler('/registro')({ body: { ...registration, city: 'Malabo' } }, res, next);
+  assert.equal(res.view, 'registro-ok');
+  assert.equal(writes[0].params[2], 'farmacia');
+  assert.equal(writes[0].params[5], 'Malabo');
+
+  const currentUser = { pharmacy_id: 'p1', email: 'test@example.com' };
+  res = response();
+  await handler('/panel/perfil')({ body: { name: 'Nuevo nombre', city: 'Otra', open_mon: '08:00', close_mon: '12:00' }, currentUser }, res, next);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.data.pharmacy.name, 'Nuevo nombre');
+  assert.deepEqual(res.data.pharmacy.weekly_schedule.mon, [{ open: '08:00', close: '12:00' }]);
+  assert.equal(writes.length, 1);
+
+  res = response();
+  await handler('/panel/perfil')({ body: { city: 'Bata', tipo_establecimiento: 'parafarmacia' }, currentUser }, res, next);
+  assert.equal(res.url, '/panel/perfil?ok=1');
+  assert.equal(writes[1].params[1], 'farmacia');
+  assert.equal(writes[1].params[6], 'Bata');
 });
