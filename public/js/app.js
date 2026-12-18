@@ -268,7 +268,7 @@
       if (following !== undefined) {
         followButton.dataset.following = following ? '1' : '0';
         followButton.setAttribute('aria-pressed', following ? 'true' : 'false');
-        followButton.textContent = following ? 'Dejar de seguir' : 'Seguir farmacia';
+        followButton.textContent = following ? 'Desactivar avisos' : 'Activar avisos';
         followStateKnown = true;
       }
       updateFollowButton();
@@ -285,7 +285,7 @@
     function fetchJson(url, options) {
       return fetch(url, options).then(function (response) {
         return response.json().then(function (data) {
-          if (!response.ok) throw new Error(data.error || 'No se pudo completar la solicitud.');
+          if (!response.ok) throw new Error(data.error || 'No se pudieron actualizar los avisos. Inténtalo de nuevo.');
           return data;
         });
       });
@@ -300,7 +300,7 @@
     function checkFollowState() {
       if (!pushSupported) {
         followStateKnown = true;
-        followStatus.textContent = 'Este navegador no permite notificaciones push. Prueba con un navegador compatible y actualizado.';
+        followStatus.textContent = 'Para activar avisos, usa un navegador compatible y actualizado.';
         updateFollowButton();
         return;
       }
@@ -309,7 +309,7 @@
       }).then(function (subscription) {
         if (!subscription) {
           setFollowStatus(
-            pushConfigError ? pushConfigError.message : 'Recibe un aviso en este navegador cuando la farmacia publique un medicamento nuevo.',
+            pushConfigError ? pushConfigError.message : 'Pulsa «Activar avisos» y permite las notificaciones para saber cuándo añada medicamentos.',
             false
           );
           return;
@@ -321,14 +321,14 @@
         }).then(function (data) {
           setFollowStatus(
             data.following
-              ? 'Recibirás avisos de nuevos medicamentos en este navegador.'
-              : pushConfigError ? pushConfigError.message : 'Recibe un aviso en este navegador cuando la farmacia publique un medicamento nuevo.',
+              ? 'Avisos activados para los nuevos medicamentos de esta farmacia.'
+              : pushConfigError ? pushConfigError.message : 'Pulsa «Activar avisos» y permite las notificaciones para saber cuándo añada medicamentos.',
             data.following
           );
         });
       }).catch(function (error) {
         followStateKnown = true;
-        followStatus.textContent = error.message || 'No se pudo comprobar el seguimiento.';
+        followStatus.textContent = error.message || 'No se pudo comprobar si los avisos están activados. Recarga la página.';
         updateFollowButton();
       });
     }
@@ -356,7 +356,7 @@
           return;
         }
         if (Notification.permission === 'denied') {
-          setFollowStatus('Las notificaciones están bloqueadas en los ajustes del navegador.');
+          setFollowStatus('Permite las notificaciones para FarmaGuinea en los ajustes de tu navegador.');
           followButton.disabled = false;
           return;
         }
@@ -365,7 +365,7 @@
           : Notification.requestPermission();
       }
       permission.then(function (result) {
-        if (!isFollowing && result !== 'granted') throw new Error('Necesitas permitir las notificaciones para seguir esta farmacia.');
+        if (!isFollowing && result !== 'granted') throw new Error('Permite las notificaciones en tu navegador para activar los avisos.');
         return navigator.serviceWorker.ready.then(function (registration) {
           return registration.pushManager.getSubscription().then(function (subscription) {
             if (isFollowing) {
@@ -375,7 +375,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ endpoint: subscription.endpoint }),
               }).then(function () {
-                setFollowStatus('Has dejado de seguir esta farmacia en este navegador.', false);
+                setFollowStatus('Avisos desactivados para esta farmacia.', false);
               });
             }
             return Promise.resolve(subscription || registration.pushManager.subscribe({
@@ -388,12 +388,12 @@
                 body: JSON.stringify({ subscription: newSubscription.toJSON() }),
               });
             }).then(function () {
-              setFollowStatus('Sigues esta farmacia. Recibirás un aviso cuando publique un medicamento nuevo.', true);
+              setFollowStatus('Avisos activados para los nuevos medicamentos de esta farmacia.', true);
             });
           });
         });
       }).catch(function (error) {
-        setFollowStatus(error.message || 'No se pudo actualizar el seguimiento.');
+        setFollowStatus(error.message || 'No se pudieron actualizar los avisos. Inténtalo de nuevo.');
       }).then(function () {
         followButton.disabled = false;
       });

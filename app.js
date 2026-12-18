@@ -1296,7 +1296,7 @@ app.get('/publica', (req, res) => {
 // ---------- API JSON (opcional) ----------
 app.get('/api/push/vapid-public-key', (req, res, next) => {
   if (!push.isVapidConfigured()) {
-    return res.status(503).json({ error: 'Las notificaciones push todavía no están configuradas.' });
+    return res.status(503).json({ error: 'Los avisos aún no están disponibles. Prueba más tarde.' });
   }
   try {
     const config = push.vapidConfig();

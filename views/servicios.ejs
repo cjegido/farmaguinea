@@ -19,7 +19,7 @@
             <% ofrecen.forEach(function(p){ %><li><a href="/farmacias/<%= p.pid %>"><%= p.name %></a> <span class="muted small">· <%= p.city %></span><% if (p.estado === 'demo') { %> <span class="demo-badge">Servicio simulado</span><% } %></li><% }) %>
           </ul>
         <% } else { %>
-          <p class="muted small" style="margin:10px 0 0">Sin farmacias registradas todavía.</p>
+          <p class="muted small" style="margin:10px 0 0">Ninguna farmacia ha publicado este servicio todavía.</p>
         <% } %>
       </div>
     <% }) %>

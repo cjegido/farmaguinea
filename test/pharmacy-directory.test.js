@@ -105,7 +105,7 @@ test('pharmacy directory asks for a city instead of listing every city', async (
     guardia: false,
   });
 
-  assert.match(html, /Elige tu ciudad o usa tu ubicación/);
+  assert.match(html, /Pulsa «Elegir ciudad» arriba/);
   assert.match(html, /data-use-location/);
   assert.doesNotMatch(html, /Todas las ciudades|pharmacy-directory-list/);
 });

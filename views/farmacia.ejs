@@ -1,31 +1,33 @@
 <%- include('partials/header', { title, active:'farmacias', back:{ href:'/farmacias', label:'Farmacias' } }) %>
-<% var wa = waLink(ph.whatsapp || ph.phone); var inicial = ((ph.name || 'F').trim().charAt(0) || 'F').toUpperCase(); %>
+<% var wa = waLink(ph.whatsapp || ph.phone); %>
 
 <div class="wrap page-narrow" style="padding-top:12px">
 
   <!-- Cabecera -->
   <div class="ph-hero">
-    <div class="ph-head">
-      <div class="ph-avatar"><%= inicial %></div>
-      <div style="min-width:0;flex:1">
-        <h1 class="ph-name"><%= ph.name %></h1>
-        <div class="badge-row">
-          <% if (ph.estado === 'demo') { %><span class="demo-badge">Farmacia de prueba</span><% } %>
-          <% if (ph.verified) { %>
-            <span class="chip-badge ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Verificada<%= ph.license_number ? ' · Lic. ' + ph.license_number : '' %></span>
-          <% } %>
-          <span class="chip-badge estado-<%= estadoCalc.status %>"><span class="dot"></span><%= estadoCalc.simulated ? estadoCalc.label : estadoCalc.onDuty ? 'De guardia' : estadoCalc.label %><%= estadoCalc.detail ? ' · ' + estadoCalc.detail : '' %></span>
-          <% if (ph.city) { %><span class="chip-badge plain"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <%= ph.city %></span><% } %>
-        </div>
-      </div>
+    <h1 class="ph-name"><%= ph.name %></h1>
+    <div class="badge-row">
+      <% if (ph.estado === 'demo') { %><span class="demo-badge">Farmacia de prueba</span><% } %>
+      <% if (ph.verified) { %>
+        <span class="chip-badge ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Verificada<%= ph.license_number ? ' · Lic. ' + ph.license_number : '' %></span>
+      <% } %>
+      <% if (ph.city) { %><span class="chip-badge plain"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <%= ph.city %></span><% } %>
     </div>
-    <div class="ph-actions">
-      <% if (ph.estado !== 'demo') { %><button class="btn ghost" type="button" data-pharmacy-follow data-pharmacy-id="<%= ph.id %>" aria-pressed="false">Seguir farmacia</button><% } %>
+    <div class="ph-status">
+      <span class="chip-badge estado-<%= estadoCalc.status %>"><span class="dot"></span><%= estadoCalc.simulated ? estadoCalc.label : estadoCalc.onDuty ? 'De guardia' : estadoCalc.label %></span>
+      <% if (estadoCalc.detail) { %><span><%= estadoCalc.detail %></span><% } %>
+    </div>
+    <% if (ph.phone || wa) { %>
+    <div class="ph-actions ph-contact-actions">
       <% if (ph.phone) { %><a class="btn ghost" href="/r/<%= ph.id %>/telefono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/></svg> Llamar</a><% } %>
       <% if (wa) { %><a class="btn wa" href="/r/<%= ph.id %>/whatsapp" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2z"/></svg> WhatsApp</a><% } %>
+    </div>
+    <% } %>
+    <div class="ph-actions ph-secondary-actions">
+      <% if (ph.estado !== 'demo') { %><button class="btn ghost" type="button" data-pharmacy-follow data-pharmacy-id="<%= ph.id %>" aria-pressed="false" aria-describedby="follow-status" disabled>Activar avisos</button><% } %>
       <button class="btn ghost" type="button" data-share><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Compartir</button>
     </div>
-    <% if (ph.estado !== 'demo') { %><p class="follow-status muted small" data-follow-status aria-live="polite">Recibe un aviso en este navegador cuando la farmacia publique un medicamento nuevo.</p><% } %>
+    <% if (ph.estado !== 'demo') { %><p id="follow-status" class="follow-status muted small" data-follow-status aria-live="polite">Pulsa «Activar avisos» y permite las notificaciones para saber cuándo añada medicamentos.</p><noscript><p class="muted small">Activa JavaScript en tu navegador para recibir avisos.</p></noscript><% } %>
   </div>
 
   <% if (ph.estado === 'demo') { %>
@@ -102,7 +104,7 @@
   <% } %>
 
   <h2 class="section-title">Medicamentos y precios</h2>
-  <p class="muted small">La cantidad disponible no se publica. Confirma existencias y precio con la farmacia.</p>
+  <p class="muted small">Confirma existencias y precio con la farmacia.</p>
   <% if (medicines && medicines.some(function(m){ return Number(m.is_demo) === 1; })) { %>
     <p class="note">Los datos simulados son ejemplos y no representan la disponibilidad ni los precios reales de la farmacia.</p>
   <% } %>
@@ -121,7 +123,7 @@
       <% }) %>
     </div>
   <% } else { %>
-    <div class="empty">Esta farmacia todavía no ha publicado medicamentos.</div>
+    <div class="empty">Esta farmacia aún no ha publicado medicamentos.<% if (ph.phone || wa) { %> Contacta con ella para consultar disponibilidad.<% } %></div>
   <% } %>
 
   <!-- Ubicación / mapa -->

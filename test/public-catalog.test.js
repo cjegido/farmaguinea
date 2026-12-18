@@ -340,13 +340,14 @@ test('service listings identify simulated pharmacy services', async () => {
 test('pharmacy profile lists medicines and offers browser follow', async () => {
   const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
     ...common,
+    waLink: () => 'https://wa.me/240555123456',
     ph: {
       id: 'p1',
       name: 'Farmacia Uno',
       verified: 0,
       license_number: null,
       city: 'Malabo',
-      phone: null,
+      phone: '+240555123456',
       whatsapp: null,
       description: null,
       address: null,
@@ -356,7 +357,7 @@ test('pharmacy profile lists medicines and offers browser follow', async () => {
       longitude: null,
       is_24h: 0,
     },
-    estadoCalc: { status: 'open', onDuty: false, label: 'Abierta', detail: '' },
+    estadoCalc: { status: 'closed', onDuty: false, label: 'Cerrada · horario simulado', detail: 'Abre hoy a las 16:00', simulated: true },
     schedule: {},
     dias: [],
     hoyKey: 'mon',
@@ -368,7 +369,13 @@ test('pharmacy profile lists medicines and offers browser follow', async () => {
     ],
   });
 
-  assert.match(html, /Seguir farmacia/);
+  assert.match(html, /Activar avisos/);
+  assert.match(html, /Pulsa «Activar avisos» y permite las notificaciones/);
+  assert.match(html, /aria-describedby="follow-status"/);
+  assert.ok(html.indexOf('/r/p1/telefono') < html.indexOf('data-pharmacy-follow'));
+  assert.ok(html.indexOf('/r/p1/whatsapp') < html.indexOf('data-pharmacy-follow'));
+  assert.match(html, /Cerrada · horario simulado/);
+  assert.match(html, /Abre hoy a las 16:00/);
   assert.match(html, /Medicamentos y precios/);
   assert.match(html, /Paracetamol/);
   assert.match(html, /Ibuprofeno/);

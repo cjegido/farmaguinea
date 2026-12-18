@@ -112,7 +112,7 @@
               </span>
               <span class="home-pharmacy-meta">
                 <% if (status.label) { %><span class="pharmacy-list-status <%= status.status === 'open' ? 'is-open' : status.status === 'closed' ? 'is-closed' : '' %>"><%= status.label %></span><% } %>
-                <span class="pharmacy-distance"><%= pharmacy.distance_km == null ? 'Distancia sin datos' : 'Aprox. ' + (pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km') %></span>
+                <% if (pharmacy.distance_km != null) { %><span class="pharmacy-distance">Aprox. <%= pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km' %></span><% } %>
               </span>
             </a>
           </li>
@@ -121,7 +121,7 @@
     <% } else if (location) { %>
       <p class="home-pharmacy-empty">Aún no hay farmacias registradas en <%= location.city %>.</p>
     <% } else { %>
-      <p class="home-pharmacy-empty">Elige tu ciudad para encontrar farmacias cercanas.</p>
+      <p class="home-pharmacy-empty">Pulsa «Elegir ciudad» arriba para encontrar farmacias cercanas.</p>
     <% } %>
   </section>
 
