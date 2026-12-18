@@ -143,7 +143,8 @@ npm start                # http://localhost:3000
   Fuentes de los nombres: [Malabo](https://www.cybo.com/GQ/malabo/pharmacies-and-drug-stores/)
   y [Bata](https://www.cybo.com/GQ/bata-equatorial-guinea/pharmacy),
   además del [directorio del área 222](https://es.cybo.com/GQ-c%C3%B3digo-de-%C3%A1rea/222/farmacias-y-droguer%C3%ADas/).
-  No se inventan teléfonos, horarios ni coordenadas.
+  No se inventan teléfonos, horarios ni coordenadas. La API de farmacias
+  identifica estas fichas mediante `is_demo`.
 - **Ubicación aproximada**: la ciudad elegida manualmente prevalece. Si no se
   elige, la app usa `CF-IPCountry` y `CF-IPCity` cuando Cloudflare los envía;
   la estimación solo se aplica a ciudades del catálogo. En Cloudflare hay que

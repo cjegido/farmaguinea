@@ -1347,7 +1347,7 @@ app.get('/api/medicamentos', async (req, res, next) => {
 app.get('/api/farmacias', async (req, res, next) => {
   try {
     const phs = await getPharmacies((req.query.city || '').trim() || null);
-    res.json(phs.map((p) => ({ ...p, estado: oh.pharmacyStatus(p) })));
+    res.json(phs.map((p) => ({ ...p, is_demo: p.estado === 'demo', estado: oh.pharmacyStatus(p) })));
   } catch (e) { next(e); }
 });
 // Sugerencias para la búsqueda predictiva (medicamentos + síntomas + servicios)
