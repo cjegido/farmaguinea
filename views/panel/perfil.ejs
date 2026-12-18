@@ -61,16 +61,31 @@
     <!-- Horario semanal -->
     <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
       <strong>Horario semanal</strong>
+      <% if (pharmacy.demo_weekly_schedule) { %>
+        <p class="note">La web muestra horarios y guardias simulados para pruebas. Marca esta opción solo cuando los horarios y guardias siguientes sean reales.</p>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.92rem">
+          <input type="checkbox" name="confirm_real_schedule"> Publicar mis horarios y guardias reales
+        </label>
+      <% } %>
       <label style="display:flex;align-items:center;gap:8px;font-size:.92rem">
         <input type="checkbox" name="is_24h" <%= pharmacy.is_24h ? 'checked' : '' %>> Abierta 24 horas
       </label>
-      <p class="muted small" style="margin:0">Deja un día en blanco para marcarlo como cerrado.</p>
-      <% dias.forEach(function(d){ var slot=(ws[d.key]||[])[0]||{}; %>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span style="width:84px;flex:0 0 auto;font-size:.9rem"><%= d.label %></span>
-          <input class="inp" type="time" name="open_<%= d.key %>" value="<%= slot.open || '' %>" style="flex:1">
-          <span class="muted">—</span>
-          <input class="inp" type="time" name="close_<%= d.key %>" value="<%= slot.close || '' %>" style="flex:1">
+      <p class="muted small" style="margin:0">Puedes indicar hasta dos franjas por día. Déjalas en blanco si está cerrado.</p>
+      <% dias.forEach(function(d){ var slots=ws[d.key]||[]; var slot=slots[0]||{}; var slot2=slots[1]||{}; %>
+        <div class="schedule-day">
+          <span><%= d.label %></span>
+          <div class="schedule-periods">
+            <div class="schedule-period">
+              <input class="inp" type="time" name="open_<%= d.key %>" aria-label="<%= d.label %>, primera apertura" value="<%= slot.open || '' %>">
+              <span class="muted">—</span>
+              <input class="inp" type="time" name="close_<%= d.key %>" aria-label="<%= d.label %>, primer cierre" value="<%= slot.close || '' %>">
+            </div>
+            <div class="schedule-period">
+              <input class="inp" type="time" name="open2_<%= d.key %>" aria-label="<%= d.label %>, segunda apertura" value="<%= slot2.open || '' %>">
+              <span class="muted">—</span>
+              <input class="inp" type="time" name="close2_<%= d.key %>" aria-label="<%= d.label %>, segundo cierre" value="<%= slot2.close || '' %>">
+            </div>
+          </div>
         </div>
       <% }) %>
     </div>

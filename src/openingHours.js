@@ -61,9 +61,21 @@ function parseOpeningHoursText(text) {
 }
 
 function resolveSchedule(ph) {
+  if (ph && ph.demo_weekly_schedule) return ph.demo_weekly_schedule;
   const ws = ph && ph.weekly_schedule;
   if (ws && DAYS.some((d) => (ws[d.key] || []).length)) return ws;
   return parseOpeningHoursText(ph && ph.opening_hours);
+}
+
+function scheduleFromForm(body) {
+  const weekly = {};
+  for (const day of DAYS) {
+    weekly[day.key] = ['', '2'].map((suffix) => ({
+      open: (body[`open${suffix}_${day.key}`] || '').trim(),
+      close: (body[`close${suffix}_${day.key}`] || '').trim(),
+    })).filter((slot) => slot.open && slot.close);
+  }
+  return weekly;
 }
 
 function withinRange(range, minutes) {
@@ -90,10 +102,14 @@ function nextOpening(schedule, parts) {
 
 // Estado actual de una farmacia: abierta / cerrada / de guardia / desconocido.
 function pharmacyStatus(ph, date = new Date()) {
-  if (dutyToday(ph, date)) {
+  const simulated = Boolean(ph && ph.demo_weekly_schedule);
+  if (simulated && Number(ph.demo_on_duty) === 1) {
+    return { status: 'open', label: 'Guardia simulada · 24 h', detail: 'Guardia de prueba; no confirma disponibilidad real', onDuty: true, simulated: true };
+  }
+  if (!simulated && dutyToday(ph, date)) {
     return { status: 'open', label: 'Abierta', detail: 'De guardia hoy · 24 h', onDuty: true };
   }
-  if (ph && ph.is_24h) {
+  if (!simulated && ph && ph.is_24h) {
     return { status: 'open', label: 'Abierta', detail: 'Abierta 24 horas', onDuty: false };
   }
   const schedule = resolveSchedule(ph);
@@ -103,14 +119,15 @@ function pharmacyStatus(ph, date = new Date()) {
   const parts = nowParts(date);
   const openNow = (schedule[parts.dayKey] || []).find((s) => withinRange(s, parts.minutes));
   if (openNow) {
-    return { status: 'open', label: 'Abierta', detail: `Cierra a las ${openNow.close}`, onDuty: false };
+    return { status: 'open', label: simulated ? 'Abierta · horario simulado' : 'Abierta', detail: `Cierra a las ${openNow.close}`, onDuty: false, ...(simulated ? { simulated: true } : {}) };
   }
   const next = nextOpening(schedule, parts);
   return {
     status: 'closed',
-    label: 'Cerrada',
+    label: simulated ? 'Cerrada · horario simulado' : 'Cerrada',
     detail: next ? `Abre ${next.when} a las ${next.time}` : 'Sin horario de apertura',
     onDuty: false,
+    ...(simulated ? { simulated: true } : {}),
   };
 }
 
@@ -133,6 +150,6 @@ function formatWeekly(schedule) {
 
 module.exports = {
   TZ, DAYS,
-  pharmacyStatus, resolveSchedule, formatWeekly,
+  pharmacyStatus, resolveSchedule, formatWeekly, scheduleFromForm,
   dutyToday, upcomingDutyShifts, nowParts,
 };

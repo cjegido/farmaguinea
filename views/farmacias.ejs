@@ -1,13 +1,8 @@
-<%- include('partials/header', { title, active:'farmacias' }) %>
+<%- include('partials/header', { title, active:'farmacias', showLocation: true }) %>
 
 <div class="wrap pharmacy-directory">
   <div class="pharmacy-directory-head">
-    <div>
-      <p class="eyebrow">Directorio</p>
-      <h1><%= city ? (guardia ? 'Farmacias de guardia' : 'Farmacias cerca de ti') : 'Encuentra farmacias cercanas' %></h1>
-      <% if (city) { %><p class="directory-city"><%= city %></p><% } %>
-    </div>
-    <%- include('partials/location-picker', { cities, location, nextPath }) %>
+    <h1><%= city ? (guardia ? 'Farmacias de guardia' : 'Farmacias cerca de ti') : 'Encuentra farmacias cercanas' %></h1>
   </div>
 
   <% if (!city) { %>
@@ -16,18 +11,18 @@
     </div>
   <% } else { %>
     <% if (neighborhoods.length > 1) { %>
-      <form class="pharmacy-area-filter" action="/farmacias" method="get">
+      <form class="pharmacy-area-filter" action="/farmacias" method="get" data-pharmacy-area-form>
         <% if (!location) { %><input type="hidden" name="city" value="<%= city %>"><% } %>
         <% if (guardia) { %><input type="hidden" name="guardia" value="1"><% } %>
         <label for="pharmacy-neighborhood">Filtrar por barrio</label>
         <div class="pharmacy-area-control">
-          <select id="pharmacy-neighborhood" name="barrio">
+          <select id="pharmacy-neighborhood" name="barrio" data-pharmacy-area-select>
             <option value="">Todos los barrios</option>
             <% neighborhoods.forEach(function(neighborhood){ %>
               <option value="<%= neighborhood %>" <%= selectedNeighborhood === neighborhood ? 'selected' : '' %>><%= neighborhood %></option>
             <% }) %>
           </select>
-          <button type="submit">Aplicar</button>
+          <button type="submit" data-pharmacy-area-submit>Aplicar</button>
         </div>
       </form>
     <% } %>
@@ -37,11 +32,12 @@
         <%= selectedNeighborhood ? 'No hay farmacias en este barrio.' : guardia ? 'No hay farmacias de guardia en esta ciudad.' : 'No hay farmacias registradas en esta ciudad.' %>
       </div>
     <% } else { %>
-      <div class="pharmacy-list-tools">
-        <p>Ordenadas por distancia aproximada desde <strong><%= city %></strong>.</p>
-        <button class="btn ghost" type="button" data-sort-nearby>Usar mi ubicación</button>
-        <p class="location-status" data-sort-status role="status" aria-live="polite"></p>
-      </div>
+      <% if (pharmacies.some(function(pharmacy){ return pharmacy.latitude != null && pharmacy.longitude != null; })) { %>
+        <div class="pharmacy-list-tools">
+          <button class="btn ghost" type="button" data-sort-nearby>Ordenar por cercanía</button>
+          <p class="location-status" data-sort-status role="status" aria-live="polite"></p>
+        </div>
+      <% } %>
 
       <ul class="pharmacy-directory-list" data-pharmacy-list>
         <% pharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; %>
@@ -52,9 +48,7 @@
               <span class="pharmacy-directory-main">
                 <span class="pharmacy-directory-meta">
                   <% if (status.label) { %><span class="pharmacy-list-status <%= status.status === 'open' ? 'is-open' : status.status === 'closed' ? 'is-closed' : '' %>"><%= status.label %></span><% } %>
-                  <span class="pharmacy-distance" data-pharmacy-distance>
-                    <%= pharmacy.distance_km == null ? 'Distancia sin datos' : 'Aprox. ' + (pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km') %>
-                  </span>
+                  <span class="pharmacy-distance" data-pharmacy-distance><%= pharmacy.distance_km == null ? '' : 'Aprox. ' + (pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km') %></span>
                 </span>
                 <strong><% if (pharmacy.estado === 'demo') { %><span class="demo-badge">Prueba</span> <% } %><%= pharmacy.name %></strong>
                 <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>

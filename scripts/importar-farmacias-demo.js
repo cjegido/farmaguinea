@@ -8,6 +8,7 @@ if (process.argv[2] !== '--apply') {
 require('dotenv').config();
 const { pool } = require('../src/db');
 const { importDemoPharmacies } = require('../src/demo-pharmacies');
+const { applyDemoSchedules } = require('../src/demo-schedules');
 
 async function run() {
   let conn;
@@ -17,6 +18,10 @@ async function run() {
     console.log(result.alreadyApplied
       ? 'Las fichas solicitadas ya se actualizaron.'
       : `Farmacias: ${result.removed} fichas anteriores retiradas; ${result.created} creadas; ${result.total} fichas solicitadas disponibles.`);
+    const schedules = await applyDemoSchedules(conn);
+    console.log(schedules.alreadyApplied
+      ? 'Los horarios simulados ya se prepararon.'
+      : `Horarios simulados: ${schedules.pharmacies} farmacias; ${schedules.guards} guardias.`);
   } finally {
     if (conn) conn.release();
     await pool.end();
@@ -24,6 +29,6 @@ async function run() {
 }
 
 run().catch((error) => {
-  console.error('No se actualizaron las farmacias:', error.message);
+  console.error('No se completó la actualización de farmacias u horarios:', error.message);
   process.exitCode = 1;
 });

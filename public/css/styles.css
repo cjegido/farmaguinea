@@ -170,19 +170,16 @@ textarea.inp{font-family:inherit;resize:vertical}
 .ph-row-loc{display:flex;align-items:center;gap:5px;margin-top:2px}
 .ph-row-loc svg{flex:0 0 auto;color:var(--muted-2)}
 .pharmacy-directory{max-width:920px;padding-top:28px}
-.pharmacy-directory-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+.pharmacy-directory-head{margin-bottom:20px}
 .pharmacy-directory h1{margin:0;font-size:clamp(1.55rem,3vw,2.1rem)}
 .eyebrow{margin:0 0 6px;color:var(--primary);font-size:.76rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
-.directory-city{margin:7px 0 0;color:var(--muted);font-size:.92rem}
 .pharmacy-area-filter{margin:0 0 14px}
 .pharmacy-area-filter label{display:block;margin-bottom:7px;color:var(--muted);font-size:.82rem;font-weight:600}
 .pharmacy-area-control{display:flex;gap:8px}
 .pharmacy-area-control select{min-width:0;flex:1;padding:11px 12px;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--fg);font:inherit}
 .pharmacy-area-control button{padding:10px 16px;border:0;border-radius:11px;background:var(--primary);color:#fff;font:inherit;font-weight:650;cursor:pointer}
-.pharmacy-list-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;margin:0 0 10px}
-.pharmacy-list-tools>p:first-child{margin:0;color:var(--muted);font-size:.82rem}
+.pharmacy-list-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px}
 .pharmacy-list-tools .btn{width:auto;padding:9px 13px;font-size:.84rem}
-.pharmacy-list-tools .location-status{grid-column:1/-1}
 .pharmacy-directory-list{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid var(--border)}
 .pharmacy-directory-row{min-width:0;border-bottom:1px solid var(--border)}
 .pharmacy-directory-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 4px;color:var(--fg)}
@@ -192,6 +189,7 @@ textarea.inp{font-family:inherit;resize:vertical}
 .pharmacy-directory-main strong{font-size:1rem;font-weight:650}
 .pharmacy-directory-main>span:last-child{overflow:hidden;color:var(--muted);font-size:.84rem;text-overflow:ellipsis;white-space:nowrap}
 .pharmacy-directory-meta{display:flex;align-items:center;gap:9px;min-height:18px;color:var(--muted);font-size:.76rem}
+.pharmacy-distance:empty{display:none}
 .pharmacy-list-status{display:inline-flex;align-items:center;gap:5px;font-weight:600}
 .pharmacy-list-status:before{width:7px;height:7px;border-radius:50%;background:currentColor;content:""}
 .pharmacy-list-status.is-open{color:var(--primary)}
@@ -332,6 +330,10 @@ textarea.inp{font-family:inherit;resize:vertical}
 .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
 .tile-ico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:var(--primary-tint);color:var(--primary)}
 .guardia{display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:14px 16px;font-weight:700;font-size:1.02rem;margin-top:4px}
+.schedule-day{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:start;font-size:.9rem}
+.schedule-periods{display:grid;gap:6px;min-width:0}
+.schedule-period{display:flex;align-items:center;gap:8px}
+.schedule-period input{min-width:0;flex:1}
 
 /* services grid */
 .services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -552,8 +554,8 @@ textarea.inp{font-family:inherit;resize:vertical}
   .site-foot{padding-left:30px;padding-right:30px}
 }
 @media (max-width:879px){
-  .hdr--home{flex-wrap:wrap}
-  .hdr--home .hdr-link{flex-basis:100%;text-align:right}
+  .hdr--location{flex-wrap:wrap}
+  .hdr--location .hdr-link{flex-basis:100%;text-align:right}
 }
 @media (max-width:600px){
   .availability-row{grid-template-columns:minmax(0,1fr) auto}
@@ -569,11 +571,6 @@ textarea.inp{font-family:inherit;resize:vertical}
 }
 @media (max-width:600px){
   .pharmacy-directory{padding-top:18px}
-  .pharmacy-directory-head{align-items:flex-start;flex-direction:column-reverse;gap:14px;margin-bottom:20px}
-  .pharmacy-directory-head .location-picker{align-self:flex-end}
-  .pharmacy-list-tools{grid-template-columns:1fr;gap:8px}
-  .pharmacy-list-tools .btn{justify-self:start}
-  .pharmacy-list-tools .location-status{grid-column:auto}
   .pharmacy-directory-item{padding:14px 2px}
   .home-search-panel{padding:8px}
   .hero.home-hero .home-search-copy h1{font-size:clamp(1.65rem,6.8vw,2rem)}

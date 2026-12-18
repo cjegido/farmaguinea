@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const ejs = require('ejs');
 const { pharmacies: requestedPharmacies, oldIds, importDemoPharmacies } = require('../src/demo-pharmacies');
+const { applyDemoSchedules } = require('../src/demo-schedules');
+const { DAYS, pharmacyStatus, scheduleFromForm } = require('../src/openingHours');
 const {
   resolveDirectoryCity,
   sortByProximity,
@@ -79,6 +81,9 @@ test('pharmacy directory renders a compact city list and barrio filter', async (
   assert.match(html, /Farmacia Centro/);
   assert.match(html, /class="demo-badge">Prueba<\/span> Farmacia Centro/);
   assert.match(html, /Farmacia Amilivia/);
+  assert.ok(html.indexOf('data-location-picker') < html.indexOf('</header>'));
+  assert.equal((html.match(/data-location-picker/g) || []).length, 1);
+  assert.doesNotMatch(html, /Ordenadas por distancia aproximada|Directorio<\/p>/);
   assert.doesNotMatch(html, /Todas las ciudades|Verificadas|De guardia/);
   assert.doesNotMatch(html, /ph-row-ava|estado-open|v-check/);
 });
@@ -291,4 +296,99 @@ test('replacement stops before writing if the required catalog is incomplete', a
   const snapshot = structuredClone(conn.state);
   await assert.rejects(importDemoPharmacies(conn), /Faltan medicamentos activos/);
   assert.deepEqual(conn.state, snapshot);
+});
+
+function scheduleConnection(rows) {
+  let state = { pharmacies: structuredClone(rows), markers: [] };
+  let snapshot;
+  return {
+    get state() { return state; },
+    async beginTransaction() { snapshot = structuredClone(state); },
+    async commit() { snapshot = null; },
+    async rollback() { state = snapshot; },
+    async query(sql, params) {
+      if (sql.startsWith('SELECT name FROM schema_migrations')) return [state.markers.filter((name) => name === params[0]).map((name) => ({ name }))];
+      if (sql.startsWith('SELECT id, name, city FROM pharmacies')) return [state.pharmacies];
+      if (sql.startsWith('UPDATE pharmacies SET demo_weekly_schedule')) {
+        for (const row of state.pharmacies) {
+          row.demo_weekly_schedule = JSON.parse(params[0]);
+          row.demo_on_duty = Number(params[1].includes(row.id));
+        }
+        return [{}];
+      }
+      if (sql.startsWith('UPDATE pharmacies SET street')) {
+        for (const row of state.pharmacies.filter((item) => params[1].includes(item.id))) {
+          Object.assign(row, { street: params[0], address: null, reference_point: null, latitude: null, longitude: null });
+        }
+        return [{}];
+      }
+      if (sql.startsWith('INSERT INTO schema_migrations')) { state.markers.push(params[0]); return [{}]; }
+      throw new Error(`Consulta inesperada: ${sql}`);
+    },
+  };
+}
+
+test('simulated schedules cover all pharmacies and exactly two guards per city', async () => {
+  const rows = requestedPharmacies.map((p) => ({ ...p, weekly_schedule: { mon: [{ open: '10:00', close: '11:00' }] }, duty_shifts: [{ start: '2026-12-18' }] }));
+  rows.push({ id: 'europa', city: 'Bata', name: 'Farmacia Europa', street: 'Centro' });
+  rows.push({ id: 'dup', city: 'Bata', name: 'Farmacia Tania', street: 'Centro' });
+  const conn = scheduleConnection(rows);
+  assert.deepEqual(await applyDemoSchedules(conn), { alreadyApplied: false, pharmacies: 10, guards: 4 });
+  for (const row of conn.state.pharmacies) {
+    assert.deepEqual(row.demo_weekly_schedule.sun, [{ open: '08:00', close: '12:00' }, { open: '16:00', close: '20:00' }]);
+    const original = rows.find((item) => item.id === row.id);
+    assert.deepEqual(row.weekly_schedule, original.weekly_schedule);
+    assert.deepEqual(row.duty_shifts, original.duty_shifts);
+  }
+  for (const city of ['Bata', 'Malabo']) {
+    assert.equal(conn.state.pharmacies.filter((p) => p.city === city && p.demo_on_duty === 1).length, 2);
+  }
+  for (const row of conn.state.pharmacies.filter((p) => p.city === 'Bata' && ['Farmacia Europa', 'Farmacia Tania'].includes(p.name))) {
+    assert.equal(row.street, 'Mbogo Sogo');
+  }
+  const snapshot = structuredClone(conn.state);
+  assert.deepEqual(await applyDemoSchedules(conn), { alreadyApplied: true });
+  assert.deepEqual(conn.state, snapshot);
+});
+
+test('simulated schedule assignment rolls back if a required pharmacy is missing', async () => {
+  const conn = scheduleConnection(requestedPharmacies.filter((p) => p.name !== 'Farmacia Tania'));
+  const snapshot = structuredClone(conn.state);
+  await assert.rejects(applyDemoSchedules(conn), /Farmacia Tania/);
+  assert.deepEqual(conn.state, snapshot);
+});
+
+test('simulated status uses both opening intervals and labels 24-hour guards', () => {
+  const day = [{ open: '08:00', close: '12:00' }, { open: '16:00', close: '20:00' }];
+  const pharmacy = { demo_weekly_schedule: { fri: day }, demo_on_duty: 0, is_24h: 1 };
+  for (const [time, status] of [['07:30', 'open'], ['11:30', 'closed'], ['15:30', 'open'], ['19:30', 'closed']]) {
+    const result = pharmacyStatus(pharmacy, new Date(`2026-12-18T${time}:00Z`));
+    assert.equal(result.status, status);
+    assert.match(result.label, /simulado/);
+  }
+  const guard = pharmacyStatus({ ...pharmacy, demo_on_duty: 1 }, new Date('2026-12-18T02:00:00Z'));
+  assert.equal(guard.onDuty, true);
+  assert.equal(guard.label, 'Guardia simulada · 24 h');
+});
+
+test('pharmacy schedule form preserves two daily opening periods', () => {
+  const result = scheduleFromForm({ open_mon: '08:00', close_mon: '12:00', open2_mon: '16:00', close2_mon: '20:00' });
+  assert.deepEqual(result.mon, [{ open: '08:00', close: '12:00' }, { open: '16:00', close: '20:00' }]);
+  assert.deepEqual(result.tue, []);
+});
+
+test('profile displays both real schedule periods without automatically publishing them', async () => {
+  const html = await ejs.renderFile(path.join(__dirname, '..', 'views', 'panel', 'perfil.ejs'), {
+    title: 'Perfil', active: 'cuenta', cssV: '1', jsV: '1', currentUser: null,
+    pharmacy: {
+      name: 'Farmacia',
+      demo_weekly_schedule: { mon: [{ open: '08:00', close: '12:00' }] },
+      weekly_schedule: { mon: [{ open: '09:00', close: '13:00' }, { open: '16:00', close: '19:00' }] },
+    },
+    accountUser: { email: 'test@example.com' }, accountPhoneFlash: null,
+    cities: [], dias: DAYS, flash: null,
+  });
+  assert.match(html, /name="open_mon"[^>]*value="09:00"/);
+  assert.match(html, /name="open2_mon"[^>]*value="16:00"/);
+  assert.match(html, /name="confirm_real_schedule">/);
 });

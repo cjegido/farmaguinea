@@ -167,7 +167,7 @@ app.use((req, res, next) => {
 // ---------- Ayudas de acceso a datos ----------
 const JSON_COLS = {
   medications: ['principio_activo', 'sinonimos'],
-  pharmacies: ['weekly_schedule', 'duty_shifts'],
+  pharmacies: ['weekly_schedule', 'demo_weekly_schedule', 'duty_shifts'],
   services_catalog: ['sinonimos'],
   symptoms: ['sinonimos', 'principios', 'formas'],
   ailments: ['sinonimos', 'sintomas_frecuentes', 'servicios_relacionados', 'medicamentos_alivio', 'medicamentos_tratamiento'],
@@ -193,7 +193,7 @@ async function getServices() {
 }
 const PUBLIC_PHARMACY_COLUMNS = [
   'id', 'name', 'tipo_establecimiento', 'owner_name', 'address', 'street', 'city',
-  'reference_point', 'weekly_schedule', 'duty_shifts', 'phone', 'whatsapp', 'email',
+  'reference_point', 'weekly_schedule', 'demo_weekly_schedule', 'duty_shifts', 'demo_on_duty', 'phone', 'whatsapp', 'email',
   'license_number', 'estado', 'latitude', 'longitude', 'is_24h',
   'verified', 'description', 'created_date', 'updated_date',
 ].join(', ');
@@ -408,7 +408,7 @@ app.get('/medicamentos', async (req, res, next) => {
                   ELSE 0
                 END AS is_available,
                 ps.is_demo, ps.precio_xaf, ps.unidad_precio, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
-                p.weekly_schedule, p.duty_shifts, p.is_24h,
+                p.weekly_schedule, p.demo_weekly_schedule, p.duty_shifts, p.demo_on_duty, p.is_24h,
                 COALESCE(p.latitude, c.lat) AS latitude,
                 COALESCE(p.longitude, c.lon) AS longitude
          FROM pharmacy_stock ps
@@ -562,7 +562,7 @@ app.get('/farmacias/:id', async (req, res, next) => {
       schedule: oh.resolveSchedule(ph),
       dias: oh.DAYS,
       hoyKey: oh.nowParts().dayKey,
-      proximasGuardias: oh.upcomingDutyShifts(ph),
+      proximasGuardias: ph.demo_weekly_schedule ? [] : oh.upcomingDutyShifts(ph),
       servicios,
       medicines,
       waLink,
@@ -860,13 +860,7 @@ app.get('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, nex
 app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, next) => {
   try {
     const b = req.body;
-    // Horario semanal: una franja por día (vacío = cerrado)
-    const weekly = {};
-    for (const d of oh.DAYS) {
-      const open = (b['open_' + d.key] || '').trim();
-      const close = (b['close_' + d.key] || '').trim();
-      weekly[d.key] = (open && close) ? [{ open, close }] : [];
-    }
+    const weekly = oh.scheduleFromForm(b);
     // Guardias: pares start/end
     const starts = [].concat(b.duty_start || []);
     const ends = [].concat(b.duty_end || []);
@@ -880,7 +874,9 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
       `UPDATE pharmacies SET
         name=?, tipo_establecimiento=?, owner_name=?, legal_representative=?, address=?, street=?, city=?,
         reference_point=?, phone=?, whatsapp=?, email=?, description=?, is_24h=?,
-        weekly_schedule=?, duty_shifts=?, updated_date=NOW()
+        weekly_schedule=?, duty_shifts=?,
+        demo_weekly_schedule=CASE WHEN ?=1 THEN NULL ELSE demo_weekly_schedule END,
+        demo_on_duty=CASE WHEN ?=1 THEN 0 ELSE demo_on_duty END, updated_date=NOW()
        WHERE id=?`,
       [
         (b.name || '').trim() || 'Mi farmacia',
@@ -898,6 +894,8 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         b.is_24h === 'on' ? 1 : 0,
         JSON.stringify(weekly),
         JSON.stringify(duty),
+        b.confirm_real_schedule === 'on' ? 1 : 0,
+        b.confirm_real_schedule === 'on' ? 1 : 0,
         req.currentUser.pharmacy_id,
       ]
     );

@@ -210,6 +210,14 @@
     });
   });
 
+  var areaForm = document.querySelector('[data-pharmacy-area-form]');
+  var areaSelect = document.querySelector('[data-pharmacy-area-select]');
+  if (areaForm && areaSelect) {
+    var areaSubmit = areaForm.querySelector('[data-pharmacy-area-submit]');
+    if (areaSubmit) areaSubmit.hidden = true;
+    areaSelect.addEventListener('change', function () { areaForm.requestSubmit(); });
+  }
+
   var pharmacyList = document.querySelector('[data-pharmacy-list]');
   var sortNearbyButton = document.querySelector('[data-sort-nearby]');
   var sortStatus = document.querySelector('[data-sort-status]');
@@ -226,7 +234,7 @@
           var label = item.querySelector('[data-pharmacy-distance]');
           if (label) {
             label.textContent = distance == null
-              ? 'Distancia sin datos'
+              ? ''
               : distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km';
           }
         });

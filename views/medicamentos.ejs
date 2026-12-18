@@ -1,9 +1,6 @@
-<%- include('partials/header', { title, active:'buscar' }) %>
+<%- include('partials/header', { title, active:'buscar', showLocation: true }) %>
 
 <section class="hero plain">
-  <div class="row-end search-location-row">
-    <%- include('partials/location-picker', { cities, location, nextPath }) %>
-  </div>
   <h1 style="margin-top:6px">Medicamentos</h1>
   <form class="search" action="/medicamentos" method="get">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
@@ -45,7 +42,7 @@
             <div class="pharmacy-result-meta">
               <span class="pharmacy-status pharmacy-status--<%= pharmacy.estadoCalc.status %>" title="<%= pharmacy.estadoCalc.detail || pharmacy.estadoCalc.label %>">
                 <span class="pharmacy-status-dot" aria-hidden="true"></span>
-                <%= pharmacy.estadoCalc.onDuty ? 'De guardia' : pharmacy.estadoCalc.label %>
+                <%= pharmacy.estadoCalc.simulated ? pharmacy.estadoCalc.label : pharmacy.estadoCalc.onDuty ? 'De guardia' : pharmacy.estadoCalc.label %>
               </span>
             </div>
           </div>

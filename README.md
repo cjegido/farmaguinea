@@ -146,6 +146,12 @@ npm start                # http://localhost:3000
   Los dos medicamentos de ejemplo muestran precios por tira, están marcados
   como simulados y no acreditan disponibilidad ni precios reales. Los nombres
   y ubicaciones fueron facilitados por el usuario, sin verificación adicional.
+- **Horarios de prueba**: el despliegue asigna una vez un horario simulado
+  diario de 08:00–12:00 y 16:00–20:00. Las guardias simuladas de 24 horas
+  corresponden a Los Ángeles y La Roca en Malabo, y La Paz y Tania en Bata.
+  Los horarios reales guardados no se sobrescriben: la farmacia puede
+  publicarlos desde su perfil marcando la confirmación correspondiente.
+  La ubicación de Europa y Tania en Bata se indica como Mbogo Sogo.
 - **Ubicación aproximada**: la ciudad elegida manualmente prevalece. Si no se
   elige, la app usa `CF-IPCountry` y `CF-IPCity` cuando Cloudflare los envía;
   la estimación solo se aplica a ciudades del catálogo. En Cloudflare hay que
