@@ -56,7 +56,7 @@
                     <%= pharmacy.distance_km == null ? 'Distancia sin datos' : 'Aprox. ' + (pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km') %>
                   </span>
                 </span>
-                <strong><%= pharmacy.name %></strong>
+                <strong><% if (pharmacy.estado === 'demo') { %><span class="demo-badge">Prueba</span> <% } %><%= pharmacy.name %></strong>
                 <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
               </span>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>

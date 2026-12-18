@@ -114,7 +114,7 @@
           <li>
             <a class="home-pharmacy-item" href="/farmacias/<%= pharmacy.id %>">
               <span class="home-pharmacy-main">
-                <strong><%= pharmacy.name %></strong>
+                <strong><% if (pharmacy.estado === 'demo') { %><span class="demo-badge">Prueba</span> <% } %><%= pharmacy.name %></strong>
                 <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
               </span>
               <span class="home-pharmacy-meta">

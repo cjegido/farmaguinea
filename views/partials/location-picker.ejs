@@ -1,12 +1,9 @@
 <div class="location-picker" data-location-picker>
-  <button class="location-trigger" type="button" data-city aria-haspopup="dialog" aria-expanded="false" aria-controls="location-picker-menu">
+  <button class="location-trigger" type="button" data-city aria-haspopup="dialog" aria-expanded="false" aria-controls="location-picker-menu" aria-label="<%= location ? (location.source === 'ip' ? 'Ciudad estimada: ' : 'Ciudad: ') + location.city + '. Cambiar ciudad' : 'Elegir ciudad' %>">
     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
       <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
     </svg>
-    <span class="location-trigger-copy">
-      <small><%= location && location.source === 'ip' ? 'Hemos detectado que estás en' : location ? 'Tu ciudad seleccionada' : 'Elegir ciudad' %></small>
-      <strong><%= location ? location.city : 'Elegir ciudad' %></strong>
-    </span>
+    <span class="location-trigger-copy"><%= location ? location.city : 'Elegir ciudad' %></span>
     <svg class="location-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="m7 10 5 5 5-5"/>
     </svg>

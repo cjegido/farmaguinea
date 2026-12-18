@@ -91,6 +91,7 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
       id: 'p1',
       name: 'Farmacia Uno',
       city: 'Malabo',
+      estado: 'demo',
       estadoCalc: { status: 'open', label: 'Abierta', detail: 'Cierra a las 20:00', onDuty: false },
       medicines: [
         { medicine: medications[0], stock: { is_available: 1, precio_xaf: 1200, is_demo: 0 } },
@@ -129,6 +130,7 @@ test('medicine results are grouped into one compact list per pharmacy', async ()
   assert.equal((visibleRows.match(/class="pharmacy-medicine-row"/g) || []).length, 3);
   assert.match(html, /Ver todos \(1 más\)/);
   assert.match(html, /Farmacia Uno/);
+  assert.match(html, /Farmacia de prueba/);
   assert.match(html, /pharmacy-status--open/);
   assert.match(html, /pharmacy-status--closed/);
   assert.match(html, /Ibuprofeno/);
@@ -268,6 +270,7 @@ test('home keeps the onboarding location choice and highlights medicines and nea
 
   assert.equal((html.match(/data-slide/g) || []).length, 3);
   assert.match(html, /Hemos detectado que estás en Malabo/);
+  assert.match(html, /aria-label="Ciudad estimada: Malabo\. Cambiar ciudad"/);
   assert.match(html, /name="next" value="\/"/);
   assert.match(html, /¿Qué medicamento necesitas\?/);
   assert.match(html, /data-search-input/);
@@ -296,6 +299,36 @@ test('onboarding requires a city when no location is detected', async () => {
   assert.match(html, /<option value="Bata"[^>]*>Bata<\/option>/);
   assert.match(html, /data-onb-location-form/);
   assert.match(html, /data-onb-use-location/);
+});
+
+test('demo pharmacy profile clearly distinguishes simulated stock and services', async () => {
+  const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
+    ...common,
+    ph: { id: 'demo', name: 'Farmacia de prueba', city: 'Bata', estado: 'demo', verified: 0 },
+    estadoCalc: { status: 'unknown', onDuty: false, label: 'Horario no indicado', detail: '' },
+    schedule: null,
+    dias: [],
+    hoyKey: 'mon',
+    proximasGuardias: [],
+    servicios: [{ nombre: 'Toma de tensión', disponible: 'si' }],
+    medicines: [{ medicine_id: 'm1', nombre_comercial: 'Paracetamol', is_available: 1, precio_xaf: 1000, is_demo: 1 }],
+  });
+
+  assert.match(html, /Farmacia de prueba/);
+  assert.match(html, /medicamentos, precios y servicios son simulados/);
+  assert.match(html, /Simulado/);
+  assert.match(html, /class="demo-badge">Demo/);
+  assert.doesNotMatch(html, /data-pharmacy-follow/);
+});
+
+test('service listings identify simulated pharmacy services', async () => {
+  const html = await ejs.renderFile(path.join(views, 'servicios.ejs'), {
+    ...common,
+    servicios: [{ id: 's1', nombre: 'Toma de tensión' }],
+    mapa: { s1: [{ pid: 'p1', name: 'Farmacia de prueba', city: 'Bata', estado: 'demo' }] },
+  });
+  assert.match(html, /Farmacia de prueba/);
+  assert.match(html, /Servicio simulado/);
 });
 
 test('pharmacy profile lists medicines and offers browser follow', async () => {

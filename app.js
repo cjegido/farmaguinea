@@ -407,7 +407,7 @@ app.get('/medicamentos', async (req, res, next) => {
                   WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
                   ELSE 0
                 END AS is_available,
-                ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city,
+                ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
                 p.weekly_schedule, p.duty_shifts, p.is_24h,
                 COALESCE(p.latitude, c.lat) AS latitude,
                 COALESCE(p.longitude, c.lon) AS longitude
@@ -435,6 +435,7 @@ app.get('/medicamentos', async (req, res, next) => {
           id: stock.farmacia_id,
           name: stock.name,
           city: stock.city,
+          estado: stock.pharmacy_estado,
           estadoCalc: oh.pharmacyStatus(stock),
           medicines: [],
         };
@@ -573,7 +574,7 @@ app.get('/servicios', async (req, res, next) => {
   try {
     const servicios = hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden'));
     const porServicio = await query(
-      `SELECT ps.servicio_id, p.id AS pid, p.name, p.city
+      `SELECT ps.servicio_id, p.id AS pid, p.name, p.city, p.estado
        FROM pharmacy_services ps JOIN pharmacies p ON p.id = ps.farmacia_id
        WHERE ps.disponible = 'si'`
     );
