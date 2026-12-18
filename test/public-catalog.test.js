@@ -81,6 +81,24 @@ test('medicine category filters remain available when browsing the catalog', asy
   assert.match(html, />Todos<\/a>/);
 });
 
+test('a non-medicine is identified as a product in search and its detail page', async () => {
+  const product = {
+    id: 'pr1', nombre_comercial: 'Leche · Marca · Caja 400 g', principio_activo: [],
+    laboratorio: 'Marca', presentacion: 'Caja 400 g', activo: 1, is_product: 1,
+  };
+  const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
+    ...common, q: '', sintoma: '', categoria: '', contexto: null, resultados: [product],
+    stockByMedicine: {}, pharmacyResults: [], location: null, cities: [], nextPath: '/medicamentos',
+  });
+  assert.match(html, /Leche · Marca · Caja 400 g/);
+  assert.match(html, /<span class="tag">Producto<\/span>/);
+  const detail = await ejs.renderFile(path.join(views, 'medicamento.ejs'), {
+    ...common, med: product, stock: [],
+  });
+  assert.match(detail, /<dt>Marca<\/dt><dd>Marca<\/dd>/);
+  assert.doesNotMatch(detail, /<dt>Laboratorio<\/dt>/);
+});
+
 test('medicine results are grouped into one compact list per pharmacy', async () => {
   const medications = [
     { id: 'm1', nombre_comercial: 'Paracetamol', concentracion: '500 mg', principio_activo: ['Paracetamol'], forma: 'comprimido' },
@@ -277,7 +295,7 @@ test('home keeps the onboarding location choice and highlights medicines and nea
   assert.match(html, /aria-label="Ciudad estimada: Malabo\. Cambiar ciudad"/);
   assert.ok(html.indexOf('data-location-picker') < html.indexOf('</header>'));
   assert.match(html, /name="next" value="\/"/);
-  assert.match(html, /¿Qué medicamento necesitas\?/);
+  assert.match(html, /¿Qué necesitas\?/);
   assert.match(html, /data-search-input/);
   assert.match(html, /data-use-location/);
   assert.match(html, /Farmacias cercanas/);
@@ -376,7 +394,7 @@ test('pharmacy profile lists medicines and offers browser follow', async () => {
   assert.ok(html.indexOf('/r/p1/whatsapp') < html.indexOf('data-pharmacy-follow'));
   assert.match(html, /Cerrada · horario simulado/);
   assert.match(html, /Abre hoy a las 16:00/);
-  assert.match(html, /Medicamentos y precios/);
+  assert.match(html, /Medicamentos y productos/);
   assert.match(html, /Paracetamol/);
   assert.match(html, /Ibuprofeno/);
   assert.match(html, /1200 XAF/);

@@ -2,7 +2,7 @@
 <li class="pharmacy-medicine-row">
   <div class="pharmacy-medicine-main">
     <a class="pharmacy-medicine-name" href="/medicamentos/<%= m.id %>"><%= m.nombre_comercial %><% if (m.concentracion) { %> · <%= m.concentracion %><% } %></a>
-    <div class="muted small pharmacy-medicine-detail"><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %></div>
+    <div class="muted small pharmacy-medicine-detail"><% if (Number(m.is_product) === 1) { %>Producto<% } else { %><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %><% } %></div>
   </div>
   <div class="pharmacy-medicine-meta">
     <span class="tag <%= Number(f.is_available) === 1 ? 'ok' : '' %>"><%= Number(f.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>

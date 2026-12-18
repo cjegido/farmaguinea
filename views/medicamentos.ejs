@@ -1,10 +1,10 @@
 <%- include('partials/header', { title, active:'buscar', showLocation: true }) %>
 
 <section class="hero plain">
-  <h1 style="margin-top:6px">Medicamentos</h1>
+  <h1 style="margin-top:6px">Medicamentos y productos</h1>
   <form class="search" action="/medicamentos" method="get">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-    <input name="q" value="<%= q %>" placeholder="Nombre comercial, principio activo o síntoma" autocomplete="off">
+    <input name="q" value="<%= q %>" placeholder="Medicamento, producto o síntoma" autocomplete="off">
   </form>
 </section>
 
@@ -26,10 +26,10 @@
   <% } %>
 
   <% if (!resultados.length) { %>
-    <div class="empty">No se encontraron medicamentos. Prueba con otro nombre o principio activo.</div>
+    <div class="empty">No se encontraron resultados. Prueba con otro nombre o principio activo.</div>
   <% } else if (contexto) { %>
     <% if (!pharmacyResults.length) { %>
-      <div class="empty">Hay coincidencias en el catálogo, pero ninguna farmacia ha publicado disponibilidad para estos medicamentos.</div>
+      <div class="empty">Hay coincidencias en el catálogo, pero ninguna farmacia ha publicado disponibilidad para estos artículos.</div>
     <% } else { %>
     <div class="pharmacy-results">
       <% pharmacyResults.forEach(function(pharmacy){ %>
@@ -77,6 +77,7 @@
           <div class="muted small"><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %></div>
           </div>
           <div class="tags">
+          <% if (Number(m.is_product) === 1) { %><span class="tag">Producto</span><% } %>
           <% if (m.categoria) { %><span class="tag"><%= categorias[m.categoria]||m.categoria %></span><% } %>
           <% if (m.requiere_receta) { %><span class="tag receta">Receta</span><% } %>
           </div>

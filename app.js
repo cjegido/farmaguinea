@@ -24,6 +24,7 @@ const auth = require('./src/auth');
 const mail = require('./src/mail');
 const { scanAndResolveMedicine, BarcodeError } = require('./src/barcodeScannerService');
 const { saveBatch, InventoryError } = require('./src/inventory');
+const { PRODUCT_CATEGORIES, saveProduct } = require('./src/pharmacy-products');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -186,7 +187,10 @@ function hydrate(table, rows) {
 }
 
 async function getMedications() {
-  return hydrate('medications', await query('SELECT * FROM medications WHERE activo = 1 ORDER BY nombre_comercial'));
+  return hydrate('medications', await query(
+    `SELECT m.*, EXISTS(SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) AS is_product
+     FROM medications m WHERE m.activo = 1 ORDER BY m.nombre_comercial`
+  ));
 }
 async function getSymptoms() {
   return hydrate('symptoms', await query('SELECT * FROM symptoms WHERE activo = 1 ORDER BY orden'));
@@ -359,7 +363,7 @@ app.get('/medicamentos', async (req, res, next) => {
     if (queryTerms.length > search.MAX_SEARCH_TERMS) {
       return res.status(400).render('error', {
         title: 'Búsqueda demasiado larga',
-        message: `Puedes buscar hasta ${search.MAX_SEARCH_TERMS} medicamentos a la vez.`,
+        message: `Puedes buscar hasta ${search.MAX_SEARCH_TERMS} artículos a la vez.`,
       });
     }
     const q = queryTerms.length === 1 ? queryTerms[0] : '';
@@ -448,7 +452,7 @@ app.get('/medicamentos', async (req, res, next) => {
       );
     }
     res.render('medicamentos', {
-      title: 'Medicamentos · FarmaGuinea',
+      title: 'Medicamentos y productos · FarmaGuinea',
       q, sintoma, categoria, contexto, resultados,
       location, cities, nextPath: req.originalUrl, stockByMedicine, pharmacyResults,
       categorias: CATEGORIAS,
@@ -458,7 +462,10 @@ app.get('/medicamentos', async (req, res, next) => {
 
 app.get('/medicamentos/:id', async (req, res, next) => {
   try {
-    const rows = hydrate('medications', await query('SELECT * FROM medications WHERE id = ?', [req.params.id]));
+    const rows = hydrate('medications', await query(
+      'SELECT m.*, EXISTS(SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) AS is_product FROM medications m WHERE m.id = ?',
+      [req.params.id]
+    ));
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrado' });
     const med = rows[0];
     const cities = await getCities();
@@ -769,6 +776,16 @@ function requireActiveInventoryPage(req, res, next) {
   return res.status(403).render('error', { title: 'Cuenta no activa', message: 'Tu cuenta debe estar activa para gestionar el inventario.' });
 }
 
+function requireInventoryToken(req, res, next) {
+  const token = req.get('X-Inventory-Token');
+  const expected = req.session.inventoryToken;
+  if (!token || !expected || !/^[a-f0-9]{64}$/.test(token) || token.length !== expected.length ||
+      !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))) {
+    return res.status(403).json({ error: 'La sesión ha cambiado. Recarga el panel e inténtalo de nuevo.' });
+  }
+  next();
+}
+
 app.get('/api/scan/:code', requireInventoryApi, async (req, res, next) => {
   try {
     const result = await scanAndResolveMedicine(req.params.code, pool);
@@ -797,20 +814,22 @@ app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
        JOIN global_medicine_catalog_links l ON l.global_medicine_id = g.id
        WHERE b.pharmacy_id = ? ORDER BY g.commercial_name, b.expiry_date`, [pharmacyId]
     );
-    const meds = await query('SELECT id, nombre_comercial, concentracion FROM medications WHERE activo = 1 ORDER BY nombre_comercial');
+    const products = await query(
+      `SELECT id, category, brand, presentation, DATE_FORMAT(expiry_date, '%Y-%m-%d') AS expiry_date,
+              stock_quantity, unit_price_xaf,
+              DATE_FORMAT(client_updated_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS client_updated_at
+       FROM pharmacy_products WHERE pharmacy_id = ? ORDER BY category, brand, presentation`, [pharmacyId]
+    );
+    const meds = await query(
+      'SELECT m.id, m.nombre_comercial, m.concentracion FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
+    );
     if (!req.session.inventoryToken) req.session.inventoryToken = crypto.randomBytes(32).toString('hex');
-    res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, meds });
+    res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, meds, products, productCategories: PRODUCT_CATEGORIES });
   } catch (error) { next(error); }
 });
 
-app.post('/api/panel/inventory/batches', requireInventoryApi, async (req, res, next) => {
+app.post('/api/panel/inventory/batches', requireInventoryApi, requireInventoryToken, async (req, res, next) => {
   try {
-    const token = req.get('X-Inventory-Token');
-    const expected = req.session.inventoryToken;
-    if (!token || !expected || !/^[a-f0-9]{64}$/.test(token) || token.length !== expected.length ||
-        !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))) {
-      return res.status(403).json({ error: 'La sesión ha cambiado. Recarga el panel e inténtalo de nuevo.' });
-    }
     const result = await saveBatch(pool, req.currentUser.pharmacy_id, req.body);
     if (result.publishedMedicineId) {
       push.notifyNewMedicine(query, req.currentUser.pharmacy_id, result.publishedMedicineId).catch((error) => {
@@ -819,6 +838,16 @@ app.post('/api/panel/inventory/batches', requireInventoryApi, async (req, res, n
         });
       });
     }
+    res.json({ saved: true });
+  } catch (error) {
+    if (error instanceof InventoryError) return res.status(error.status).json({ error: error.message, code: error.code });
+    next(error);
+  }
+});
+
+app.post('/api/panel/inventory/products', requireInventoryApi, requireInventoryToken, async (req, res, next) => {
+  try {
+    await saveProduct(pool, req.currentUser.pharmacy_id, req.body);
     res.json({ saved: true });
   } catch (error) {
     if (error instanceof InventoryError) return res.status(error.status).json({ error: error.message, code: error.code });
@@ -1399,8 +1428,8 @@ app.get('/api/sugerencias', async (req, res, next) => {
     const out = [];
 
     search.searchMedicationSuggestions(meds, q).forEach((m) => {
-      const sub = [m.concentracion, search.asArray(m.principio_activo)[0] || ''].filter(Boolean).join(' · ');
-      out.push({ tipo: 'medicamento', label: m.nombre_comercial, sub, href: `/medicamentos/${m.id}` });
+      const sub = Number(m.is_product) === 1 ? 'Producto' : [m.concentracion, search.asArray(m.principio_activo)[0] || ''].filter(Boolean).join(' · ');
+      out.push({ tipo: Number(m.is_product) === 1 ? 'producto' : 'medicamento', label: m.nombre_comercial, sub, href: `/medicamentos/${m.id}` });
     });
 
     let ns = 0;

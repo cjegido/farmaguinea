@@ -367,6 +367,9 @@ textarea.inp{font-family:inherit;resize:vertical}
 .btn.wa{background:#1fa855}
 .btn.ghost{background:#fff;color:var(--fg);border:1px solid var(--border)}
 .btn.auto{width:auto}
+.inventory-type-switch{display:flex;gap:8px;margin:12px 0}
+.inventory-type-switch .btn{flex:1;min-width:0;width:auto;padding:11px 8px;font-size:.9rem}
+.inventory-type-switch .btn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
 
 /* ---------- Chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}

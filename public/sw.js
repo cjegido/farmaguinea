@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v8';
+const CACHE = 'fg-cache-v9';
 const REQUIRED_SHELL = [
   '/offline.html',
   '/inventory-offline.html',

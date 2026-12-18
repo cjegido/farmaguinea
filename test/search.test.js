@@ -45,3 +45,13 @@ test('medicine searches can combine name or active ingredient with concentration
   assert.deepEqual(search.searchMedications(medications, 'paracetamol 500mg').map((m) => m.id), ['m1']);
   assert.deepEqual(search.searchMedications(medications, 'paracetamol 250 mg'), []);
 });
+
+test('non-medicines can be found by standard category and brand', () => {
+  const products = [
+    { id: 'p1', nombre_comercial: 'Pañales · Marca Uno · Paquete 20', principio_activo: [], activo: 1 },
+    { id: 'p2', nombre_comercial: 'Compresas · Marca Dos · Paquete 12', principio_activo: [], activo: 1 },
+  ];
+  assert.deepEqual(search.searchMedications(products, 'panales').map((item) => item.id), ['p1']);
+  assert.deepEqual(search.searchMedications(products, 'compresas marca dos').map((item) => item.id), ['p2']);
+  assert.deepEqual(search.medicationsForPrincipios(products, ['paracetamol']), []);
+});

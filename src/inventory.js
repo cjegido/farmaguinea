@@ -113,7 +113,10 @@ async function saveBatch(pool, pharmacyId, input) {
     let catalogId = links.length ? links[0].medication_id : batch.catalogId;
     if (!links.length) {
       if (catalogId) {
-        const [catalog] = await conn.query('SELECT id FROM medications WHERE id = ? AND activo = 1', [catalogId]);
+        const [catalog] = await conn.query(
+          'SELECT id FROM medications WHERE id = ? AND activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products WHERE catalog_id = medications.id)',
+          [catalogId]
+        );
         if (!catalog.length) throw new InventoryError('CATALOG_NOT_FOUND', 'La ficha seleccionada ya no está disponible.', 409);
       } else {
         catalogId = `gm_${crypto.randomBytes(12).toString('hex')}`;

@@ -1,6 +1,6 @@
 <div class="detail-card" style="margin-bottom:20px">
-  <h2 style="margin-top:0">Inventario por lotes</h2>
-  <p class="muted small">Solo se publica como disponible el stock de lotes no caducados. Comprueba siempre los datos de la caja.</p>
+  <h2 style="margin-top:0">Inventario</h2>
+  <p class="muted small">Comprueba los datos y la caducidad en cada envase.</p>
   <p data-inventory-status role="status" aria-live="polite">Cargando inventario…</p>
   <div data-inventory-unlock hidden>
     <label for="inventory-passphrase">Clave local del inventario</label>
@@ -13,9 +13,15 @@
   </div>
   <div data-inventory-content hidden>
     <p class="muted small">Los datos guardados sin conexión se cifran en este dispositivo. Sin la clave local no podrán recuperarse.</p>
+    <div class="inventory-type-switch" aria-label="Tipo de inventario">
+      <button class="btn ghost" type="button" data-inventory-show-medicines aria-pressed="true">Medicamentos</button>
+      <button class="btn ghost" type="button" data-inventory-show-products aria-pressed="false">Productos</button>
+    </div>
+    <button class="btn ghost" type="button" data-inventory-sync>Sincronizar pendientes</button>
+    <div data-inventory-medicines>
+    <p class="muted small">Solo se publican como disponibles los lotes de medicamentos no caducados.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn ghost" type="button" data-inventory-camera>Escanear con cámara</button>
-      <button class="btn ghost" type="button" data-inventory-sync>Sincronizar pendientes</button>
     </div>
     <div data-inventory-reader style="max-width:420px"></div>
     <form data-inventory-lookup style="margin:12px 0">
@@ -65,5 +71,43 @@
     </form>
     <h3>Tus lotes</h3>
     <div class="list" data-inventory-list></div>
+    </div>
+    <div data-inventory-goods hidden>
+      <p class="muted small">Añade productos no medicamentosos por categoría, marca y presentación.</p>
+      <button class="btn" type="button" data-inventory-add-product>Añadir producto</button>
+      <form data-inventory-product-form hidden class="inventory-form">
+        <strong>Producto</strong>
+        <label>Categoría
+          <select class="inp" name="category" required></select>
+        </label>
+        <label>Marca
+          <input class="inp" name="brand" maxlength="100" placeholder="Escribe «Sin marca» si no tiene" required>
+        </label>
+        <label>Presentación
+          <input class="inp" name="presentation" maxlength="150" placeholder="Ej. caja de 20 unidades" required>
+        </label>
+        <label>¿El envase indica fecha de caducidad?
+          <select class="inp" name="hasExpiry" required>
+            <option value="">Selecciona una opción</option>
+            <option value="yes">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+        <label data-inventory-product-expiry-label hidden>Fecha de caducidad
+          <input class="inp" name="expiryDate" type="date">
+        </label>
+        <label>Unidades disponibles
+          <input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required>
+        </label>
+        <label>Precio por unidad en XAF (opcional)
+          <input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal">
+        </label>
+        <label><input name="confirm" type="checkbox" required> He comprobado la presentación y la caducidad en el envase.</label>
+        <button class="btn wa" type="submit">Guardar producto</button>
+        <button class="btn ghost" type="button" data-inventory-cancel-product>Cancelar</button>
+      </form>
+      <h3>Tus productos</h3>
+      <div class="list" data-inventory-product-list></div>
+    </div>
   </div>
 </div>

@@ -4,7 +4,7 @@
   if (!root) return;
 
   const prefix = 'fg.inventory.v1.';
-  let state, scope, token, key, salt, lastEnvelope, database, busy = false, syncAgain = false, blocked = false, scanner, draft, remote;
+  let state, scope, token, key, salt, lastEnvelope, database, busy = false, syncAgain = false, blocked = false, scanner, draft, productDraft, remote;
   const bytes = new TextEncoder();
   const text = new TextDecoder();
   const encode = (value) => {
@@ -114,7 +114,8 @@
 
   function mergeRemote(info) {
     state.meds = info.meds;
-    const pending = new Map(state.pending.map((item) => [item.id, item]));
+    state.productCategories = info.productCategories;
+    const pending = new Map(state.pending.filter((item) => item.kind !== 'product').map((item) => [item.id, item]));
     state.serverBatches = info.batches.map(fromServer);
     state.batches = [...state.serverBatches];
     for (const batch of state.batches) {
@@ -127,6 +128,18 @@
       if (position < 0) state.batches.push(item);
       else state.batches[position] = item;
     }
+    state.serverGoods = info.products.map((item) => ({
+      kind: 'product', id: item.id, pharmacyId: state.pharmacyId, category: item.category,
+      brand: item.brand, presentation: item.presentation, hasExpiry: item.expiry_date !== null,
+      expiryDate: item.expiry_date, quantity: item.stock_quantity, price: item.unit_price_xaf,
+      updatedAt: new Date(item.client_updated_at).toISOString(),
+    }));
+    state.goods = [...state.serverGoods];
+    for (const item of state.pending.filter((entry) => entry.kind === 'product')) {
+      const position = state.goods.findIndex((entry) => entry.id === item.id);
+      if (position < 0) state.goods.push(item);
+      else state.goods[position] = item;
+    }
   }
 
   function draw() {
@@ -134,8 +147,13 @@
     list.replaceChildren();
     if (!state.batches.length) {
       list.textContent = 'Todavía no hay lotes registrados.';
-      return;
+    } else {
+      drawBatches(list);
     }
+    drawProducts();
+  }
+
+  function drawBatches(list) {
     const pendingIds = new Set(state.pending.map((item) => item.id));
     for (const batch of state.batches) {
       const card = document.createElement('div');
@@ -181,6 +199,94 @@
       card.append(info, edit);
       list.append(card);
     }
+  }
+
+  function drawProducts() {
+    const list = find('product-list');
+    list.replaceChildren();
+    if (!state.goods.length) {
+      list.textContent = 'Todavía no hay productos registrados.';
+      return;
+    }
+    for (const product of state.goods) {
+      const category = (state.productCategories || []).find((item) => item.id === product.category);
+      const pending = state.pending.some((item) => item.kind === 'product' && item.id === product.id);
+      const server = (state.serverGoods || []).find((item) => item.id === product.id);
+      const card = document.createElement('div');
+      card.className = 'row-item';
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = `${category ? category.name : product.category} · ${product.brand} · ${product.presentation}`;
+      const details = document.createElement('div');
+      details.className = 'muted small';
+      details.textContent = `${product.expiryDate ? `Caduca ${product.expiryDate}` : 'Sin caducidad indicada'} · ${product.quantity} unidades · ${product.price == null ? 'Precio no indicado' : `${product.price} XAF`}${pending ? ' · Pendiente de sincronizar' : ''}`;
+      info.append(name, details);
+      if (pending && server && Date.parse(server.updatedAt) >= Date.parse(product.updatedAt)) {
+        const conflict = document.createElement('p');
+        conflict.className = 'note';
+        const serverCategory = (state.productCategories || []).find((item) => item.id === server.category);
+        conflict.textContent = `Conflicto: el servidor tiene ${serverCategory ? serverCategory.name : server.category} · ${server.brand} · ${server.presentation}, ${server.expiryDate ? `caducidad ${server.expiryDate}` : 'sin caducidad indicada'}, ${server.quantity} unidades y precio ${server.price == null ? 'no indicado' : `${server.price} XAF`}. Compara ambas versiones antes de editar.`;
+        info.append(conflict);
+      }
+      if (pending) {
+        const discard = document.createElement('button');
+        discard.type = 'button';
+        discard.className = 'btn ghost';
+        discard.textContent = 'Descartar cambio pendiente';
+        discard.addEventListener('click', async () => {
+          if (busy || !window.confirm('¿Descartar este cambio pendiente? No se modificará lo guardado en el servidor.')) return;
+          const previous = JSON.stringify(state);
+          state.pending = state.pending.filter((item) => !(item.kind === 'product' && item.id === product.id));
+          state.goods = state.goods.filter((item) => item.id !== product.id);
+          if (server) state.goods.push(server);
+          try { await persist(); blocked = false; draw(); show('Cambio pendiente descartado.'); }
+          catch (error) { state = JSON.parse(previous); show(`No se pudo descartar el cambio: ${error.message}`); }
+        });
+        info.append(discard);
+      }
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn ghost';
+      edit.textContent = 'Editar';
+      edit.addEventListener('click', () => openProductForm(product));
+      card.append(info, edit);
+      list.append(card);
+    }
+  }
+
+  function updateProductExpiry() {
+    const form = find('product-form');
+    const category = (state.productCategories || []).find((item) => item.id === form.elements.category.value);
+    const mustExpire = Boolean(category && category.expiryRequired);
+    const noOption = form.elements.hasExpiry.querySelector('option[value="no"]');
+    noOption.disabled = mustExpire;
+    if (mustExpire) form.elements.hasExpiry.value = 'yes';
+    const hasExpiry = form.elements.hasExpiry.value === 'yes';
+    find('product-expiry-label').hidden = !hasExpiry;
+    form.elements.expiryDate.required = hasExpiry;
+    if (!hasExpiry) form.elements.expiryDate.value = '';
+  }
+
+  function openProductForm(product) {
+    if (!state.productCategories || !state.productCategories.length) {
+      show('Conéctate y sincroniza una vez para cargar las categorías de productos.');
+      return;
+    }
+    const form = find('product-form');
+    productDraft = product || { kind: 'product', id: crypto.randomUUID(), pharmacyId: state.pharmacyId };
+    form.reset();
+    form.elements.category.replaceChildren(new Option('Selecciona una categoría', ''));
+    for (const category of state.productCategories) form.elements.category.add(new Option(category.name, category.id));
+    form.elements.category.value = productDraft.category || '';
+    form.elements.brand.value = productDraft.brand || '';
+    form.elements.presentation.value = productDraft.presentation || '';
+    form.elements.hasExpiry.value = product ? (product.hasExpiry ? 'yes' : 'no') : '';
+    form.elements.expiryDate.value = productDraft.expiryDate || '';
+    form.elements.quantity.value = productDraft.quantity == null ? '' : productDraft.quantity;
+    form.elements.price.value = productDraft.price == null ? '' : productDraft.price;
+    updateProductExpiry();
+    form.hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function selectCatalog(selected, locked) {
@@ -279,7 +385,7 @@
       await persist();
       while (state.pending.length) {
         const item = state.pending[0];
-        await responseJson(await fetch('/api/panel/inventory/batches', {
+        await responseJson(await fetch(item.kind === 'product' ? '/api/panel/inventory/products' : '/api/panel/inventory/batches', {
           method: 'POST', credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': token },
           body: JSON.stringify(item),
@@ -313,13 +419,16 @@
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(envelope.iv) }, key, decode(envelope.data));
         state = JSON.parse(text.decode(plain));
         if (`${state.userId}.${state.pharmacyId}` !== scope) throw new Error('La copia local pertenece a otra cuenta.');
+        state.goods = state.goods || [];
+        state.serverGoods = state.serverGoods || [];
+        state.productCategories = state.productCategories || [];
       } else {
         if (!remote) throw new Error('Necesitas conexión para activar el inventario en este dispositivo.');
         if (passphrase !== find('confirm-passphrase').value) throw new Error('Las claves no coinciden.');
         await ensureOfflineReady();
         salt = crypto.getRandomValues(new Uint8Array(16));
         key = await deriveKey(passphrase, salt);
-        state = { userId: remote.userId, pharmacyId: remote.pharmacyId, meds: [], batches: [], pending: [], products: {} };
+        state = { userId: remote.userId, pharmacyId: remote.pharmacyId, meds: [], batches: [], pending: [], products: {}, goods: [], serverGoods: [], productCategories: [] };
         mergeRemote(remote);
         await persist();
       }
@@ -391,6 +500,59 @@
       find('unlock-button').addEventListener('click', unlock);
       find('camera').addEventListener('click', startCamera);
       find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
+      function showType(type) {
+        const medicines = type === 'medicines';
+        find('medicines').hidden = !medicines;
+        find('goods').hidden = medicines;
+        find('show-medicines').setAttribute('aria-pressed', String(medicines));
+        find('show-products').setAttribute('aria-pressed', String(!medicines));
+        if (!medicines && scanner) startCamera();
+      }
+      find('show-medicines').addEventListener('click', () => showType('medicines'));
+      find('show-products').addEventListener('click', () => showType('products'));
+      find('add-product').addEventListener('click', () => openProductForm(null));
+      find('cancel-product').addEventListener('click', () => { find('product-form').hidden = true; });
+      find('product-form').elements.category.addEventListener('change', updateProductExpiry);
+      find('product-form').elements.hasExpiry.addEventListener('change', updateProductExpiry);
+      find('product-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const updated = Math.max(Date.now(), productDraft.updatedAt ? Date.parse(productDraft.updatedAt) + 1 : 0);
+        const item = {
+          ...productDraft, kind: 'product', category: form.elements.category.value,
+          brand: form.elements.brand.value.trim(), presentation: form.elements.presentation.value.trim(),
+          hasExpiry: form.elements.hasExpiry.value === 'yes',
+          expiryDate: form.elements.hasExpiry.value === 'yes' ? form.elements.expiryDate.value : null,
+          quantity: Number(form.elements.quantity.value), price: form.elements.price.value || null,
+          updatedAt: new Date(updated).toISOString(),
+        };
+        if (!item.brand || !item.presentation) { show('Indica la marca y la presentación.'); return; }
+        const category = state.productCategories.find((entry) => entry.id === item.category);
+        if (!category || `${category.name} · ${item.brand} · ${item.presentation}`.length > 255) {
+          show('La marca y la presentación son demasiado largas.'); return;
+        }
+        if (item.price !== null && !/^\d{1,8}(?:\.\d{1,2})?$/.test(item.price)) {
+          show('Introduce un precio válido en XAF.'); return;
+        }
+        const previous = JSON.stringify(state);
+        state.pending = state.pending.filter((entry) => !(entry.kind === 'product' && entry.id === item.id));
+        state.pending.push(item);
+        state.goods = state.goods.filter((entry) => entry.id !== item.id);
+        state.goods.push(item);
+        try {
+          await persist();
+          blocked = false;
+          form.hidden = true;
+          draw();
+          show('Producto cifrado en este dispositivo y pendiente de sincronizar.');
+          await synchronize();
+        } catch (error) {
+          state = JSON.parse(previous);
+          show(`No se guardó el producto: ${error.message}`);
+        }
+      });
       find('cancel').addEventListener('click', () => { find('form').hidden = true; });
       find('lookup').addEventListener('submit', (event) => {
         event.preventDefault();

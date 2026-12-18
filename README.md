@@ -128,8 +128,8 @@ npm start                # http://localhost:3000
 
 ## Notas
 
-- **Lector e inventario**: ejecuta las migraciones 012 y 013 antes de reiniciar;
-  la 013 necesita permiso `CREATE VIEW`. En «Mi stock», una farmacia con sesión
+- **Lector e inventario**: ejecuta las migraciones 012, 013 y 014 antes de reiniciar;
+  las vistas necesitan permiso `CREATE VIEW`. En «Mi stock», una farmacia con sesión
   iniciada puede leer EAN-13 y DataMatrix con cámara (requiere HTTPS y permiso
   del navegador), o introducir el código manualmente. Debe comprobar el envase,
   la fecha y la ficha pública elegida; una asociación de código y ficha es común
@@ -140,6 +140,12 @@ npm start                # http://localhost:3000
   positivas y caducidad igual o posterior al día actual en Guinea Ecuatorial.
   Cuando hay varios lotes, se muestra el menor precio indicado de los vigentes.
   Los ejemplos demo siguen visibles y etiquetados como simulados.
+- **Productos no medicamentosos**: en «Mi stock → Productos» elige una categoría,
+  marca y presentación. Comprueba el envase y registra su caducidad cuando exista;
+  es obligatoria para leche y preservativos. Sin fecha se declara que el envase
+  no la indica. Se publican solo los productos sincronizados con unidades y sin
+  fecha vencida. Cada registro representa un lote con su propia caducidad y precio.
+  Los productos también se pueden guardar cifrados sin conexión y buscar públicamente.
 - **Sin conexión**: activa el inventario una vez con conexión e inicia sesión
   en cada dispositivo. La clave local cifra la copia y los cambios pendientes;
   si se pierde, no podrán recuperarse los cambios aún no sincronizados. La

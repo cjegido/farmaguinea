@@ -112,7 +112,7 @@
           dot.classList.toggle('on', index === onboardingStep);
         });
         if (onboardingNext) onboardingNext.textContent = onboardingStep === onboardingSlides.length - 1
-          ? 'Encontrar medicamentos'
+          ? 'Encontrar productos'
           : 'Siguiente';
       }
 
@@ -462,7 +462,7 @@
         }
         var type = document.createElement('span');
         type.className = 'search-suggestion-type';
-        type.textContent = item.tipo === 'medicamento' ? 'Medicamento' : item.tipo === 'sintoma' ? 'Síntoma' : 'Servicio';
+        type.textContent = item.tipo === 'medicamento' ? 'Medicamento' : item.tipo === 'producto' ? 'Producto' : item.tipo === 'sintoma' ? 'Síntoma' : 'Servicio';
         option.appendChild(text);
         option.appendChild(type);
         suggestionBox.appendChild(option);
@@ -543,14 +543,14 @@
       });
       selectedList.classList.toggle('hidden', terms.length === 0);
       input.disabled = terms.length >= MAX_TERMS;
-      input.placeholder = input.disabled ? 'Límite de ' + MAX_TERMS + ' medicamentos alcanzado' : 'Ej. paracetamol';
+      input.placeholder = input.disabled ? 'Límite de ' + MAX_TERMS + ' artículos alcanzado' : 'Ej. paracetamol o leche';
       addButton.disabled = input.disabled || !input.value.trim();
     }
 
     function addTerm(value) {
       var term = (typeof value === 'string' ? value : input.value).trim().replace(/\s+/g, ' ');
       if (!term) {
-        status.textContent = 'Escribe el nombre de un medicamento.';
+        status.textContent = 'Escribe el nombre de un medicamento o producto.';
         return false;
       }
       closeSuggestions();
@@ -560,12 +560,12 @@
       }
       if (terms.some(function (item) { return item.toLowerCase() === term.toLowerCase(); })) {
         input.value = '';
-        status.textContent = 'Ese medicamento ya está en la lista.';
+        status.textContent = 'Ese artículo ya está en la lista.';
         renderTerms();
         return true;
       }
       if (terms.length >= MAX_TERMS) {
-        status.textContent = 'Puedes buscar hasta ' + MAX_TERMS + ' medicamentos a la vez.';
+        status.textContent = 'Puedes buscar hasta ' + MAX_TERMS + ' artículos a la vez.';
         return false;
       }
       terms.push(term);
@@ -631,7 +631,7 @@
       if (!option) return;
       var item = suggestions[Number(option.getAttribute('data-suggestion-index'))];
       if (!item) return;
-      if (item.tipo === 'medicamento') {
+      if (item.tipo === 'medicamento' || item.tipo === 'producto') {
         input.value = '';
         addTerm(item.label);
       } else {
@@ -670,7 +670,7 @@
         e.preventDefault();
         if (activeSuggestion >= 0 && suggestions[activeSuggestion]) {
           var item = suggestions[activeSuggestion];
-          if (item.tipo === 'medicamento') {
+          if (item.tipo === 'medicamento' || item.tipo === 'producto') {
             input.value = '';
             addTerm(item.label);
           } else {
@@ -702,7 +702,7 @@
       }
       if (!terms.length) {
         e.preventDefault();
-        status.textContent = 'Añade al menos un medicamento para buscar.';
+        status.textContent = 'Añade al menos un artículo para buscar.';
         input.focus();
         return;
       }

@@ -103,7 +103,7 @@
     </div>
   <% } %>
 
-  <h2 class="section-title">Medicamentos y precios</h2>
+  <h2 class="section-title">Medicamentos y productos</h2>
   <p class="muted small">Confirma existencias y precio con la farmacia.</p>
   <% if (medicines && medicines.some(function(m){ return Number(m.is_demo) === 1; })) { %>
     <p class="note">Los datos simulados son ejemplos y no representan la disponibilidad ni los precios reales de la farmacia.</p>
@@ -123,7 +123,7 @@
       <% }) %>
     </div>
   <% } else { %>
-    <div class="empty">Esta farmacia aún no ha publicado medicamentos.<% if (ph.phone || wa) { %> Contacta con ella para consultar disponibilidad.<% } %></div>
+    <div class="empty">Esta farmacia aún no ha publicado artículos.<% if (ph.phone || wa) { %> Contacta con ella para consultar disponibilidad.<% } %></div>
   <% } %>
 
   <!-- Ubicación / mapa -->
