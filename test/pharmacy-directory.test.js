@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const ejs = require('ejs');
-const { pharmacies: demoPharmacies, importDemoPharmacies } = require('../src/demo-pharmacies');
+const { pharmacies: requestedPharmacies, oldIds, importDemoPharmacies } = require('../src/demo-pharmacies');
 const {
   resolveDirectoryCity,
   sortByProximity,
@@ -105,8 +105,8 @@ test('pharmacy directory asks for a city instead of listing every city', async (
   assert.doesNotMatch(html, /Todas las ciudades|pharmacy-directory-list/);
 });
 
-function demoConnection(initialPharmacies = []) {
-  let state = { pharmacies: initialPharmacies.slice(), stock: [], services: [] };
+function demoConnection(initial = {}) {
+  let state = { pharmacies: [], stock: [], services: [], users: [], followers: [], markers: [], ...initial };
   let snapshot;
   return {
     get state() { return state; },
@@ -114,23 +114,57 @@ function demoConnection(initialPharmacies = []) {
     async commit() { snapshot = null; },
     async rollback() { state = snapshot; },
     async query(sql, params) {
+      if (sql.startsWith('SELECT name FROM schema_migrations')) return [state.markers.filter((name) => name === params[0]).map((name) => ({ name }))];
+      if (sql.startsWith('INSERT INTO schema_migrations')) { state.markers.push(params[0]); return [{}]; }
       if (sql.includes('FROM medications WHERE')) return [params[0].map((id) => ({ id }))];
-      if (sql.includes('FROM services_catalog WHERE')) return [params[0].map((id) => ({ id }))];
-      if (sql.startsWith('SELECT id, name, city, estado')) {
+      if (sql.startsWith('SELECT id, estado FROM pharmacies')) return [state.pharmacies.filter((p) => params[0].includes(p.id))];
+      if (sql.startsWith('SELECT id FROM users')) {
+        const ids = Array.isArray(params[0]) ? params[0] : [params[0]];
+        return [state.users.filter((u) => ids.includes(u.pharmacy_id))];
+      }
+      if (sql.startsWith('SELECT id FROM pharmacy_push_subscriptions')) return [state.followers.filter((u) => params[0].includes(u.pharmacy_id))];
+      if (sql.startsWith('SELECT id FROM pharmacy_stock')) return [state.stock.filter((s) => params[0].includes(s.farmacia_id) && s.is_demo !== 1)];
+      if (sql.startsWith('SELECT id FROM pharmacy_services')) return [state.services.filter((s) => params[0].includes(s.farmacia_id) && !s.id.startsWith('demo_sv_'))];
+      if (sql.startsWith('DELETE FROM pharmacy_stock')) {
+        const ids = Array.isArray(params[0]) ? params[0] : [params[0]];
+        state.stock = state.stock.filter((s) => !ids.includes(s.farmacia_id) || s.is_demo !== 1);
+        return [{}];
+      }
+      if (sql.startsWith('DELETE FROM pharmacy_services')) {
+        const ids = Array.isArray(params[0]) ? params[0] : [params[0]];
+        state.services = state.services.filter((s) => !ids.includes(s.farmacia_id) || (params[1] && !params[1].includes(s.id)));
+        return [{}];
+      }
+      if (sql.startsWith('DELETE FROM pharmacies')) {
+        state.pharmacies = state.pharmacies.filter((p) => !params[0].includes(p.id) || p.estado !== params[1]);
+        return [{}];
+      }
+      if (sql.startsWith('SELECT id, name, city, license_number')) {
         return [state.pharmacies.filter((p) => p.id === params[0] || (p.name === params[1] && p.city === params[2]))];
       }
       if (sql.startsWith('INSERT INTO pharmacies')) {
-        state.pharmacies.push({ id: params[0], name: params[1], address: params[2], city: params[3], estado: 'demo' });
+        state.pharmacies.push({ id: params[0], name: params[1], street: params[2], city: params[3], reference_point: params[4], estado: 'listada' });
         return [{}];
       }
-      if (sql.startsWith('SELECT medicine_id')) return [state.stock.filter((s) => s.farmacia_id === params[0])];
+      if (sql.startsWith('UPDATE pharmacies')) {
+        const p = state.pharmacies.find((row) => row.id === params[3]);
+        Object.assign(p, {
+          street: params[0], reference_point: params[1], license_number: null,
+          description: null, verified: 0,
+          phone: p.phone === '+240 555 808 970' ? null : p.phone,
+          weekly_schedule: params[2] ? null : p.weekly_schedule,
+        });
+        return [{}];
+      }
+      if (sql.startsWith('SELECT id, is_demo FROM pharmacy_stock')) return [state.stock.filter((s) => s.farmacia_id === params[0] && s.medicine_id === params[1])];
       if (sql.startsWith('INSERT INTO pharmacy_stock')) {
-        state.stock.push({ id: params[0], farmacia_id: params[1], medicine_id: params[2], disponible: params[3] });
+        state.stock.push({ id: params[0], farmacia_id: params[1], medicine_id: params[2], precio_xaf: params[3], unidad_precio: params[4], is_demo: 1 });
         return [{}];
       }
-      if (sql.startsWith('SELECT servicio_id')) return [state.services.filter((s) => s.farmacia_id === params[0])];
-      if (sql.startsWith('INSERT INTO pharmacy_services')) {
-        state.services.push({ id: params[0], farmacia_id: params[1], servicio_id: params[2] });
+      if (sql.startsWith('UPDATE pharmacy_stock')) {
+        for (const stock of state.stock.filter((s) => s.farmacia_id === params[2] && s.medicine_id === params[3] && s.is_demo === 1)) {
+          stock.precio_xaf = params[0]; stock.unidad_precio = params[1];
+        }
         return [{}];
       }
       throw new Error(`Consulta inesperada: ${sql}`);
@@ -138,29 +172,85 @@ function demoConnection(initialPharmacies = []) {
   };
 }
 
-test('demo import adds five pharmacies per city with simulated data and is repeatable', async () => {
-  const conn = demoConnection();
-  assert.deepEqual(await importDemoPharmacies(conn), { created: 10, total: 10 });
-  assert.equal(conn.state.pharmacies.filter((p) => p.city === 'Malabo').length, 5);
+test('replaces only previous demo pharmacies, reuses existing records and records simulated prices per strip', async () => {
+  const seedSchedule = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => [day, [{ open: day === 'sun' ? '09:00' : '08:00', close: day === 'sun' ? '13:00' : '20:00' }]]));
+  const amanda = { id: 'existing', name: 'Farmacia Amanda', city: 'Malabo', license_number: 'SIM-001', description: 'Farmacia de demostración de FarmaGuinea.', phone: '+240 555 808 970', weekly_schedule: JSON.stringify(seedSchedule), verified: 1 };
+  const unrelated = { id: 'real', name: 'Otra farmacia', city: 'Bata' };
+  const conn = demoConnection({
+    pharmacies: [...oldIds.map((id) => ({ id, estado: 'demo' })), amanda, unrelated],
+    stock: [{ id: 'old-stock', farmacia_id: oldIds[0], is_demo: 1 }, { id: 'old-seed', farmacia_id: 'existing', is_demo: 1 }],
+    services: [{ id: 'demo_sv_1', farmacia_id: oldIds[0] }, { id: '6b0449fa7daa95a6dfd206e2', farmacia_id: 'existing' }],
+  });
+  assert.deepEqual(await importDemoPharmacies(conn), { alreadyApplied: false, removed: 10, created: 7, total: 8 });
+  assert.equal(conn.state.pharmacies.length, 9);
+  assert.equal(conn.state.pharmacies.filter((p) => p.city === 'Malabo').length, 4);
   assert.equal(conn.state.pharmacies.filter((p) => p.city === 'Bata').length, 5);
-  assert.equal(conn.state.stock.length, 60);
-  assert.equal(conn.state.services.length, 30);
-  assert.deepEqual(await importDemoPharmacies(conn), { created: 0, total: 10 });
-  assert.equal(conn.state.stock.length, 60);
-  assert.equal(conn.state.services.length, 30);
+  assert.equal(conn.state.pharmacies.find((p) => p.id === 'existing').street, 'Calle Nigeria');
+  assert.equal(conn.state.pharmacies.find((p) => p.id === 'existing').phone, null);
+  assert.equal(conn.state.pharmacies.find((p) => p.id === 'existing').weekly_schedule, null);
+  assert.equal(conn.state.stock.length, 16);
+  assert.equal(conn.state.services.length, 0);
+  for (const p of conn.state.pharmacies.filter((p) => p.id !== 'real')) {
+    assert.deepEqual(conn.state.stock.filter((s) => s.farmacia_id === p.id).map((s) => [s.precio_xaf, s.unidad_precio, s.is_demo]), [[50, 'tira', 1], [250, 'tira', 1]]);
+  }
+  const snapshot = structuredClone(conn.state);
+  assert.deepEqual(await importDemoPharmacies(conn), { alreadyApplied: true });
+  assert.deepEqual(conn.state, snapshot);
 });
 
-test('demo import rolls back rather than altering a pre-existing pharmacy', async () => {
-  const existing = { id: 'real', name: demoPharmacies[2].name, city: 'Malabo', estado: 'activa' };
-  const conn = demoConnection([existing]);
-  await assert.rejects(importDemoPharmacies(conn), /Ya existe una farmacia diferente/);
-  assert.deepEqual(conn.state, { pharmacies: [existing], stock: [], services: [] });
+test('rolls back replacement when a previous demo pharmacy has a real account or stock', async () => {
+  const conn = demoConnection({
+    pharmacies: [{ id: oldIds[0], estado: 'demo' }],
+    stock: [{ id: 'real-stock', farmacia_id: oldIds[0], is_demo: 0 }],
+  });
+  const snapshot = structuredClone(conn.state);
+  await assert.rejects(importDemoPharmacies(conn), /datos o cuentas ajenos/);
+  assert.deepEqual(conn.state, snapshot);
 });
 
-test('demo import stops before writing if the required catalog is incomplete', async () => {
+test('preserves real pharmacy stock and fails atomically on a conflicting identifier', async () => {
+  const existing = { id: 'real', name: requestedPharmacies[0].name, city: 'Malabo', estado: 'activa' };
+  const realStock = { id: 'real-stock', farmacia_id: 'real', medicine_id: '6b011775584ea3242f6db362', precio_xaf: 900, is_demo: 0 };
+  const conn = demoConnection({ pharmacies: [existing], stock: [realStock] });
+  await importDemoPharmacies(conn);
+  assert.deepEqual(conn.state.stock.find((s) => s.id === 'real-stock'), realStock);
+
+  const conflicting = demoConnection({ pharmacies: [{ id: requestedPharmacies[1].id, name: 'Otra', city: 'Malabo' }] });
+  const snapshot = structuredClone(conflicting.state);
+  await assert.rejects(importDemoPharmacies(conflicting), /conflicto/);
+  assert.deepEqual(conflicting.state, snapshot);
+});
+
+test('preserves contact and schedule changed on a seed pharmacy', async () => {
+  const schedule = { mon: [{ open: '10:00', close: '18:00' }] };
+  const conn = demoConnection({ pharmacies: [{
+    id: 'existing', name: 'Farmacia Amanda', city: 'Malabo', license_number: 'SIM-001',
+    description: 'Farmacia de demostración de FarmaGuinea.', phone: 'custom', weekly_schedule: schedule,
+  }] });
+  await importDemoPharmacies(conn);
+  assert.equal(conn.state.pharmacies.find((p) => p.id === 'existing').phone, 'custom');
+  assert.deepEqual(conn.state.pharmacies.find((p) => p.id === 'existing').weekly_schedule, schedule);
+});
+
+test('rolls back earlier removals when a seed pharmacy has a linked account', async () => {
+  const conn = demoConnection({
+    pharmacies: [
+      { id: oldIds[0], estado: 'demo' },
+      { id: 'existing', name: 'Farmacia Amanda', city: 'Malabo', license_number: 'SIM-001', description: 'Farmacia de demostración de FarmaGuinea.' },
+    ],
+    stock: [{ id: 'demo-stock', farmacia_id: oldIds[0], is_demo: 1 }],
+    users: [{ id: 'user', pharmacy_id: 'existing' }],
+  });
+  const snapshot = structuredClone(conn.state);
+  await assert.rejects(importDemoPharmacies(conn), /cuenta vinculada/);
+  assert.deepEqual(conn.state, snapshot);
+});
+
+test('replacement stops before writing if the required catalog is incomplete', async () => {
   const conn = demoConnection();
   const query = conn.query;
   conn.query = async (sql, params) => sql.includes('FROM medications WHERE') ? [[]] : query(sql, params);
-  await assert.rejects(importDemoPharmacies(conn), /Faltan medicamentos o servicios activos/);
-  assert.deepEqual(conn.state, { pharmacies: [], stock: [], services: [] });
+  const snapshot = structuredClone(conn.state);
+  await assert.rejects(importDemoPharmacies(conn), /Faltan medicamentos activos/);
+  assert.deepEqual(conn.state, snapshot);
 });

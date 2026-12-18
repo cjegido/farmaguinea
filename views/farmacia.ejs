@@ -102,6 +102,9 @@
 
   <h2 class="section-title">Medicamentos y precios</h2>
   <p class="muted small">La cantidad disponible no se publica. Confirma existencias y precio con la farmacia.</p>
+  <% if (medicines && medicines.some(function(m){ return Number(m.is_demo) === 1; })) { %>
+    <p class="note">Los datos simulados son ejemplos y no representan la disponibilidad ni los precios reales de la farmacia.</p>
+  <% } %>
   <% if (medicines && medicines.length) { %>
     <div class="list">
       <% medicines.forEach(function(m){ %>
@@ -111,8 +114,8 @@
             <% if (m.concentracion) { %><div class="muted small"><%= m.concentracion %></div><% } %>
           </div>
           <span class="tag <%= Number(m.is_available) === 1 ? 'ok' : '' %>"><%= Number(m.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
-          <% if (m.precio_xaf != null) { %><strong class="availability-price"><%= m.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
-          <% if (Number(m.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+          <% if (m.precio_xaf != null) { %><strong class="availability-price"><%= m.precio_xaf %> XAF<% if (m.unidad_precio) { %> / <%= m.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+          <% if (Number(m.is_demo) === 1) { %><span class="demo-badge">Simulado</span><% } %>
         </div>
       <% }) %>
     </div>

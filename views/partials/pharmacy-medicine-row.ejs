@@ -6,7 +6,7 @@
   </div>
   <div class="pharmacy-medicine-meta">
     <span class="tag <%= Number(f.is_available) === 1 ? 'ok' : '' %>"><%= Number(f.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
-    <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
-    <% if (Number(f.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+    <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF<% if (f.unidad_precio) { %> / <%= f.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+    <% if (Number(f.is_demo) === 1) { %><span class="demo-badge">Simulado</span><% } %>
   </div>
 </li>

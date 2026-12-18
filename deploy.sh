@@ -25,6 +25,9 @@ npm install --no-audit --no-fund --silent
 echo "→ Aplicando migraciones de BD…"
 node scripts/migrate.js
 
+echo "→ Actualizando las fichas de farmacias…"
+node scripts/importar-farmacias-demo.js --apply
+
 echo "→ Reiniciando la aplicación…"
 mkdir -p tmp && touch tmp/restart.txt
 

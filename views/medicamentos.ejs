@@ -12,6 +12,9 @@
 </section>
 
 <div class="wrap">
+  <% if (Object.values(stockByMedicine).some(function(rows){ return rows.some(function(row){ return Number(row.is_demo) === 1; }); })) { %>
+    <p class="note">Los datos simulados son ejemplos, no disponibilidad ni precios confirmados.</p>
+  <% } %>
   <% if (!contexto || contexto.tipo === 'categoria') { %>
     <div class="chips">
       <a class="chip <%= !categoria&&!q&&!sintoma?'active':'' %>" href="/medicamentos">Todos</a>
@@ -88,8 +91,8 @@
               <div class="availability-row">
                 <a href="/farmacias/<%= f.farmacia_id %>"><%= f.name %><% if (f.city) { %> <span class="muted">· <%= f.city %></span><% } %></a>
                 <span class="tag <%= Number(f.is_available) === 1 ? 'ok' : '' %>"><%= Number(f.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
-                <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
-                <% if (Number(f.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+                <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF<% if (f.unidad_precio) { %> / <%= f.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+                <% if (Number(f.is_demo) === 1) { %><span class="demo-badge">Simulado</span><% } %>
               </div>
             <% }) %>
           </div>

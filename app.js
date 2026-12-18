@@ -407,7 +407,7 @@ app.get('/medicamentos', async (req, res, next) => {
                   WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
                   ELSE 0
                 END AS is_available,
-                ps.is_demo, ps.precio_xaf, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
+                ps.is_demo, ps.precio_xaf, ps.unidad_precio, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
                 p.weekly_schedule, p.duty_shifts, p.is_24h,
                 COALESCE(p.latitude, c.lat) AS latitude,
                 COALESCE(p.longitude, c.lon) AS longitude
@@ -467,7 +467,7 @@ app.get('/medicamentos/:id', async (req, res, next) => {
     const location = getLocation(req, cities);
     // Farmacias que han publicado disponibilidad para este medicamento.
     const stock = sortAvailability(await query(
-      `SELECT ps.id, ps.is_demo, ps.precio_xaf,
+      `SELECT ps.id, ps.is_demo, ps.precio_xaf, ps.unidad_precio,
               CASE
                 WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
                 WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
@@ -543,7 +543,7 @@ app.get('/farmacias/:id', async (req, res, next) => {
     );
     const medicines = await query(
       `SELECT m.id AS medicine_id, m.nombre_comercial, m.concentracion,
-              ps.is_demo, ps.precio_xaf,
+              ps.is_demo, ps.precio_xaf, ps.unidad_precio,
               CASE
                 WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
                 WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1

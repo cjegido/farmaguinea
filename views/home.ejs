@@ -65,14 +65,8 @@
 </div>
 
 <section class="hero home-hero">
-  <div class="home-hero-top">
-    <%- include('partials/location-picker', { cities, location, nextPath }) %>
-  </div>
-
   <div class="home-search-copy">
-    <p class="home-eyebrow">Buscar medicamentos</p>
     <h1>¿Qué medicamento necesitas?</h1>
-    <p>Consulta disponibilidad y precios en farmacias cercanas.</p>
   </div>
 
   <div class="home-search-panel">
@@ -89,7 +83,6 @@
         <div id="medicine-search-suggestions" class="search-suggestions hidden" data-search-suggestions role="listbox" aria-label="Sugerencias de búsqueda"></div>
       </div>
       <ul class="search-selected hidden" data-search-selected aria-label="Medicamentos añadidos"></ul>
-      <p class="search-help">Elige una sugerencia o escribe el medicamento.</p>
       <div class="search-actions">
         <button class="btn" type="submit" form="home-medicine-search">Buscar</button>
       </div>

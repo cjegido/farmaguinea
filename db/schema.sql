@@ -144,6 +144,7 @@ CREATE TABLE IF NOT EXISTS pharmacy_stock (
   medicine_id   VARCHAR(32) NULL,
   disponible    VARCHAR(20) NULL,
   precio_xaf    INT NULL,
+  unidad_precio VARCHAR(40) NULL,
   cantidad      INT NULL,
   is_demo       TINYINT(1) NOT NULL DEFAULT 0,
   updated_date  DATETIME NULL,

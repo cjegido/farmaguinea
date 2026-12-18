@@ -28,7 +28,7 @@ test('medicine search keeps results compact and never renders quantity', async (
   };
   const pharmacies = [
     { farmacia_id: 'p1', name: 'Farmacia Uno', city: 'Malabo', is_available: 1, precio_xaf: 1200, is_demo: 0, cantidad: 98765 },
-    { farmacia_id: 'p2', name: 'Farmacia Dos', city: 'Bata', is_available: 0, precio_xaf: 900, is_demo: 1, cantidad: 0 },
+    { farmacia_id: 'p2', name: 'Farmacia Dos', city: 'Bata', is_available: 0, precio_xaf: 50, unidad_precio: 'tira', is_demo: 1, cantidad: 0 },
     { farmacia_id: 'p3', name: 'Farmacia Tres', city: 'Bata', is_available: 1, precio_xaf: 1500, is_demo: 0, cantidad: 3 },
   ];
   const html = await ejs.renderFile(path.join(views, 'medicamentos.ejs'), {
@@ -55,7 +55,9 @@ test('medicine search keeps results compact and never renders quantity', async (
   for (const pharmacy of pharmacies) assert.match(html, new RegExp(pharmacy.name));
   assert.match(html, /No disponible/);
   assert.match(html, /1200 XAF/);
-  assert.match(html, /<span class="demo-badge">Demo<\/span>/);
+  assert.match(html, /<span class="demo-badge">Simulado<\/span>/);
+  assert.match(html, /50 XAF \/ tira/);
+  assert.match(html, /Los datos simulados son ejemplos/);
   assert.doesNotMatch(html, /Ordenadas por|Algunas disponibilidades|coincidencia\(s\)|class="chips"/);
   assert.doesNotMatch(html, /98765/);
 });
@@ -153,7 +155,7 @@ test('home medicine search exposes accessible, selectable suggestions', async ()
 
   assert.match(html, /aria-autocomplete="list"/);
   assert.match(html, /id="medicine-search-suggestions"[^>]*role="listbox"/);
-  assert.match(html, /Elige una sugerencia o escribe el medicamento/);
+  assert.doesNotMatch(html, /Elige una sugerencia o escribe el medicamento/);
   assert.match(html, /data-city-filter/);
   assert.match(html, /data-use-location/);
 });
@@ -271,6 +273,7 @@ test('home keeps the onboarding location choice and highlights medicines and nea
   assert.equal((html.match(/data-slide/g) || []).length, 3);
   assert.match(html, /Hemos detectado que estás en Malabo/);
   assert.match(html, /aria-label="Ciudad estimada: Malabo\. Cambiar ciudad"/);
+  assert.ok(html.indexOf('data-location-picker') < html.indexOf('</header>'));
   assert.match(html, /name="next" value="\/"/);
   assert.match(html, /¿Qué medicamento necesitas\?/);
   assert.match(html, /data-search-input/);
@@ -311,13 +314,14 @@ test('demo pharmacy profile clearly distinguishes simulated stock and services',
     hoyKey: 'mon',
     proximasGuardias: [],
     servicios: [{ nombre: 'Toma de tensión', disponible: 'si' }],
-    medicines: [{ medicine_id: 'm1', nombre_comercial: 'Paracetamol', is_available: 1, precio_xaf: 1000, is_demo: 1 }],
+    medicines: [{ medicine_id: 'm1', nombre_comercial: 'Paracetamol', is_available: 1, precio_xaf: 50, unidad_precio: 'tira', is_demo: 1 }],
   });
 
   assert.match(html, /Farmacia de prueba/);
   assert.match(html, /medicamentos, precios y servicios son simulados/);
   assert.match(html, /Simulado/);
-  assert.match(html, /class="demo-badge">Demo/);
+  assert.match(html, /class="demo-badge">Simulado/);
+  assert.match(html, /50 XAF \/ tira/);
   assert.doesNotMatch(html, /data-pharmacy-follow/);
 });
 

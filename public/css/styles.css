@@ -37,6 +37,10 @@ main{padding-bottom:88px}
 .brand-txt{font-weight:800;font-size:1.15rem;letter-spacing:-.2px}
 .brand-txt .g{color:var(--primary)}
 .hdr-link{color:var(--muted);font-weight:600;font-size:.95rem}
+.hdr .location-picker{flex:1 1 0;min-width:0;max-width:176px;margin-left:auto}
+.hdr .brand{flex-shrink:0}
+.hdr .location-trigger{width:100%;justify-content:flex-end}
+.hdr .location-trigger-copy{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:.9rem;padding:14px 18px 2px}
 
 /* ---------- Hero ---------- */
@@ -233,17 +237,13 @@ textarea.inp{font-family:inherit;resize:vertical}
 .wiz-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
 .steps-grid{display:flex;flex-direction:column;gap:12px}
 .hero.home-hero{padding:14px 18px 24px;background:linear-gradient(180deg,#f3f8f5 0%,#fff 100%)}
-.home-hero-top{display:flex;justify-content:flex-end;max-width:1080px;margin:0 auto}
-.home-search-copy{max-width:760px;margin:20px auto 14px;text-align:left}
-.home-search-copy .home-eyebrow{margin:0 0 6px;color:var(--primary);font-size:.73rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.home-search-copy{max-width:760px;margin:8px auto 14px;text-align:left}
 .hero.home-hero .home-search-copy h1{margin:0 0 7px;font-size:clamp(1.7rem,4vw,2.25rem);font-weight:700;letter-spacing:-.045em;line-height:1.12}
-.home-search-copy>p:last-child{margin:0;color:var(--muted);font-size:.9rem}
 .home-search-panel{max-width:760px;margin:0 auto;padding:8px 10px 12px;border:1px solid var(--border);border-radius:17px;background:#fff;box-shadow:0 8px 24px rgba(20,54,38,.055)}
 .home-search-panel .search{min-height:58px;border-color:transparent;box-shadow:none}
 .home-search-panel .search:focus-within{border-color:var(--primary)}
 .home-search-panel .search input{font-size:1.02rem}
 .home-search-panel .search-actions .btn{width:100%;min-height:48px;border-radius:11px}
-.home-search-panel .search-help{margin-left:4px}
 .home-sections{max-width:800px;margin:0 auto;padding:10px 18px 30px}
 .home-pharmacies{padding:14px 15px;border:1px solid var(--border);border-radius:16px;background:#fff}
 .home-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}
@@ -551,6 +551,10 @@ textarea.inp{font-family:inherit;resize:vertical}
 
   .site-foot{padding-left:30px;padding-right:30px}
 }
+@media (max-width:879px){
+  .hdr--home{flex-wrap:wrap}
+  .hdr--home .hdr-link{flex-basis:100%;text-align:right}
+}
 @media (max-width:600px){
   .availability-row{grid-template-columns:minmax(0,1fr) auto}
   .availability-row>a{grid-column:1}
@@ -571,7 +575,6 @@ textarea.inp{font-family:inherit;resize:vertical}
   .pharmacy-list-tools .btn{justify-self:start}
   .pharmacy-list-tools .location-status{grid-column:auto}
   .pharmacy-directory-item{padding:14px 2px}
-  .home-search-copy{margin-top:18px}
   .home-search-panel{padding:8px}
   .hero.home-hero .home-search-copy h1{font-size:clamp(1.65rem,6.8vw,2rem)}
   .home-pharmacy-item{align-items:flex-start}
@@ -583,7 +586,7 @@ textarea.inp{font-family:inherit;resize:vertical}
 }
 @media (min-width:880px){
   .hero.home-hero{padding:20px 30px 30px}
-  .home-search-copy{margin-top:32px;margin-bottom:16px}
+  .home-search-copy{margin-top:16px;margin-bottom:16px}
   .home-search-panel{padding:10px 14px 14px}
   .home-search-panel .search-actions{justify-content:flex-end}
   .home-search-panel .search-actions .btn{width:auto;min-width:220px}

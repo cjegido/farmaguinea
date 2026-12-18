@@ -17,7 +17,7 @@
 </head>
 <body>
 <div class="app">
-  <header class="hdr">
+  <header class="hdr<%= typeof active !== 'undefined' && active === 'home' ? ' hdr--home' : '' %>">
     <a class="brand" href="/">
       <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
       <span class="brand-txt">Farma<span class="g">Guinea</span></span>
@@ -28,6 +28,9 @@
       <a href="/farmacias" class="<%= (typeof active!=='undefined'&&active==='farmacias')?'on':'' %>">Farmacias</a>
       <a href="/publica">Para farmacias</a>
     </nav>
+    <% if (typeof active !== 'undefined' && active === 'home') { %>
+      <%- include('location-picker', { cities, location, nextPath }) %>
+    <% } %>
     <% if (typeof currentUser !== 'undefined' && currentUser) { %>
       <a class="hdr-link" href="/panel">Mi panel</a>
     <% } %>

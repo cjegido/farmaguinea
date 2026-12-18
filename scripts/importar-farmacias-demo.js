@@ -14,7 +14,9 @@ async function run() {
   try {
     conn = await pool.getConnection();
     const result = await importDemoPharmacies(conn);
-    console.log(`Farmacias de prueba: ${result.created} creadas; ${result.total} fichas disponibles.`);
+    console.log(result.alreadyApplied
+      ? 'Las fichas solicitadas ya se actualizaron.'
+      : `Farmacias: ${result.removed} fichas anteriores retiradas; ${result.created} creadas; ${result.total} fichas solicitadas disponibles.`);
   } finally {
     if (conn) conn.release();
     await pool.end();
@@ -22,6 +24,6 @@ async function run() {
 }
 
 run().catch((error) => {
-  console.error('No se importaron las farmacias de prueba:', error.message);
+  console.error('No se actualizaron las farmacias:', error.message);
   process.exitCode = 1;
 });

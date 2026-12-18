@@ -19,6 +19,9 @@
   </article>
 
   <h2 class="section-title">Disponibilidad en farmacias</h2>
+  <% if (stock.some(function(s){ return Number(s.is_demo) === 1; })) { %>
+    <p class="note">Los datos simulados son ejemplos, no disponibilidad ni precios confirmados.</p>
+  <% } %>
   <% if (!stock.length) { %>
     <div class="empty">Ninguna farmacia ha publicado disponibilidad para este medicamento.</div>
   <% } else { %>
@@ -30,8 +33,8 @@
           <div class="muted small"><%= s.city||'' %></div>
         </div>
         <span class="tag <%= Number(s.is_available) === 1 ? 'ok' : '' %>"><%= Number(s.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
-        <% if (s.precio_xaf != null) { %><strong class="availability-price"><%= s.precio_xaf %> XAF</strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
-        <% if (Number(s.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+        <% if (s.precio_xaf != null) { %><strong class="availability-price"><%= s.precio_xaf %> XAF<% if (s.unidad_precio) { %> / <%= s.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
+        <% if (Number(s.is_demo) === 1) { %><span class="demo-badge">Simulado</span><% } %>
         <% if (wa) { %><a class="btn wa auto" href="<%= wa %>" target="_blank" rel="noopener" style="padding:10px 16px">WhatsApp</a><% } %>
       </div>
     <% }) %>
