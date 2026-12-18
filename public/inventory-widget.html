@@ -1,0 +1,69 @@
+<div class="detail-card" style="margin-bottom:20px">
+  <h2 style="margin-top:0">Inventario por lotes</h2>
+  <p class="muted small">Solo se publica como disponible el stock de lotes no caducados. Comprueba siempre los datos de la caja.</p>
+  <p data-inventory-status role="status" aria-live="polite">Cargando inventario…</p>
+  <div data-inventory-unlock hidden>
+    <label for="inventory-passphrase">Clave local del inventario</label>
+    <p class="muted small" data-inventory-passphrase-help></p>
+    <input id="inventory-passphrase" class="inp" type="password" minlength="8" autocomplete="off">
+    <label data-inventory-confirm-label hidden>Repite la clave
+      <input class="inp" type="password" minlength="8" autocomplete="off" data-inventory-confirm-passphrase>
+    </label>
+    <button class="btn" type="button" data-inventory-unlock-button>Abrir inventario</button>
+  </div>
+  <div data-inventory-content hidden>
+    <p class="muted small">Los datos guardados sin conexión se cifran en este dispositivo. Sin la clave local no podrán recuperarse.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" type="button" data-inventory-camera>Escanear con cámara</button>
+      <button class="btn ghost" type="button" data-inventory-sync>Sincronizar pendientes</button>
+    </div>
+    <div data-inventory-reader style="max-width:420px"></div>
+    <form data-inventory-lookup style="margin:12px 0">
+      <label for="inventory-code">Código EAN o DataMatrix</label>
+      <div style="display:flex;gap:8px">
+        <input id="inventory-code" data-inventory-code class="inp" name="code" maxlength="200" required autocomplete="off" style="flex:1">
+        <button class="btn" type="submit">Buscar</button>
+      </div>
+    </form>
+    <form data-inventory-form hidden class="inventory-form">
+      <strong data-inventory-form-title>Confirmar medicamento y lote</strong>
+      <p class="muted small" data-inventory-source></p>
+      <label>Nombre del medicamento
+        <input class="inp" name="name" maxlength="255" required>
+      </label>
+      <label>Primer principio activo
+        <input class="inp" name="ingredient" maxlength="255" required>
+      </label>
+      <label>Dosis del principio activo
+        <input class="inp" name="dosage" maxlength="255">
+      </label>
+      <label>Otros principios activos (opcional, uno por línea: nombre | dosis)
+        <textarea class="inp" name="additionalIngredients" rows="2"></textarea>
+      </label>
+      <label>Enlace HTTPS a la foto de la caja (opcional)
+        <input class="inp" name="imageUrl" type="url" pattern="https://.+" maxlength="2048" placeholder="https://…">
+      </label>
+      <label>Ficha del catálogo público
+        <select class="inp" name="catalogId" required></select>
+      </label>
+      <p class="muted small">Elige una ficha solo si coincide exactamente con la presentación; si no, crea una nueva.</p>
+      <label>Número de lote (opcional)
+        <input class="inp" name="batchNumber" maxlength="100">
+      </label>
+      <label>Fecha de caducidad
+        <input class="inp" name="expiryDate" type="date" required>
+      </label>
+      <label>Unidades disponibles
+        <input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required>
+      </label>
+      <label>Precio por unidad en XAF (opcional)
+        <input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal">
+      </label>
+      <label><input name="confirm" type="checkbox" required> He comprobado el medicamento, presentación, lote y caducidad en el envase.</label>
+      <button class="btn wa" type="submit">Guardar lote</button>
+      <button class="btn ghost" type="button" data-inventory-cancel>Cancelar</button>
+    </form>
+    <h3>Tus lotes</h3>
+    <div class="list" data-inventory-list></div>
+  </div>
+</div>

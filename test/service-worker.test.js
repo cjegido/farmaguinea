@@ -8,13 +8,13 @@ const vm = require('node:vm');
 
 const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
 
-function createWorker(fetchImpl, matchImpl) {
+function createWorker(fetchImpl, matchImpl, addImpl = async () => {}) {
   const listeners = {};
   const cacheLookups = [];
   let cacheWrites = 0;
   const caches = {
     open: async () => ({
-      add: async () => {},
+      add: addImpl,
       put: async () => { cacheWrites += 1; },
     }),
     match: async (key) => {
@@ -61,4 +61,21 @@ test('failed navigations fall back only to the generic offline page', async () =
 
   assert.equal(await response.text(), 'offline');
   assert.deepEqual(worker.cacheLookups, ['/offline.html']);
+});
+
+test('offline stock navigation uses a static shell, not a cached pharmacy session', async () => {
+  const offlineResponse = new Response('inventory offline');
+  const worker = createWorker(async () => { throw new Error('network unavailable'); },
+    async (key) => key === '/inventory-offline.html' ? offlineResponse : null);
+  const response = await requestNavigation(worker, 'https://farmaguinea.com/panel/stock');
+  assert.equal(await response.text(), 'inventory offline');
+  assert.deepEqual(worker.cacheLookups, ['/inventory-offline.html']);
+  assert.equal(worker.cacheWrites, 0);
+});
+
+test('service worker installation fails if required offline assets cannot be cached', async () => {
+  const worker = createWorker(async () => null, async () => null, async () => { throw new Error('cache failure'); });
+  let installation;
+  worker.listeners.install({ waitUntil: (promise) => { installation = promise; } });
+  await assert.rejects(installation, /cache failure/);
 });

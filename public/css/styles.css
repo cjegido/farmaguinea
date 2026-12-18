@@ -596,3 +596,8 @@ textarea.inp{font-family:inherit;resize:vertical}
   .app{max-width:1280px}
 }
 .auth-card{max-width:440px;margin:0 auto;width:100%}
+.inventory-form:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

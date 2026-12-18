@@ -12,7 +12,7 @@ const express = require('express');
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
 const multer = require('multer');
-const { query, parseJSON } = require('./src/db');
+const { pool, query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
 const analytics = require('./src/analytics');
@@ -22,6 +22,8 @@ const { sortAvailability } = require('./src/availability');
 const push = require('./src/push');
 const auth = require('./src/auth');
 const mail = require('./src/mail');
+const { scanAndResolveMedicine, BarcodeError } = require('./src/barcodeScannerService');
+const { saveBatch, InventoryError } = require('./src/inventory');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -43,6 +45,7 @@ app.get('/service-worker.js', (req, res) => {
   res.send(SW_CODE);
 });
 
+app.use('/vendor/html5-qrcode', express.static(path.join(__dirname, 'node_modules', 'html5-qrcode')));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -401,17 +404,12 @@ app.get('/medicamentos', async (req, res, next) => {
       const ids = resultados.map((med) => med.id);
       const placeholders = ids.map(() => '?').join(', ');
       const inventoryRows = hydrate('pharmacies', await query(
-        `SELECT ps.medicine_id,
-                CASE
-                  WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
-                  WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
-                  ELSE 0
-                END AS is_available,
+        `SELECT ps.medicine_id, ps.is_available,
                 ps.is_demo, ps.precio_xaf, ps.unidad_precio, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
                 p.weekly_schedule, p.demo_weekly_schedule, p.duty_shifts, p.demo_on_duty, p.is_24h,
                 COALESCE(p.latitude, c.lat) AS latitude,
                 COALESCE(p.longitude, c.lon) AS longitude
-         FROM pharmacy_stock ps
+         FROM pharmacy_public_inventory ps
          JOIN pharmacies p ON p.id = ps.farmacia_id
          LEFT JOIN cities c ON c.name = p.city
          WHERE ps.medicine_id IN (${placeholders})`,
@@ -467,16 +465,11 @@ app.get('/medicamentos/:id', async (req, res, next) => {
     const location = getLocation(req, cities);
     // Farmacias que han publicado disponibilidad para este medicamento.
     const stock = sortAvailability(await query(
-      `SELECT ps.id, ps.is_demo, ps.precio_xaf, ps.unidad_precio,
-              CASE
-                WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
-                WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
-                ELSE 0
-              END AS is_available,
+      `SELECT ps.id, ps.is_demo, ps.precio_xaf, ps.unidad_precio, ps.is_available,
               p.id AS farmacia_id, p.name, p.city, p.phone, p.whatsapp,
               COALESCE(p.latitude, c.lat) AS latitude,
               COALESCE(p.longitude, c.lon) AS longitude
-       FROM pharmacy_stock ps JOIN pharmacies p ON p.id = ps.farmacia_id
+       FROM pharmacy_public_inventory ps JOIN pharmacies p ON p.id = ps.farmacia_id
        LEFT JOIN cities c ON c.name = p.city
       WHERE ps.medicine_id = ?
       `,
@@ -543,13 +536,8 @@ app.get('/farmacias/:id', async (req, res, next) => {
     );
     const medicines = await query(
       `SELECT m.id AS medicine_id, m.nombre_comercial, m.concentracion,
-              ps.is_demo, ps.precio_xaf, ps.unidad_precio,
-              CASE
-                WHEN ps.disponible = 'si' AND (ps.cantidad IS NULL OR ps.cantidad > 0) THEN 1
-                WHEN ps.disponible IS NULL AND ps.cantidad > 0 THEN 1
-                ELSE 0
-              END AS is_available
-       FROM pharmacy_stock ps JOIN medications m ON m.id = ps.medicine_id
+              ps.is_demo, ps.precio_xaf, ps.unidad_precio, ps.is_available
+       FROM pharmacy_public_inventory ps JOIN medications m ON m.id = ps.medicine_id
        WHERE ps.farmacia_id = ? AND m.activo = 1
        ORDER BY m.nombre_comercial`,
       [ph.id]
@@ -769,68 +757,107 @@ function requirePharmacy(req, res, next) {
   return res.status(400).render('error', { title: 'Sin farmacia', message: 'Tu cuenta no tiene una farmacia vinculada todavía. Contacta con el administrador.' });
 }
 
+function requireInventoryApi(req, res, next) {
+  if (!req.currentUser) return res.status(401).json({ error: 'Inicia sesión para gestionar el inventario.' });
+  if (!req.currentUser.pharmacy_id) return res.status(403).json({ error: 'Tu cuenta no tiene una farmacia vinculada.' });
+  if (req.currentUser.estado !== 'activa') return res.status(403).json({ error: 'Tu cuenta debe estar activa para gestionar el inventario.' });
+  next();
+}
+
+function requireActiveInventoryPage(req, res, next) {
+  if (req.currentUser.estado === 'activa') return next();
+  return res.status(403).render('error', { title: 'Cuenta no activa', message: 'Tu cuenta debe estar activa para gestionar el inventario.' });
+}
+
+app.get('/api/scan/:code', requireInventoryApi, async (req, res, next) => {
+  try {
+    const result = await scanAndResolveMedicine(req.params.code, pool);
+    if (result.medicine) {
+      const links = await query('SELECT medication_id FROM global_medicine_catalog_links WHERE global_medicine_id = ?', [result.medicine.id]);
+      result.catalogId = links.length ? links[0].medication_id : null;
+    }
+    res.json(result);
+  } catch (error) {
+    if (error instanceof BarcodeError) {
+      return res.status(error.code === 'SOURCE_UNAVAILABLE' ? 503 : 400).json({ error: error.message, code: error.code });
+    }
+    next(error);
+  }
+});
+
+app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
+  try {
+    const pharmacyId = req.currentUser.pharmacy_id;
+    const batches = await query(
+      `SELECT b.id, b.batch_number, DATE_FORMAT(b.expiry_date, '%Y-%m-%d') AS expiry_date,
+              b.stock_quantity, b.unit_price_xaf,
+              DATE_FORMAT(b.client_updated_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS client_updated_at,
+              g.ean13, g.commercial_name, g.active_ingredients, g.image_url, l.medication_id
+       FROM pharmacy_inventory_batches b JOIN global_medicines g ON g.id = b.medicine_id
+       JOIN global_medicine_catalog_links l ON l.global_medicine_id = g.id
+       WHERE b.pharmacy_id = ? ORDER BY g.commercial_name, b.expiry_date`, [pharmacyId]
+    );
+    const meds = await query('SELECT id, nombre_comercial, concentracion FROM medications WHERE activo = 1 ORDER BY nombre_comercial');
+    if (!req.session.inventoryToken) req.session.inventoryToken = crypto.randomBytes(32).toString('hex');
+    res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, meds });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/panel/inventory/batches', requireInventoryApi, async (req, res, next) => {
+  try {
+    const token = req.get('X-Inventory-Token');
+    const expected = req.session.inventoryToken;
+    if (!token || !expected || !/^[a-f0-9]{64}$/.test(token) || token.length !== expected.length ||
+        !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))) {
+      return res.status(403).json({ error: 'La sesión ha cambiado. Recarga el panel e inténtalo de nuevo.' });
+    }
+    const result = await saveBatch(pool, req.currentUser.pharmacy_id, req.body);
+    if (result.publishedMedicineId) {
+      push.notifyNewMedicine(query, req.currentUser.pharmacy_id, result.publishedMedicineId).catch((error) => {
+        console.error('Could not notify pharmacy followers about a new medicine', {
+          pharmacyId: req.currentUser.pharmacy_id, medicineId: result.publishedMedicineId, message: error.message,
+        });
+      });
+    }
+    res.json({ saved: true });
+  } catch (error) {
+    if (error instanceof InventoryError) return res.status(error.status).json({ error: error.message, code: error.code });
+    next(error);
+  }
+});
+
 // ----- Mi stock -----
-app.get('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+app.get('/panel/stock', auth.requireAuth, requirePharmacy, requireActiveInventoryPage, async (req, res, next) => {
   try {
     const phId = req.currentUser.pharmacy_id;
     const stock = await query(
       `SELECT ps.*, m.nombre_comercial, m.concentracion, m.requiere_receta
        FROM pharmacy_stock ps JOIN medications m ON m.id = ps.medicine_id
-       WHERE ps.farmacia_id = ? AND ps.is_demo = 0 ORDER BY m.nombre_comercial`, [phId]
+       WHERE ps.farmacia_id = ? AND ps.is_demo = 0
+         AND NOT EXISTS (
+           SELECT 1 FROM pharmacy_inventory_batches b
+           JOIN global_medicine_catalog_links l ON l.global_medicine_id = b.medicine_id
+           WHERE b.pharmacy_id = ps.farmacia_id AND l.medication_id = ps.medicine_id
+         ) ORDER BY m.nombre_comercial`, [phId]
     );
-    const meds = await query('SELECT id, nombre_comercial, concentracion FROM medications WHERE activo = 1 ORDER BY nombre_comercial');
-    res.render('panel/stock', { title: 'Mi stock · Panel', stock, meds, active: 'cuenta', flash: req.query.ok || null });
+    res.set('Cache-Control', 'no-store');
+    res.render('panel/stock', { title: 'Mi stock · Panel', stock, active: 'cuenta', flash: req.query.ok || null });
   } catch (e) { next(e); }
 });
 
-app.post('/panel/stock', auth.requireAuth, requirePharmacy, async (req, res, next) => {
-  try {
-    const phId = req.currentUser.pharmacy_id;
-    const medId = (req.body.medicine_id || '').trim();
-    const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
-    const cantidad = req.body.cantidad ? parseInt(req.body.cantidad, 10) : null;
-    const disponible = req.body.disponible === 'no' ? 'no' : 'si';
-    if (!medId) return res.redirect('/panel/stock');
-    const med = await query('SELECT id FROM medications WHERE id = ? AND activo = 1', [medId]);
-    if (!med.length) return res.redirect('/panel/stock');
-    const existing = await query('SELECT id FROM pharmacy_stock WHERE farmacia_id = ? AND medicine_id = ? AND is_demo = 0 LIMIT 1', [phId, medId]);
-    if (existing.length) {
-      await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=?',
-        [precio, cantidad, disponible, existing[0].id]);
-    } else {
-      await query('INSERT INTO pharmacy_stock (id, farmacia_id, medicine_id, disponible, precio_xaf, cantidad, updated_date, is_demo) VALUES (?,?,?,?,?,?,NOW(),0)',
-        [shortId('st_'), phId, medId, disponible, precio, cantidad]);
-    }
-    await query('DELETE FROM pharmacy_stock WHERE farmacia_id=? AND medicine_id=? AND is_demo=1', [phId, medId]);
-    if (!existing.length) {
-      push.notifyNewMedicine(query, phId, medId).catch((error) => {
-        console.error('Could not notify pharmacy followers about a new medicine', {
-          pharmacyId: phId,
-          medicineId: medId,
-          message: error.message,
-        });
-      });
-    }
-    res.redirect('/panel/stock?ok=guardado');
-  } catch (e) { next(e); }
+app.post('/panel/stock', auth.requireAuth, requirePharmacy, (req, res) => {
+  res.status(409).render('error', { title: 'Confirma el lote', message: 'Abre Mi stock y registra el lote con su fecha de caducidad.' });
 });
 
-app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, requireActiveInventoryPage, async (req, res, next) => {
   try {
     await query('DELETE FROM pharmacy_stock WHERE id=? AND farmacia_id=? AND is_demo=0', [req.params.id, req.currentUser.pharmacy_id]);
     res.redirect('/panel/stock?ok=borrado');
   } catch (e) { next(e); }
 });
 
-app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, async (req, res, next) => {
-  try {
-    const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
-    const cantidad = req.body.cantidad ? parseInt(req.body.cantidad, 10) : null;
-    const disponible = req.body.disponible === 'no' ? 'no' : 'si';
-    await query('UPDATE pharmacy_stock SET precio_xaf=?, cantidad=?, disponible=?, updated_date=NOW() WHERE id=? AND farmacia_id=? AND is_demo=0',
-      [precio, cantidad, disponible, req.params.id, req.currentUser.pharmacy_id]);
-    res.redirect('/panel/stock?ok=actualizado');
-  } catch (e) { next(e); }
+app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, (req, res) => {
+  res.status(409).render('error', { title: 'Confirma el lote', message: 'Abre Mi stock y registra el lote con su fecha de caducidad.' });
 });
 
 // ----- Perfil y horarios -----

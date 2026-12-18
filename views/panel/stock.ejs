@@ -1,59 +1,24 @@
 <%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
 
 <div class="wrap" style="padding-top:12px">
-  <h1 style="margin:6px 0 2px">Mi stock</h1>
-  <p class="muted small" style="margin:0 0 16px">Añade los medicamentos que tienes. Aparecerán en el buscador para los ciudadanos.</p>
-
-  <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
-
-  <!-- Añadir medicamento -->
-  <form class="detail-card" method="post" action="/panel/stock" style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
-    <strong>Añadir medicamento</strong>
-    <select name="medicine_id" required class="inp">
-      <option value="">Elige un medicamento…</option>
-      <% meds.forEach(function(m){ %>
-        <option value="<%= m.id %>"><%= m.nombre_comercial %><%= m.concentracion ? ' · ' + m.concentracion : '' %></option>
-      <% }) %>
-    </select>
-    <div style="display:flex;gap:8px">
-      <input class="inp" name="precio_xaf" type="number" min="0" inputmode="numeric" placeholder="Precio (XAF)" style="flex:1">
-      <input class="inp" name="cantidad" type="number" min="0" inputmode="numeric" placeholder="Unidades" style="flex:1">
-    </div>
-    <select name="disponible" class="inp">
-      <option value="si">Disponible</option>
-      <option value="no">No disponible</option>
-    </select>
-    <button class="btn wa" type="submit">Añadir al stock</button>
-  </form>
-
-  <!-- Listado -->
-  <h2 class="section-title" style="margin:0 0 10px">En tu stock (<%= stock.length %>)</h2>
-  <% if (!stock.length) { %>
-    <div class="empty">Aún no has añadido medicamentos.</div>
-  <% } else { %>
+  <h1 style="margin:6px 0 16px">Mi stock</h1>
+  <% if (flash) { %><div class="note">Cambios guardados.</div><% } %>
+  <div data-inventory-app></div>
+  <noscript><p class="note">Activa JavaScript para gestionar los lotes y utilizar la cámara.</p></noscript>
+  <% if (stock.length) { %>
+    <h2 class="section-title">Stock anterior sin lote confirmado</h2>
+    <p class="muted small">No se muestra como disponible. Registra un lote para confirmar el stock de cada presentación.</p>
     <div class="list">
       <% stock.forEach(function(s){ %>
-        <form class="row-item" method="post" action="/panel/stock/<%= s.id %>" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div class="row">
-            <strong><%= s.nombre_comercial %><%= s.concentracion ? ' · ' + s.concentracion : '' %></strong>
-            <% if (s.requiere_receta) { %><span class="tag receta">Receta</span><% } %>
-          </div>
-          <div style="display:flex;gap:8px">
-            <input class="inp" name="precio_xaf" type="number" min="0" value="<%= s.precio_xaf == null ? '' : s.precio_xaf %>" placeholder="Precio XAF" style="flex:1">
-            <input class="inp" name="cantidad" type="number" min="0" value="<%= s.cantidad == null ? '' : s.cantidad %>" placeholder="Unidades" style="flex:1">
-            <select name="disponible" class="inp" style="flex:1">
-              <option value="si" <%= s.disponible !== 'no' ? 'selected' : '' %>>Disponible</option>
-              <option value="no" <%= s.disponible === 'no' ? 'selected' : '' %>>No</option>
-            </select>
-          </div>
-          <div style="display:flex;gap:8px">
-            <button class="btn wa" type="submit" style="flex:1">Guardar</button>
-            <button class="btn" type="submit" formaction="/panel/stock/<%= s.id %>/borrar" formnovalidate style="flex:0 0 auto">Borrar</button>
-          </div>
+        <form class="row-item" method="post" action="/panel/stock/<%= s.id %>/borrar">
+          <strong><%= s.nombre_comercial %><%= s.concentracion ? ' · ' + s.concentracion : '' %></strong>
+          <button class="btn ghost" type="submit">Borrar</button>
         </form>
       <% }) %>
     </div>
   <% } %>
 </div>
-
+<script src="/vendor/html5-qrcode/html5-qrcode.min.js"></script>
+<script src="/js/barcode-parser.js"></script>
+<script src="/js/inventory.js"></script>
 <%- include('../partials/footer', { active:'cuenta' }) %>

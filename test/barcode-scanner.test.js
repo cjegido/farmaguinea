@@ -64,12 +64,13 @@ test('CIMA result is confirmed by national code and cached without guessing orig
     return { ok: true, json: async () => ({
       nombre: 'PARACETAMOL NORMON 500 mg', labtitular: 'Normon', receta: false,
       principiosActivos: [{ nombre: 'PARACETAMOL', cantidad: '500', unidad: 'mg' }],
-      presentaciones: [{ cn: '658244' }], docs: [], fotos: [],
+      presentaciones: [{ cn: '658244', nombre: 'PARACETAMOL NORMON 500 mg, 20 comprimidos' }], docs: [], fotos: [],
     }) };
   };
   try {
     const result = await scanAndResolveMedicine('8470006582442', db);
     assert.equal(result.foundIn, 'CIMA_ES');
+    assert.equal(result.medicine.commercial_name, 'PARACETAMOL NORMON 500 mg, 20 comprimidos');
     assert.equal(result.medicine.country_origin, null);
     assert.deepEqual(result.medicine.active_ingredients, [{ name: 'PARACETAMOL', dosage: '500 mg' }]);
     assert.equal(db.rows.length, 1);
@@ -85,12 +86,13 @@ test('French third-party results are matched by presentation and not marked veri
     return { ok: true, json: async () => ({
       cis: 60904643, elementPharmaceutique: 'CODOLIPRANE', titulaire: 'OPELLA',
       composition: [{ natureComposant: 'SA', denominationSubstance: 'PARACÉTAMOL', dosage: '500 mg' }],
-      presentation: [{ cip13: 3400927562396 }], conditions: [],
+      presentation: [{ cip13: 3400927562396, libelle: '16 comprimés' }], conditions: [],
     }) };
   };
   try {
     const result = await scanAndResolveMedicine('3400927562396', db);
     assert.equal(result.foundIn, 'BDPM_FR');
+    assert.equal(result.medicine.commercial_name, 'CODOLIPRANE, 16 comprimés');
     assert.equal(result.medicine.is_verified, false);
     assert.equal(result.medicine.requires_prescription, null);
     assert.match(result.medicine.leaflet_url, /specid=60904643/);

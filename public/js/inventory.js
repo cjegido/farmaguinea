@@ -1,0 +1,452 @@
+(function () {
+  'use strict';
+  const root = document.querySelector('[data-inventory-app]');
+  if (!root) return;
+
+  const prefix = 'fg.inventory.v1.';
+  let state, scope, token, key, salt, lastEnvelope, database, busy = false, syncAgain = false, blocked = false, scanner, draft, remote;
+  const bytes = new TextEncoder();
+  const text = new TextDecoder();
+  const encode = (value) => {
+    const data = new Uint8Array(value);
+    let result = '';
+    for (let i = 0; i < data.length; i += 32768) result += String.fromCharCode(...data.subarray(i, i + 32768));
+    return btoa(result);
+  };
+  const decode = (value) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+  const find = (name) => root.querySelector(`[data-inventory-${name}]`);
+  const show = (message) => { find('status').textContent = message; };
+
+  async function responseJson(response) {
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error('El servidor no devolvió una respuesta válida.'); }
+    if (!response.ok) {
+      const error = new Error(result.error || `Error del servidor (${response.status}).`);
+      error.status = response.status;
+      error.code = result.code;
+      throw error;
+    }
+    return result;
+  }
+
+  async function deriveKey(passphrase, keySalt) {
+    const material = await crypto.subtle.importKey('raw', bytes.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: keySalt, iterations: 310000, hash: 'SHA-256' },
+      material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+
+  async function ensureOfflineReady() {
+    if (!('serviceWorker' in navigator) || !('caches' in window)) {
+      throw new Error('Este navegador no permite preparar el inventario sin conexión.');
+    }
+    let timer;
+    try {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('No se pudo preparar el modo sin conexión. Comprueba la red y recarga el panel.')), 8000);
+        }),
+      ]);
+    } finally { clearTimeout(timer); }
+    for (const url of ['/inventory-offline.html', '/inventory-widget.html', '/js/inventory.js', '/js/barcode-parser.js', '/vendor/html5-qrcode/html5-qrcode.min.js', '/css/styles.css']) {
+      if (!await caches.match(url)) throw new Error('Faltan archivos para usar el inventario sin conexión. Comprueba la red y recarga el panel.');
+    }
+  }
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('farmaguinea-inventory', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('vaults');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(new Error('No se pudo abrir el almacenamiento local.'));
+      request.onblocked = () => reject(new Error('Cierra otras pestañas de inventario y vuelve a intentarlo.'));
+    });
+  }
+
+  function readEnvelope() {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction('vaults', 'readonly');
+      const request = transaction.objectStore('vaults').get(scope);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(new Error('No se pudo leer el inventario local.'));
+    });
+  }
+
+  async function persist() {
+    const expected = lastEnvelope;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.encode(JSON.stringify(state)));
+    const envelope = JSON.stringify({ salt: encode(salt), iv: encode(iv), data: encode(cipher) });
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('vaults', 'readwrite');
+      const store = transaction.objectStore('vaults');
+      const request = store.get(scope);
+      let conflict = false;
+      request.onsuccess = () => {
+        if ((request.result || null) !== expected) { conflict = true; transaction.abort(); }
+        else store.put(envelope, scope);
+      };
+      transaction.oncomplete = () => { lastEnvelope = envelope; resolve(); };
+      transaction.onabort = () => reject(new Error(conflict
+        ? 'El inventario cambió en otra pestaña. Recarga antes de continuar.'
+        : 'No se pudo guardar el inventario local. Comprueba el espacio disponible.'));
+    });
+  }
+
+  function fromServer(batch) {
+    const ingredients = typeof batch.active_ingredients === 'string'
+      ? JSON.parse(batch.active_ingredients) : batch.active_ingredients;
+    const ingredient = ingredients[0] || {};
+    return {
+      id: batch.id, pharmacyId: state.pharmacyId, code: batch.ean13,
+      catalogId: batch.medication_id,       medicine: {
+        name: batch.commercial_name, ingredient: ingredient.name || '', dosage: ingredient.dosage || '', imageUrl: batch.image_url || '',
+        additionalIngredients: ingredients.slice(1).map((item) => ({ name: item.name, dosage: item.dosage || '' })),
+      },
+      batchNumber: batch.batch_number, expiryDate: batch.expiry_date,
+      quantity: batch.stock_quantity, price: batch.unit_price_xaf,
+      updatedAt: new Date(batch.client_updated_at).toISOString(), resolved: true, cataloged: true,
+    };
+  }
+
+  function mergeRemote(info) {
+    state.meds = info.meds;
+    const pending = new Map(state.pending.map((item) => [item.id, item]));
+    state.serverBatches = info.batches.map(fromServer);
+    state.batches = [...state.serverBatches];
+    for (const batch of state.batches) {
+      state.products[batch.code] = {
+        ...state.products[batch.code], ...batch.medicine, catalogId: batch.catalogId,
+      };
+    }
+    for (const [id, item] of pending) {
+      const position = state.batches.findIndex((entry) => entry.id === id);
+      if (position < 0) state.batches.push(item);
+      else state.batches[position] = item;
+    }
+  }
+
+  function draw() {
+    const list = find('list');
+    list.replaceChildren();
+    if (!state.batches.length) {
+      list.textContent = 'Todavía no hay lotes registrados.';
+      return;
+    }
+    const pendingIds = new Set(state.pending.map((item) => item.id));
+    for (const batch of state.batches) {
+      const card = document.createElement('div');
+      card.className = 'row-item';
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = batch.medicine.name;
+      const details = document.createElement('div');
+      details.className = 'muted small';
+      details.textContent = `Lote ${batch.batchNumber || 'sin indicar'} · Caduca ${batch.expiryDate} · ${batch.quantity} unidades${pendingIds.has(batch.id) ? ' · Pendiente de sincronizar' : ''}`;
+      info.append(name, details);
+      const server = (state.serverBatches || []).find((item) => item.id === batch.id);
+      const differs = server && (server.batchNumber !== batch.batchNumber || server.expiryDate !== batch.expiryDate ||
+        server.quantity !== batch.quantity || String(server.price || '') !== String(batch.price || ''));
+      if (pendingIds.has(batch.id) && server && differs && Date.parse(server.updatedAt) >= Date.parse(batch.updatedAt)) {
+        const conflict = document.createElement('p');
+        conflict.className = 'note';
+        conflict.textContent = `Conflicto: el servidor tiene lote ${server.batchNumber || 'sin indicar'}, caducidad ${server.expiryDate}, ${server.quantity} unidades y precio ${server.price == null ? 'no indicado' : `${server.price} XAF`}. Compara ambas versiones antes de editar.`;
+        info.append(conflict);
+      }
+      if (pendingIds.has(batch.id)) {
+        const discard = document.createElement('button');
+        discard.type = 'button';
+        discard.className = 'btn ghost';
+        discard.textContent = 'Descartar cambio pendiente';
+        discard.addEventListener('click', async () => {
+          if (busy) return;
+          if (!window.confirm('¿Descartar este cambio pendiente? No se modificará lo guardado en el servidor.')) return;
+          const previous = JSON.stringify(state);
+          state.pending = state.pending.filter((item) => item.id !== batch.id);
+          state.batches = state.batches.filter((item) => item.id !== batch.id);
+          if (server) state.batches.push(server);
+          try { await persist(); blocked = false; draw(); show('Cambio pendiente descartado.'); }
+          catch (error) { state = JSON.parse(previous); show(`No se pudo descartar el cambio: ${error.message}`); }
+        });
+        info.append(discard);
+      }
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn ghost';
+      edit.textContent = 'Editar';
+      edit.addEventListener('click', () => editBatch(batch));
+      card.append(info, edit);
+      list.append(card);
+    }
+  }
+
+  function selectCatalog(selected, locked) {
+    const select = find('form').elements.catalogId;
+    select.replaceChildren();
+    const add = (value, label) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    };
+    add('', 'Selecciona una ficha…');
+    add('new', 'Crear una ficha nueva');
+    for (const item of state.meds) add(item.id, `${item.nombre_comercial}${item.concentracion ? ` · ${item.concentracion}` : ''}`);
+    select.value = selected || '';
+    select.disabled = Boolean(locked);
+    if (locked && !select.value) {
+      add(selected, 'Ficha vinculada (ya no está en el catálogo activo)');
+      select.value = selected;
+    }
+  }
+
+  function openForm(batch, locked, message) {
+    const form = find('form');
+    draft = batch;
+    form.reset();
+    for (const field of ['name', 'ingredient', 'dosage', 'imageUrl']) {
+      form.elements[field].value = batch.medicine[field] || '';
+      form.elements[field].readOnly = Boolean(locked);
+    }
+    form.elements.additionalIngredients.value = (batch.medicine.additionalIngredients || [])
+      .map((item) => `${item.name}${item.dosage ? ` | ${item.dosage}` : ''}`).join('\n');
+    form.elements.additionalIngredients.readOnly = Boolean(locked);
+    form.elements.batchNumber.value = batch.batchNumber || '';
+    form.elements.expiryDate.value = batch.expiryDate || '';
+    form.elements.quantity.value = batch.quantity == null ? '' : batch.quantity;
+    form.elements.price.value = batch.price == null ? '' : batch.price;
+    selectCatalog(batch.catalogId || '', Boolean(batch.cataloged));
+    find('source').textContent = message;
+    form.hidden = false;
+    if (!batch.expiryDate) form.elements.expiryDate.focus();
+  }
+
+  function editBatch(batch) {
+    find('code').value = batch.code;
+    openForm({ ...batch, medicine: { ...batch.medicine } }, Boolean(batch.resolved), 'Comprueba los datos antes de guardar. Para retirar el stock, indica cero unidades.');
+    find('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function lookup(code) {
+    let parsed;
+    try { parsed = window.FarmaBarcode.parseScannedCode(code); }
+    catch (error) { show(error.message); return; }
+    let product = state.products[parsed.ean13];
+    let message = 'Datos guardados en este dispositivo. Comprueba el envase.';
+    try {
+      const result = await responseJson(await fetch(`/api/scan/${encodeURIComponent(parsed.ean13)}`, { credentials: 'same-origin', cache: 'no-store' }));
+      if (result.status === 'FOUND') {
+        const ingredient = result.medicine.active_ingredients[0] || {};
+        product = {
+          name: result.medicine.commercial_name, ingredient: ingredient.name || '', dosage: ingredient.dosage || '', imageUrl: result.medicine.image_url || '',
+          additionalIngredients: result.medicine.active_ingredients.slice(1).map((item) => ({ name: item.name, dosage: item.dosage || '' })),
+          catalogId: result.catalogId, ingredients: result.medicine.active_ingredients.map((item) => [item.name, item.dosage].filter(Boolean).join(' · ')).join(', '),
+        };
+        state.products[parsed.ean13] = product;
+        await persist();
+        message = `Fuente: ${result.foundIn}${result.medicine.is_verified ? ' (coincidencia con CIMA)' : ' · datos sin verificación independiente'}. Principios activos: ${product.ingredients}. Verifica la presentación y la prescripción.`;
+      } else {
+        product = null;
+        message = 'No se encontró el código. Introduce los datos del envase para crear una ficha sin verificar.';
+      }
+    } catch (error) {
+      message = product
+        ? `No se pudo consultar la fuente (${error.message}). Se muestran los datos guardados; comprueba el envase.`
+        : `No se pudo consultar la fuente (${error.message}). Puedes introducir el medicamento sin verificar.`;
+    }
+    openForm({
+      id: crypto.randomUUID(), pharmacyId: state.pharmacyId, code: parsed.ean13,
+      medicine: product ? { name: product.name, ingredient: product.ingredient, dosage: product.dosage, imageUrl: product.imageUrl || '', additionalIngredients: product.additionalIngredients || [] } : { name: '', ingredient: '', dosage: '', imageUrl: '', additionalIngredients: [] },
+      catalogId: product ? product.catalogId : null,
+      resolved: Boolean(product),
+      cataloged: Boolean(product && product.catalogId),
+      expiryDate: parsed.expiryDate, batchNumber: parsed.batchNumber, quantity: null, price: null,
+    }, Boolean(product), message);
+    show('Comprueba los datos antes de guardar el lote.');
+  }
+
+  async function synchronize() {
+    if (busy) { syncAgain = true; return; }
+    busy = true;
+    try {
+      const info = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
+      if (`${info.userId}.${info.pharmacyId}` !== scope) throw new Error('Inicia sesión con la misma cuenta y farmacia para sincronizar.');
+      token = info.token;
+      mergeRemote(info);
+      await persist();
+      while (state.pending.length) {
+        const item = state.pending[0];
+        await responseJson(await fetch('/api/panel/inventory/batches', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': token },
+          body: JSON.stringify(item),
+        }));
+        state.pending.shift();
+        try { await persist(); }
+        catch (error) { state.pending.unshift(item); throw error; }
+      }
+      const refreshed = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
+      mergeRemote(refreshed);
+      await persist();
+      show('Inventario sincronizado.');
+    } catch (error) {
+      blocked = error.status >= 400 && error.status < 500 && error.status !== 429;
+      show(`${error.message} ${state.pending.length ? `${state.pending.length} cambio(s) siguen pendientes en este dispositivo.` : ''}`);
+    } finally {
+      busy = false;
+      draw();
+      if (syncAgain) { syncAgain = false; synchronize(); }
+    }
+  }
+
+  async function unlock() {
+    const passphrase = root.querySelector('#inventory-passphrase').value;
+    if (passphrase.length < 8) { show('La clave local debe tener al menos 8 caracteres.'); return; }
+    try {
+      if (lastEnvelope) {
+        const envelope = JSON.parse(lastEnvelope);
+        salt = decode(envelope.salt);
+        key = await deriveKey(passphrase, salt);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(envelope.iv) }, key, decode(envelope.data));
+        state = JSON.parse(text.decode(plain));
+        if (`${state.userId}.${state.pharmacyId}` !== scope) throw new Error('La copia local pertenece a otra cuenta.');
+      } else {
+        if (!remote) throw new Error('Necesitas conexión para activar el inventario en este dispositivo.');
+        if (passphrase !== find('confirm-passphrase').value) throw new Error('Las claves no coinciden.');
+        await ensureOfflineReady();
+        salt = crypto.getRandomValues(new Uint8Array(16));
+        key = await deriveKey(passphrase, salt);
+        state = { userId: remote.userId, pharmacyId: remote.pharmacyId, meds: [], batches: [], pending: [], products: {} };
+        mergeRemote(remote);
+        await persist();
+      }
+      root.querySelector('#inventory-passphrase').value = '';
+      find('confirm-passphrase').value = '';
+      find('unlock').hidden = true;
+      find('content').hidden = false;
+      draw();
+      if (remote) await synchronize();
+      else show(`${state.pending.length} cambio(s) pendientes. Inicia sesión con conexión para sincronizar.`);
+    } catch (error) {
+      show(error.name === 'OperationError' ? 'La clave local no es correcta.' : error.message);
+    }
+  }
+
+  async function startCamera() {
+    if (!window.Html5Qrcode || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      show('La cámara no está disponible. Escribe el código manualmente o usa HTTPS.');
+      return;
+    }
+    if (scanner) {
+      try { await scanner.stop(); scanner = null; show('Cámara detenida.'); }
+      catch (error) { show(`No se pudo detener la cámara: ${error.message}`); }
+      return;
+    }
+    try {
+      const element = find('reader');
+      element.id = 'inventory-reader';
+      scanner = new Html5Qrcode(element.id, { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.DATA_MATRIX] });
+      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 180 } }, async (value) => {
+        const current = scanner;
+        if (!current) return;
+        scanner = null;
+        try { await current.stop(); } catch (error) { show(`No se pudo detener la cámara: ${error.message}`); return; }
+        find('code').value = value;
+        await lookup(value);
+      }, () => {});
+      show('Apunta la cámara al código de la caja.');
+    } catch (error) {
+      scanner = null;
+      show(`No se pudo abrir la cámara: ${error.message || error}. Comprueba los permisos o escribe el código.`);
+    }
+  }
+
+  async function init() {
+    try {
+      if (!window.isSecureContext || !crypto.subtle || !crypto.randomUUID) throw new Error('El inventario necesita HTTPS y un navegador compatible.');
+      if (!window.indexedDB) throw new Error('El navegador no permite guardar el inventario local.');
+      database = await openDatabase();
+      const widget = await fetch('/inventory-widget.html');
+      if (!widget.ok) throw new Error('No se pudo cargar el inventario.');
+      root.innerHTML = await widget.text();
+      try {
+        remote = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
+        scope = `${remote.userId}.${remote.pharmacyId}`;
+        localStorage.setItem(prefix + 'active', scope);
+      } catch (error) {
+        scope = localStorage.getItem(prefix + 'active');
+        if (!scope) throw new Error(`${error.message} Abre el inventario con conexión por primera vez.`);
+      }
+      lastEnvelope = await readEnvelope();
+      if (!lastEnvelope && !remote) throw new Error('No hay una copia local para esta cuenta. Conéctate para activarla.');
+      find('unlock').hidden = false;
+      find('confirm-label').hidden = Boolean(lastEnvelope);
+      find('passphrase-help').textContent = lastEnvelope
+        ? 'Introduce la clave local que elegiste en este dispositivo.'
+        : 'Elige una clave de al menos 8 caracteres. Si la olvidas, no podrás recuperar los cambios que aún no se hayan sincronizado.';
+      find('unlock-button').textContent = lastEnvelope ? 'Abrir inventario' : 'Crear clave y activar';
+      find('unlock-button').addEventListener('click', unlock);
+      find('camera').addEventListener('click', startCamera);
+      find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
+      find('cancel').addEventListener('click', () => { find('form').hidden = true; });
+      find('lookup').addEventListener('submit', (event) => {
+        event.preventDefault();
+        lookup(find('code').value);
+      });
+      find('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const selected = form.elements.catalogId.value;
+        if (!selected) { show('Selecciona una ficha del catálogo o crea una nueva.'); return; }
+        const quantity = Number(form.elements.quantity.value);
+        const updated = Math.max(Date.now(), draft.updatedAt ? Date.parse(draft.updatedAt) + 1 : 0);
+        const additional = form.elements.additionalIngredients.value.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+          const parts = line.split('|');
+          return { name: (parts[0] || '').trim(), dosage: (parts[1] || '').trim(), valid: parts.length <= 2 };
+        });
+        if (additional.length > 20 || additional.some((item) => !item.valid || !item.name || item.name.length > 255 || item.dosage.length > 255)) {
+          show('Revisa los principios activos adicionales: usa una línea por cada nombre y dosis.');
+          return;
+        }
+        const item = {
+          ...draft, medicine: {
+            name: form.elements.name.value.trim(), ingredient: form.elements.ingredient.value.trim(), dosage: form.elements.dosage.value.trim(), imageUrl: form.elements.imageUrl.value.trim(),
+            additionalIngredients: additional.map(({ name, dosage }) => ({ name, dosage })),
+          },
+          catalogId: selected === 'new' ? null : selected,
+          batchNumber: form.elements.batchNumber.value.trim() || null,
+          expiryDate: form.elements.expiryDate.value, quantity,
+          price: form.elements.price.value || null, updatedAt: new Date(updated).toISOString(),
+        };
+        const previous = JSON.stringify(state);
+        state.pending = state.pending.filter((entry) => entry.id !== item.id);
+        state.pending.push(item);
+        state.batches = state.batches.filter((entry) => entry.id !== item.id);
+        state.batches.push(item);
+        try {
+          await persist();
+          blocked = false;
+          form.hidden = true;
+          draw();
+          show('Lote cifrado en este dispositivo y pendiente de sincronizar.');
+          await synchronize();
+        } catch (error) {
+          state = JSON.parse(previous);
+          show(`No se guardó el lote: ${error.message}`);
+        }
+      });
+      window.addEventListener('online', () => { if (state) synchronize(); });
+      window.setInterval(() => { if (state && state.pending.length && navigator.onLine && !busy && !blocked) synchronize(); }, 15000);
+      show(lastEnvelope ? 'Introduce tu clave local.' : 'Activa el inventario cifrado para este dispositivo.');
+    } catch (error) {
+      root.textContent = `No se pudo abrir el inventario: ${error.message}`;
+    }
+  }
+
+  init();
+})();

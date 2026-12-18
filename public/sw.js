@@ -1,8 +1,15 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v2';
-const SHELL = [
+const CACHE = 'fg-cache-v8';
+const REQUIRED_SHELL = [
   '/offline.html',
+  '/inventory-offline.html',
+  '/inventory-widget.html',
+  '/js/inventory.js',
+  '/js/barcode-parser.js',
+  '/vendor/html5-qrcode/html5-qrcode.min.js',
   '/css/styles.css',
+];
+const OPTIONAL_SHELL = [
   '/js/app.js',
   '/manifest.json',
   '/favicon.svg',
@@ -13,7 +20,10 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })))))
+      .then(async (c) => {
+        await Promise.all(REQUIRED_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+        await Promise.allSettled(OPTIONAL_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -34,7 +44,7 @@ self.addEventListener('fetch', (event) => {
 
   // Las páginas dependen de la sesión; fuera de línea solo se muestra la página genérica.
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match('/offline.html')));
+    event.respondWith(fetch(req).catch(() => caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html')));
     return;
   }
 

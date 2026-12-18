@@ -128,21 +128,32 @@ npm start                # http://localhost:3000
 
 ## Notas
 
-- **Base del lector de códigos**: la migración 012 y `src/barcodeScannerService.js`
-  añaden un catálogo independiente y tablas de lotes para una futura integración;
-  no modifican el stock existente ni activan el lector, el filtrado por caducidad
-  o la sincronización offline. El servicio usa `mysql2/promise` (`query` devuelve
-  `[rows, fields]`) y devuelve el lote y la caducidad leídos como sugerencias
-  que la farmacia debe confirmar. Los errores de red se notifican y no se
-  interpretan como medicamento desconocido.
-  CIMA es una fuente española; BDPM se consulta mediante un servicio externo no
-  oficial y openFDA no verifica los datos de sus registros. `is_verified` solo
-  identifica una coincidencia con CIMA, no confirma autorización, disponibilidad
-  ni condiciones de prescripción en Guinea Ecuatorial. El prefijo GS1 no prueba
-  el país de origen. Se necesita control de acceso por farmacia, almacenamiento
-  local, sincronización y validación de caducidades antes de usar los lotes.
-  `client_updated_at` debe tratarse como UTC; el servidor debe validar relojes y
-  resolver conflictos antes de aceptar cambios sincronizados.
+- **Lector e inventario**: ejecuta las migraciones 012 y 013 antes de reiniciar;
+  la 013 necesita permiso `CREATE VIEW`. En «Mi stock», una farmacia con sesión
+  iniciada puede leer EAN-13 y DataMatrix con cámara (requiere HTTPS y permiso
+  del navegador), o introducir el código manualmente. Debe comprobar el envase,
+  la fecha y la ficha pública elegida; una asociación de código y ficha es común
+  a todas las farmacias y no se puede cambiar desde el panel. Si no existe una
+  ficha exacta, debe crear una nueva. Los datos manuales no están verificados.
+- **Caducidades**: el stock real anterior sin lote confirmado se conserva, pero
+  figura como no disponible. Solo cuentan los lotes sincronizados con unidades
+  positivas y caducidad igual o posterior al día actual en Guinea Ecuatorial.
+  Cuando hay varios lotes, se muestra el menor precio indicado de los vigentes.
+  Los ejemplos demo siguen visibles y etiquetados como simulados.
+- **Sin conexión**: activa el inventario una vez con conexión e inicia sesión
+  en cada dispositivo. La clave local cifra la copia y los cambios pendientes;
+  si se pierde, no podrán recuperarse los cambios aún no sincronizados. La
+  sincronización se ejecuta al volver la conexión mientras el panel está abierto
+  y requiere la misma cuenta y farmacia. Para cerrarlo, espera a que indique
+  «Inventario sincronizado». Los cambios más antiguos que los del servidor se
+  mantienen pendientes para revisarlos o descartarlos, sin sobrescribirlos.
+  No se sincroniza en segundo plano con el panel cerrado.
+- **Fuentes del lector**: CIMA es una fuente española; BDPM se consulta mediante
+  un servicio externo no oficial y openFDA no verifica sus registros.
+  `is_verified` solo identifica una coincidencia con CIMA, no confirma
+  autorización ni condiciones de prescripción en Guinea Ecuatorial. El prefijo
+  GS1 no demuestra el país de fabricación; los datos detectados son sugerencias
+  que la farmacia debe contrastar con el envase.
 - **Registro y perfil**: por ahora solo se registran farmacias. La ciudad debe
   elegirse entre las ciudades disponibles del catálogo, tanto al registrarse
   como al actualizar el perfil. Una ciudad antigua fuera del catálogo debe
