@@ -216,6 +216,18 @@ test('admin analytics view presents aggregate usage and PWA installation metrics
   assert.match(html, /no recogen IP, identificadores de usuario, ubicación exacta ni el texto buscado/);
 });
 
+test('mobile navigation keeps search and pharmacies without the unfinished lists section', async () => {
+  const html = await ejs.renderFile(path.join(views, 'partials', 'footer.ejs'), {
+    ...common,
+    active: 'buscar',
+  });
+
+  assert.equal((html.match(/class="tab /g) || []).length, 3);
+  assert.match(html, />\s*Buscar<\/a>/);
+  assert.match(html, />\s*Farmacias<\/a>/);
+  assert.doesNotMatch(html, /Mis listas|href="\/mis-listas"/);
+});
+
 test('pharmacy registration asks only for basic verification and account details', async () => {
   const html = await ejs.renderFile(path.join(views, 'registro.ejs'), {
     ...common,
@@ -257,10 +269,10 @@ test('home keeps the onboarding location choice and highlights medicines and nea
   assert.equal((html.match(/data-slide/g) || []).length, 3);
   assert.match(html, /Hemos detectado que estás en Malabo/);
   assert.match(html, /name="next" value="\/"/);
-  assert.match(html, /Encuentra tus medicamentos/);
+  assert.match(html, /¿Qué medicamento necesitas\?/);
   assert.match(html, /data-search-input/);
   assert.match(html, /data-use-location/);
-  assert.match(html, /Farmacias cerca de ti/);
+  assert.match(html, /Farmacias cercanas/);
   assert.match(html, /Farmacia Centro/);
   assert.match(html, /home-pharmacy-invite/);
   assert.doesNotMatch(html, /home-stats|home-how|home-services/);
@@ -281,8 +293,9 @@ test('onboarding requires a city when no location is detected', async () => {
 
   assert.match(html, /¿En qué ciudad buscas\?/);
   assert.match(html, /<option value="" disabled selected>Elige una ciudad<\/option>/);
-  assert.match(html, /<option value="Bata"\s*>Bata<\/option>/);
+  assert.match(html, /<option value="Bata"[^>]*>Bata<\/option>/);
   assert.match(html, /data-onb-location-form/);
+  assert.match(html, /data-onb-use-location/);
 });
 
 test('pharmacy profile lists medicines and offers browser follow', async () => {

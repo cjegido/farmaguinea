@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { resolveLocation } = require('../src/location');
+const { cityFromCookie, resolveLocation } = require('../src/location');
 
 const cities = [
   { name: 'Malabo', lat: 3.75, lon: 8.78 },
@@ -26,4 +26,10 @@ test('matches an encoded Cloudflare city without accent sensitivity', () => {
 test('ignores unsupported cities and non-Guinea locations', () => {
   assert.equal(resolveLocation({ country: 'GQ', city: 'Libreville' }, cities), null);
   assert.equal(resolveLocation({ country: 'GA', city: 'Malabo' }, cities), null);
+});
+
+test('reads an encoded saved city without confusing other cookies or invalid encoding', () => {
+  assert.equal(cityFromCookie('fg_city_old=Bata; fg_city=Ebebiy%C3%ADn; other=x'), 'Ebebiyín');
+  assert.equal(cityFromCookie('fg_city=%E0%A4%A'), null);
+  assert.equal(cityFromCookie('fg_city_old=Bata'), null);
 });

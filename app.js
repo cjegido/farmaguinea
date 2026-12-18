@@ -147,6 +147,23 @@ app.use(session({
 }));
 app.use(auth.loadCurrentUser());
 
+const cityCookieOptions = {
+  path: '/',
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.SESSION_INSECURE !== '1',
+};
+app.use((req, res, next) => {
+  const sessionCity = req.session && req.session.selectedCity;
+  if (req.path !== '/ubicacion' && sessionCity && locations.cityFromCookie(req.get('cookie')) !== sessionCity) {
+    res.cookie(locations.CITY_COOKIE_NAME, sessionCity, {
+      ...cityCookieOptions,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+    });
+  }
+  next();
+});
+
 // ---------- Ayudas de acceso a datos ----------
 const JSON_COLS = {
   medications: ['principio_activo', 'sinonimos'],
@@ -191,8 +208,12 @@ async function getCities() {
   return query('SELECT * FROM cities ORDER BY orden');
 }
 function getLocation(req, cities) {
+  const sessionCity = req.session && req.session.selectedCity;
+  const city = cities.some((item) => item.name === sessionCity)
+    ? sessionCity
+    : locations.cityFromCookie(req.get('cookie'));
   return locations.resolveLocation({
-    selectedCity: req.session && req.session.selectedCity,
+    selectedCity: city,
     country: req.get('CF-IPCountry'),
     city: req.get('CF-IPCity'),
   }, cities);
@@ -281,6 +302,7 @@ app.get('/ubicacion', async (req, res, next) => {
   try {
     if (req.query.auto === '1') {
       delete req.session.selectedCity;
+      res.clearCookie(locations.CITY_COOKIE_NAME, cityCookieOptions);
     } else {
       const selectedCity = typeof req.query.city === 'string' ? req.query.city.trim() : '';
       const cities = await getCities();
@@ -292,6 +314,10 @@ app.get('/ubicacion', async (req, res, next) => {
         });
       }
       req.session.selectedCity = match.name;
+      res.cookie(locations.CITY_COOKIE_NAME, match.name, {
+        ...cityCookieOptions,
+        maxAge: 365 * 24 * 60 * 60 * 1000,
+      });
     }
     res.redirect(safeReturnPath(req.query.next));
   } catch (e) { next(e); }
@@ -1248,7 +1274,7 @@ app.post('/selema/usuarios/:id/reactivar', requireAdminArea, async (req, res, ne
 
 // ---------- Cuenta / listas (público) ----------
 app.get('/cuenta', (req, res) => res.render('cuenta', { title: 'Cuenta · FarmaGuinea', active: 'cuenta' }));
-app.get('/mis-listas', (req, res) => res.render('mis-listas', { title: 'Mis listas · FarmaGuinea', active: 'listas' }));
+app.get('/mis-listas', (req, res) => res.redirect('/'));
 
 app.get('/publica', (req, res) => {
   res.render('publica', { title: 'Para farmacias · FarmaGuinea', active: 'farmacias' });

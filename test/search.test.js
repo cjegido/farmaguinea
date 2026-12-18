@@ -32,3 +32,16 @@ test('medicine suggestions prioritize matching commercial names', () => {
 
   assert.deepEqual(suggestions.map((medication) => medication.id), ['m2', 'm1']);
 });
+
+test('medicine searches can combine name or active ingredient with concentration', () => {
+  const medications = [
+    { id: 'm1', nombre_comercial: 'Paracetamol', concentracion: '500mg', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm2', nombre_comercial: 'Paracetamol', concentracion: '1 g', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm3', nombre_comercial: 'Efferalgan', concentracion: '500 mg', principio_activo: ['Paracetamol'], activo: 1 },
+    { id: 'm4', nombre_comercial: 'Paracetamol', concentracion: '1500mg', principio_activo: ['Paracetamol'], activo: 1 },
+  ];
+
+  assert.deepEqual(search.searchMedications(medications, 'paracetamol 500 mg').map((m) => m.id), ['m3', 'm1']);
+  assert.deepEqual(search.searchMedications(medications, 'paracetamol 500mg').map((m) => m.id), ['m1']);
+  assert.deepEqual(search.searchMedications(medications, 'paracetamol 250 mg'), []);
+});

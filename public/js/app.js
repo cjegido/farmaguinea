@@ -45,6 +45,21 @@
     return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   }
 
+  function nearestCity(position, options) {
+    var nearest = null, nearestDistance = Infinity;
+    options.forEach(function (option) {
+      var distance = distanceKm(position, {
+        latitude: option.dataset.lat,
+        longitude: option.dataset.lon,
+      });
+      if (distance !== null && distance < nearestDistance) {
+        nearest = option;
+        nearestDistance = distance;
+      }
+    });
+    return nearest;
+  }
+
   function analyticsAllowed() {
     var doNotTrack = navigator.doNotTrack || window.doNotTrack;
     return doNotTrack !== '1' && doNotTrack !== 'yes' && navigator.globalPrivacyControl !== true;
@@ -73,6 +88,10 @@
       var onboardingNext = onboarding.querySelector('[data-onb-next]');
       var onboardingSkip = onboarding.querySelector('[data-onb-skip]');
       var onboardingForm = onboarding.querySelector('[data-onb-location-form]');
+      var onboardingCity = onboardingForm && onboardingForm.querySelector('select');
+      var onboardingLocationButton = onboarding.querySelector('[data-onb-use-location]');
+      var onboardingLocationStatus = onboarding.querySelector('[data-onb-location-status]');
+      var onboardingLocationHeading = onboarding.querySelector('[data-onb-location-heading]');
       var onboardingStep = 0;
 
       function markOnboardingSeen() {
@@ -93,7 +112,7 @@
           dot.classList.toggle('on', index === onboardingStep);
         });
         if (onboardingNext) onboardingNext.textContent = onboardingStep === onboardingSlides.length - 1
-          ? 'Continuar al home'
+          ? 'Encontrar medicamentos'
           : 'Siguiente';
       }
 
@@ -108,6 +127,29 @@
         }
       });
       if (onboardingSkip) onboardingSkip.addEventListener('click', completeOnboarding);
+      if (onboardingCity && onboardingLocationButton && onboardingLocationStatus) {
+        onboardingCity.addEventListener('change', function () {
+          if (onboardingLocationHeading) onboardingLocationHeading.textContent = 'Confirma tu ciudad';
+          onboardingLocationStatus.textContent = '';
+        });
+        onboardingLocationButton.addEventListener('click', function () {
+          var previousCity = onboardingCity.value;
+          requestDeviceLocation(onboardingLocationButton, onboardingLocationStatus, function (position) {
+            if (onboardingCity.value !== previousCity) {
+              onboardingLocationStatus.textContent = 'Se mantiene la ciudad que has elegido.';
+              return;
+            }
+            var nearest = nearestCity(position, Array.prototype.slice.call(onboardingCity.options));
+            if (!nearest) {
+              onboardingLocationStatus.textContent = 'No hay coordenadas para comparar. Elige una ciudad de la lista.';
+              return;
+            }
+            onboardingCity.value = nearest.value;
+            if (onboardingLocationHeading) onboardingLocationHeading.textContent = 'Confirma tu ciudad';
+            onboardingLocationStatus.textContent = 'La ciudad disponible más cercana es ' + nearest.value + '. Puedes cambiarla.';
+          });
+        });
+      }
       if (onboardingForm) onboardingForm.addEventListener('submit', function () {
         markOnboardingSeen();
         document.body.style.overflow = '';
@@ -161,16 +203,7 @@
 
     if (useLocation && status) useLocation.addEventListener('click', function () {
       requestDeviceLocation(useLocation, status, function (position) {
-        var nearest = null, nearestDistance = Infinity;
-        options.forEach(function (option) {
-          var latitude = coordinate(option.dataset.lat);
-          var longitude = coordinate(option.dataset.lon);
-          var distance = distanceKm(position, { latitude: latitude, longitude: longitude });
-          if (distance !== null && distance < nearestDistance) {
-            nearest = option;
-            nearestDistance = distance;
-          }
-        });
+        var nearest = nearestCity(position, options);
         if (nearest) window.location.href = nearest.href;
         else status.textContent = 'No hay coordenadas para comparar. Elige una ciudad de la lista.';
       });
@@ -380,6 +413,8 @@
     input.removeAttribute('name');
 
     function closeSuggestions() {
+      if (suggestionTimer) clearTimeout(suggestionTimer);
+      suggestionTimer = null;
       if (suggestionController) suggestionController.abort();
       suggestionRequest += 1;
       suggestions = [];
@@ -623,6 +658,7 @@
         e.preventDefault();
         setActiveSuggestion(activeSuggestion < 0 ? suggestions.length - 1 : activeSuggestion - 1);
       } else if (e.key === 'Enter') {
+        if (e.isComposing) return;
         e.preventDefault();
         if (activeSuggestion >= 0 && suggestions[activeSuggestion]) {
           var item = suggestions[activeSuggestion];
@@ -633,7 +669,7 @@
             window.location.href = item.href;
           }
         } else {
-          addTerm();
+          form.requestSubmit();
         }
       } else if (e.key === 'Escape') {
         closeSuggestions();

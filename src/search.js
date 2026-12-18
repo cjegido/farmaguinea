@@ -22,6 +22,12 @@ function asArray(v) {
 function searchMedications(meds, q) {
   const nq = normalize(q);
   if (nq.length < 2) return [];
+  const terms = nq.split(' ').map((term) => {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(
+      `${/^\d/.test(term) ? '(?:^|[^\\d.,])' : ''}${escaped}${/\d$/.test(term) ? '(?![\\d.,])' : ''}`
+    );
+  });
   return meds
     .filter((m) => m.activo)
     .map((m) => {
@@ -37,6 +43,9 @@ function searchMedications(meds, q) {
         if (h === nq) score = Math.max(score, 100);
         else if (h.startsWith(nq)) score = Math.max(score, 70);
         else if (h.includes(nq)) score = Math.max(score, 40);
+      }
+      if (terms.length > 1 && terms.every((term) => haystacks.some((h) => term.test(h)))) {
+        score = Math.max(score, 30);
       }
       return { m, score };
     })

@@ -36,10 +36,10 @@
       </div>
       <p class="onb-kicker">Paso 3 de 3 · Tu ubicación</p>
       <% if (location) { %>
-        <h2><%= location.source === 'ip' ? 'Hemos detectado que estás en ' : 'Tu ciudad seleccionada es ' %><%= location.city %></h2>
+        <h2 data-onb-location-heading><%= location.source === 'ip' ? 'Hemos detectado que estás en ' : 'Tu ciudad seleccionada es ' %><%= location.city %></h2>
         <p>Usaremos esta ciudad para mostrar primero las farmacias cercanas. Puedes cambiarla cuando quieras.</p>
       <% } else { %>
-        <h2>¿En qué ciudad buscas?</h2>
+        <h2 data-onb-location-heading>¿En qué ciudad buscas?</h2>
         <p>Elige tu ciudad para ordenar las farmacias por cercanía.</p>
       <% } %>
       <form class="onb-location-form" id="onboarding-location-form" action="/ubicacion" method="get" data-onb-location-form>
@@ -48,9 +48,11 @@
         <select class="inp" id="onboarding-city" name="city" required>
           <% if (!location) { %><option value="" disabled selected>Elige una ciudad</option><% } %>
           <% cities.forEach(function(city){ %>
-            <option value="<%= city.name %>" <%= location && location.city === city.name ? 'selected' : '' %>><%= city.name %></option>
+            <option value="<%= city.name %>" data-lat="<%= city.lat == null ? '' : city.lat %>" data-lon="<%= city.lon == null ? '' : city.lon %>" <%= location && location.city === city.name ? 'selected' : '' %>><%= city.name %></option>
           <% }) %>
         </select>
+        <button class="onb-use-location" type="button" data-onb-use-location>Detectar mi ubicación</button>
+        <p class="location-status" data-onb-location-status role="status" aria-live="polite"></p>
       </form>
     </section>
   </div>
@@ -68,8 +70,8 @@
   </div>
 
   <div class="home-search-copy">
-    <p class="home-eyebrow">FarmaGuinea · Guinea Ecuatorial</p>
-    <h1>Encuentra tus medicamentos</h1>
+    <p class="home-eyebrow">Buscar medicamentos</p>
+    <h1>¿Qué medicamento necesitas?</h1>
     <p>Consulta disponibilidad y precios en farmacias cercanas.</p>
   </div>
 
@@ -80,7 +82,7 @@
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>
           </svg>
-          <input name="q" data-search-input placeholder="Ej. paracetamol" autocomplete="off"
+          <input name="q" data-search-input type="search" enterkeyhint="search" placeholder="Ej. paracetamol" autocomplete="off"
             aria-label="Buscar medicamentos" aria-autocomplete="list" aria-controls="medicine-search-suggestions" aria-expanded="false">
           <button class="search-add" type="button" data-search-add>Añadir</button>
         </form>
@@ -89,7 +91,7 @@
       <ul class="search-selected hidden" data-search-selected aria-label="Medicamentos añadidos"></ul>
       <p class="search-help">Elige una sugerencia o escribe el medicamento.</p>
       <div class="search-actions">
-        <button class="btn" type="submit" form="home-medicine-search">Buscar medicamentos</button>
+        <button class="btn" type="submit" form="home-medicine-search">Buscar</button>
       </div>
       <p class="search-status" data-search-status role="status" aria-live="polite"></p>
       <div class="history hidden" data-history></div>
@@ -102,7 +104,7 @@
     <div class="home-section-heading">
       <div>
         <p class="home-section-kicker"><%= location ? location.city : 'Guinea Ecuatorial' %></p>
-        <h2 id="home-pharmacies-title">Farmacias cerca de ti</h2>
+        <h2 id="home-pharmacies-title">Farmacias cercanas</h2>
       </div>
       <a class="home-section-link" href="/farmacias">Ver todas <span aria-hidden="true">→</span></a>
     </div>

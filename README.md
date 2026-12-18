@@ -6,10 +6,9 @@ alojar en **cPanel / FastComet**. Incluye tus datos reales: **182 medicamentos**
 
 ## Qué hace
 
-- **Inicio**: buscador para añadir hasta cinco medicamentos y consultar sus
-  resultados agrupados por farmacia, con las tres coincidencias principales
-  visibles y el resto desplegable; sin sugerencias automáticas al escribir.
-  Incluye ciudades, servicios y dolencias destacadas, estado de farmacias.
+- **Inicio**: buscador con sugerencias para consultar hasta cinco medicamentos,
+  con resultados agrupados por farmacia. Incluye farmacias de la ciudad y
+  permite confirmar o cambiar la ubicación durante la bienvenida.
 - **Medicamentos**: búsqueda por nombre comercial, principio activo o sinónimo;
   todas las farmacias que han publicado el medicamento, disponibilidad sin
   mostrar cantidades, precios orientativos y orden aproximado por cercanía y
@@ -139,7 +138,10 @@ npm start                # http://localhost:3000
   elige, la app usa `CF-IPCountry` y `CF-IPCity` cuando Cloudflare los envía;
   la estimación solo se aplica a ciudades del catálogo. En Cloudflare hay que
   habilitar la transformación gestionada **Add visitor location headers**.
-  Sin esas cabeceras, se puede elegir la ciudad manualmente.
+  Sin esas cabeceras, se puede elegir la ciudad manualmente o pedir al navegador
+  la ubicación del dispositivo para sugerir la ciudad disponible más cercana.
+  Las coordenadas del dispositivo se procesan en el navegador; solo se guarda
+  la ciudad elegida en una cookie durante un año para recordarla entre sesiones.
 - **Uso sin conexión**: el service worker conserva recursos estáticos, pero
   carga las páginas desde la red para respetar la ciudad y la sesión de cada usuario.
   Si no hay conexión, muestra una página genérica de reintento.
