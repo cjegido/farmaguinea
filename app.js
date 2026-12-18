@@ -72,6 +72,7 @@ function assetV(rel) {
 }
 app.locals.cssV = assetV('css/styles.css');
 app.locals.jsV = assetV('js/app.js');
+app.locals.inventoryV = assetV('js/inventory.js');
 
 // ---------- Subida de documentos (autorización sanitaria) ----------
 const UPLOAD_DIR = path.join(__dirname, 'uploads');

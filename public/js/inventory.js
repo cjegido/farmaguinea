@@ -3,17 +3,11 @@
   const root = document.querySelector('[data-inventory-app]');
   if (!root) return;
 
-  const prefix = 'fg.inventory.v1.';
-  let state, scope, token, key, salt, lastEnvelope, database, busy = false, syncAgain = false, blocked = false, scanner, draft, productDraft, remote;
+  let state, scope, token, lastEnvelope, legacyEnvelope, database, busy = false, syncAgain = false, blocked = false, accessRevoked = false, scanner, draft, productDraft;
   const bytes = new TextEncoder();
   const text = new TextDecoder();
-  const encode = (value) => {
-    const data = new Uint8Array(value);
-    let result = '';
-    for (let i = 0; i < data.length; i += 32768) result += String.fromCharCode(...data.subarray(i, i + 32768));
-    return btoa(result);
-  };
   const decode = (value) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+  const storageKey = () => `v2:${scope}`;
   const find = (name) => root.querySelector(`[data-inventory-${name}]`);
   const show = (message) => { find('status').textContent = message; };
 
@@ -30,30 +24,20 @@
     return result;
   }
 
+  function requireSameScope(info) {
+    if (`${info.userId}.${info.pharmacyId}` !== scope) {
+      const error = new Error('La cuenta ha cambiado. Inicia sesión con la cuenta correcta y recarga el inventario.');
+      error.code = 'SESSION_CHANGED';
+      throw error;
+    }
+  }
+
   async function deriveKey(passphrase, keySalt) {
     const material = await crypto.subtle.importKey('raw', bytes.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey(
       { name: 'PBKDF2', salt: keySalt, iterations: 310000, hash: 'SHA-256' },
       material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
     );
-  }
-
-  async function ensureOfflineReady() {
-    if (!('serviceWorker' in navigator) || !('caches' in window)) {
-      throw new Error('Este navegador no permite preparar el inventario sin conexión.');
-    }
-    let timer;
-    try {
-      await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise((resolve, reject) => {
-          timer = setTimeout(() => reject(new Error('No se pudo preparar el modo sin conexión. Comprueba la red y recarga el panel.')), 8000);
-        }),
-      ]);
-    } finally { clearTimeout(timer); }
-    for (const url of ['/inventory-offline.html', '/inventory-widget.html', '/js/inventory.js', '/js/barcode-parser.js', '/vendor/html5-qrcode/html5-qrcode.min.js', '/css/styles.css']) {
-      if (!await caches.match(url)) throw new Error('Faltan archivos para usar el inventario sin conexión. Comprueba la red y recarga el panel.');
-    }
   }
 
   function openDatabase() {
@@ -66,10 +50,10 @@
     });
   }
 
-  function readEnvelope() {
+  function readEnvelope(entryKey) {
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('vaults', 'readonly');
-      const request = transaction.objectStore('vaults').get(scope);
+      const request = transaction.objectStore('vaults').get(entryKey);
       request.onsuccess = () => resolve(request.result || null);
       request.onerror = () => reject(new Error('No se pudo leer el inventario local.'));
     });
@@ -77,22 +61,44 @@
 
   async function persist() {
     const expected = lastEnvelope;
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.encode(JSON.stringify(state)));
-    const envelope = JSON.stringify({ salt: encode(salt), iv: encode(iv), data: encode(cipher) });
+    const envelope = JSON.stringify(state);
     await new Promise((resolve, reject) => {
       const transaction = database.transaction('vaults', 'readwrite');
       const store = transaction.objectStore('vaults');
-      const request = store.get(scope);
+      const request = store.get(storageKey());
       let conflict = false;
       request.onsuccess = () => {
         if ((request.result || null) !== expected) { conflict = true; transaction.abort(); }
-        else store.put(envelope, scope);
+        else store.put(envelope, storageKey());
       };
       transaction.oncomplete = () => { lastEnvelope = envelope; resolve(); };
       transaction.onabort = () => reject(new Error(conflict
         ? 'El inventario cambió en otra pestaña. Recarga antes de continuar.'
         : 'No se pudo guardar el inventario local. Comprueba el espacio disponible.'));
+    });
+  }
+
+  async function transferLegacy() {
+    const expected = lastEnvelope;
+    const envelope = JSON.stringify(state);
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('vaults', 'readwrite');
+      const store = transaction.objectStore('vaults');
+      const current = store.get(storageKey());
+      let conflict = false;
+      current.onsuccess = () => {
+        if ((current.result || null) !== expected) { conflict = true; transaction.abort(); return; }
+        const previous = store.get(scope);
+        previous.onsuccess = () => {
+          if ((previous.result || null) !== legacyEnvelope) { conflict = true; transaction.abort(); return; }
+          store.put(envelope, storageKey());
+          store.delete(scope);
+        };
+      };
+      transaction.oncomplete = () => { lastEnvelope = envelope; legacyEnvelope = null; resolve(); };
+      transaction.onabort = () => reject(new Error(conflict
+        ? 'El inventario cambió en otra pestaña. Recarga antes de recuperar la copia.'
+        : 'No se pudo recuperar la copia local. Comprueba el espacio disponible.'));
     });
   }
 
@@ -375,11 +381,12 @@
   }
 
   async function synchronize() {
+    if (accessRevoked) return;
     if (busy) { syncAgain = true; return; }
     busy = true;
     try {
       const info = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
-      if (`${info.userId}.${info.pharmacyId}` !== scope) throw new Error('Inicia sesión con la misma cuenta y farmacia para sincronizar.');
+      requireSameScope(info);
       token = info.token;
       mergeRemote(info);
       await persist();
@@ -395,53 +402,68 @@
         catch (error) { state.pending.unshift(item); throw error; }
       }
       const refreshed = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
+      requireSameScope(refreshed);
       mergeRemote(refreshed);
       await persist();
       show('Inventario sincronizado.');
     } catch (error) {
       blocked = error.status >= 400 && error.status < 500 && error.status !== 429;
+      if (error.status === 401 || error.status === 403 || error.code === 'SESSION_CHANGED') {
+        accessRevoked = true;
+        blocked = true;
+        find('content').hidden = true;
+      }
       show(`${error.message} ${state.pending.length ? `${state.pending.length} cambio(s) siguen pendientes en este dispositivo.` : ''}`);
     } finally {
       busy = false;
       draw();
-      if (syncAgain) { syncAgain = false; synchronize(); }
+      if (syncAgain && !accessRevoked) { syncAgain = false; synchronize(); }
     }
   }
 
-  async function unlock() {
-    const passphrase = root.querySelector('#inventory-passphrase').value;
-    if (passphrase.length < 8) { show('La clave local debe tener al menos 8 caracteres.'); return; }
-    try {
-      if (lastEnvelope) {
-        const envelope = JSON.parse(lastEnvelope);
-        salt = decode(envelope.salt);
-        key = await deriveKey(passphrase, salt);
-        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(envelope.iv) }, key, decode(envelope.data));
-        state = JSON.parse(text.decode(plain));
-        if (`${state.userId}.${state.pharmacyId}` !== scope) throw new Error('La copia local pertenece a otra cuenta.');
-        state.goods = state.goods || [];
-        state.serverGoods = state.serverGoods || [];
-        state.productCategories = state.productCategories || [];
-      } else {
-        if (!remote) throw new Error('Necesitas conexión para activar el inventario en este dispositivo.');
-        if (passphrase !== find('confirm-passphrase').value) throw new Error('Las claves no coinciden.');
-        await ensureOfflineReady();
-        salt = crypto.getRandomValues(new Uint8Array(16));
-        key = await deriveKey(passphrase, salt);
-        state = { userId: remote.userId, pharmacyId: remote.pharmacyId, meds: [], batches: [], pending: [], products: {}, goods: [], serverGoods: [], productCategories: [] };
-        mergeRemote(remote);
-        await persist();
-      }
-      root.querySelector('#inventory-passphrase').value = '';
-      find('confirm-passphrase').value = '';
-      find('unlock').hidden = true;
-      find('content').hidden = false;
-      draw();
-      if (remote) await synchronize();
-      else show(`${state.pending.length} cambio(s) pendientes. Inicia sesión con conexión para sincronizar.`);
-    } catch (error) {
-      show(error.name === 'OperationError' ? 'La clave local no es correcta.' : error.message);
+  async function recoverLegacy() {
+    if (busy || accessRevoked) return;
+    if (state.pending.length) {
+      show('Sincroniza primero los cambios pendientes antes de recuperar la copia anterior.');
+      return;
     }
+    const passphrase = find('legacy-passphrase').value;
+    if (!passphrase) { show('Introduce la clave de la copia anterior.'); return; }
+    busy = true;
+    const previousState = JSON.stringify(state);
+    let recovered = false;
+    try {
+      const info = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
+      requireSameScope(info);
+      const envelope = JSON.parse(legacyEnvelope);
+      const key = await deriveKey(passphrase, decode(envelope.salt));
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(envelope.iv) }, key, decode(envelope.data));
+      const old = JSON.parse(text.decode(plain));
+      if (`${old.userId}.${old.pharmacyId}` !== scope || !Array.isArray(old.pending)) {
+        throw new Error('La copia anterior no pertenece a esta cuenta o está dañada.');
+      }
+      state.products = { ...old.products, ...state.products };
+      state.pending = old.pending;
+      mergeRemote(info);
+      await transferLegacy();
+      recovered = true;
+      blocked = false;
+      find('legacy').hidden = true;
+      show('Copia anterior recuperada. Se sincronizarán sus cambios pendientes.');
+    } catch (error) {
+      state = JSON.parse(previousState);
+      if (error.status === 401 || error.status === 403 || error.code === 'SESSION_CHANGED') {
+        accessRevoked = true;
+        blocked = true;
+        find('content').hidden = true;
+      }
+      show(error.name === 'OperationError' ? 'La clave de la copia anterior no es correcta.' : error.message);
+    } finally {
+      find('legacy-passphrase').value = '';
+      busy = false;
+      draw();
+    }
+    if (recovered && !accessRevoked) await synchronize();
   }
 
   async function startCamera() {
@@ -477,27 +499,33 @@
     try {
       if (!window.isSecureContext || !crypto.subtle || !crypto.randomUUID) throw new Error('El inventario necesita HTTPS y un navegador compatible.');
       if (!window.indexedDB) throw new Error('El navegador no permite guardar el inventario local.');
-      database = await openDatabase();
-      const widget = await fetch('/inventory-widget.html');
+      const widget = await fetch('/inventory-widget.html?v=2');
       if (!widget.ok) throw new Error('No se pudo cargar el inventario.');
       root.innerHTML = await widget.text();
+      let remote;
       try {
         remote = await responseJson(await fetch('/api/panel/inventory', { credentials: 'same-origin', cache: 'no-store' }));
-        scope = `${remote.userId}.${remote.pharmacyId}`;
-        localStorage.setItem(prefix + 'active', scope);
       } catch (error) {
-        scope = localStorage.getItem(prefix + 'active');
-        if (!scope) throw new Error(`${error.message} Abre el inventario con conexión por primera vez.`);
+        if (error.status) throw error;
+        throw new Error('Necesitas conexión e iniciar sesión para abrir el inventario. Los cambios pendientes permanecen en este dispositivo.');
       }
-      lastEnvelope = await readEnvelope();
-      if (!lastEnvelope && !remote) throw new Error('No hay una copia local para esta cuenta. Conéctate para activarla.');
-      find('unlock').hidden = false;
-      find('confirm-label').hidden = Boolean(lastEnvelope);
-      find('passphrase-help').textContent = lastEnvelope
-        ? 'Introduce la clave local que elegiste en este dispositivo.'
-        : 'Elige una clave de al menos 8 caracteres. Si la olvidas, no podrás recuperar los cambios que aún no se hayan sincronizado.';
-      find('unlock-button').textContent = lastEnvelope ? 'Abrir inventario' : 'Crear clave y activar';
-      find('unlock-button').addEventListener('click', unlock);
+      scope = `${remote.userId}.${remote.pharmacyId}`;
+      database = await openDatabase();
+      lastEnvelope = await readEnvelope(storageKey());
+      legacyEnvelope = await readEnvelope(scope);
+      if (lastEnvelope) {
+        state = JSON.parse(lastEnvelope);
+        if (`${state.userId}.${state.pharmacyId}` !== scope || !Array.isArray(state.pending)) {
+          throw new Error('La copia local pertenece a otra cuenta o está dañada.');
+        }
+      } else {
+        state = { userId: remote.userId, pharmacyId: remote.pharmacyId, meds: [], batches: [], pending: [], products: {}, goods: [], serverGoods: [], productCategories: [] };
+      }
+      mergeRemote(remote);
+      await persist();
+      find('legacy').hidden = !legacyEnvelope;
+      find('content').hidden = false;
+      find('legacy-recover').addEventListener('click', recoverLegacy);
       find('camera').addEventListener('click', startCamera);
       find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
       function showType(type) {
@@ -546,7 +574,7 @@
           blocked = false;
           form.hidden = true;
           draw();
-          show('Producto cifrado en este dispositivo y pendiente de sincronizar.');
+          show('Producto guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
         } catch (error) {
           state = JSON.parse(previous);
@@ -595,7 +623,7 @@
           blocked = false;
           form.hidden = true;
           draw();
-          show('Lote cifrado en este dispositivo y pendiente de sincronizar.');
+          show('Lote guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
         } catch (error) {
           state = JSON.parse(previous);
@@ -603,8 +631,12 @@
         }
       });
       window.addEventListener('online', () => { if (state) synchronize(); });
+      window.addEventListener('pageshow', (event) => { if (event.persisted && state) synchronize(); });
+      window.addEventListener('focus', () => { if (state && navigator.onLine) synchronize(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && state && navigator.onLine) synchronize(); });
       window.setInterval(() => { if (state && state.pending.length && navigator.onLine && !busy && !blocked) synchronize(); }, 15000);
-      show(lastEnvelope ? 'Introduce tu clave local.' : 'Activa el inventario cifrado para este dispositivo.');
+      draw();
+      await synchronize();
     } catch (error) {
       root.textContent = `No se pudo abrir el inventario: ${error.message}`;
     }

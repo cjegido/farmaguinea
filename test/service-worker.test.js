@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { webcrypto } = require('node:crypto');
+const { TextEncoder, TextDecoder } = require('node:util');
 
 const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
 
@@ -71,6 +73,31 @@ test('offline stock navigation uses a static shell, not a cached pharmacy sessio
   assert.equal(await response.text(), 'inventory offline');
   assert.deepEqual(worker.cacheLookups, ['/inventory-offline.html']);
   assert.equal(worker.cacheWrites, 0);
+  const shell = fs.readFileSync(path.join(__dirname, '..', 'public', 'inventory-offline.html'), 'utf8');
+  assert.match(shell, /Conéctate e inicia sesión/);
+  assert.doesNotMatch(shell, /data-inventory-app|\/js\/inventory\.js/);
+});
+
+test('opening inventory without an authenticated connection never reads local stock', async () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'inventory.js'), 'utf8');
+  for (const offline of [false, true]) {
+    let databaseOpened = false;
+    const root = { innerHTML: '', textContent: '' };
+    const indexedDB = { open() { databaseOpened = true; throw new Error('Unexpected database access'); } };
+    vm.runInNewContext(code, {
+      document: { querySelector: () => root },
+      window: { isSecureContext: true, indexedDB },
+      crypto: webcrypto, indexedDB, TextEncoder, TextDecoder, Uint8Array,
+      fetch: async (url) => {
+        if (url.startsWith('/inventory-widget')) return { ok: true, text: async () => '' };
+        if (offline) throw new Error('network unavailable');
+        return { ok: false, status: 401, json: async () => ({ error: 'Inicia sesión para gestionar el inventario.' }) };
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(databaseOpened, false);
+    assert.match(root.textContent, offline ? /Necesitas conexión/ : /Inicia sesión/);
+  }
 });
 
 test('service worker installation fails if required offline assets cannot be cached', async () => {

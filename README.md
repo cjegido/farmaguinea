@@ -153,15 +153,16 @@ npm start                # http://localhost:3000
   es obligatoria para leche y preservativos. Sin fecha se declara que el envase
   no la indica. Se publican solo los productos sincronizados con unidades y sin
   fecha vencida. Cada registro representa un lote con su propia caducidad y precio.
-  Los productos también se pueden guardar cifrados sin conexión y buscar públicamente.
-- **Sin conexión**: activa el inventario una vez con conexión e inicia sesión
-  en cada dispositivo. La clave local cifra la copia y los cambios pendientes;
-  si se pierde, no podrán recuperarse los cambios aún no sincronizados. La
-  sincronización se ejecuta al volver la conexión mientras el panel está abierto
-  y requiere la misma cuenta y farmacia. Para cerrarlo, espera a que indique
-  «Inventario sincronizado». Los cambios más antiguos que los del servidor se
-  mantienen pendientes para revisarlos o descartarlos, sin sobrescribirlos.
-  No se sincroniza en segundo plano con el panel cerrado.
+  Los productos también se pueden guardar sin conexión y buscar públicamente.
+- **Sin conexión**: inicia sesión y abre el inventario con conexión. Si esta se
+  pierde mientras el panel está abierto, puedes seguir trabajando; al volver,
+  los cambios se sincronizan con la misma cuenta y farmacia. No se puede abrir
+  de nuevo el inventario sin conexión ni sincronizar con el panel cerrado.
+  El inventario y los cambios pendientes se guardan en el navegador sin clave adicional: usa un
+  dispositivo de confianza, pues quien acceda a sus datos locales podría leerlos.
+  Si ya tenías una copia cifrada anterior, puedes recuperar sus pendientes con su
+  clave antigua desde la opción correspondiente, sin bloquear el uso normal.
+  Los cambios más antiguos que los del servidor se mantienen para revisión.
 - **Fuentes del lector**: CIMA es una fuente española; BDPM se consulta mediante
   un servicio externo no oficial y openFDA no verifica sus registros.
   `is_verified` solo identifica una coincidencia con CIMA, no confirma

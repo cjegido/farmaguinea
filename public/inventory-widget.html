@@ -2,17 +2,16 @@
   <h2 style="margin-top:0">Inventario</h2>
   <p class="muted small">Comprueba los datos y la caducidad en cada envase.</p>
   <p data-inventory-status role="status" aria-live="polite">Cargando inventario…</p>
-  <div data-inventory-unlock hidden>
-    <label for="inventory-passphrase">Clave local del inventario</label>
-    <p class="muted small" data-inventory-passphrase-help></p>
-    <input id="inventory-passphrase" class="inp" type="password" minlength="8" autocomplete="off">
-    <label data-inventory-confirm-label hidden>Repite la clave
-      <input class="inp" type="password" minlength="8" autocomplete="off" data-inventory-confirm-passphrase>
-    </label>
-    <button class="btn" type="button" data-inventory-unlock-button>Abrir inventario</button>
-  </div>
   <div data-inventory-content hidden>
-    <p class="muted small">Los datos guardados sin conexión se cifran en este dispositivo. Sin la clave local no podrán recuperarse.</p>
+    <p class="muted small">El inventario y los cambios pendientes se guardan en este dispositivo sin clave adicional. Usa un dispositivo de confianza.</p>
+    <details data-inventory-legacy hidden>
+      <summary>Recuperar cambios de una copia anterior</summary>
+      <p class="muted small">Existe una copia anterior en este dispositivo. Si tiene cambios sin sincronizar, recupéralos con su clave antigua.</p>
+      <label>Clave de la copia anterior
+        <input class="inp" type="password" autocomplete="off" data-inventory-legacy-passphrase>
+      </label>
+      <button class="btn ghost" type="button" data-inventory-legacy-recover>Recuperar copia anterior</button>
+    </details>
     <div class="inventory-type-switch" aria-label="Tipo de inventario">
       <button class="btn ghost" type="button" data-inventory-show-medicines aria-pressed="true">Medicamentos</button>
       <button class="btn ghost" type="button" data-inventory-show-products aria-pressed="false">Productos</button>
