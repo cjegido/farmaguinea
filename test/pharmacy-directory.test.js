@@ -118,7 +118,7 @@ function demoConnection(initial = {}) {
       if (sql.startsWith('INSERT INTO schema_migrations')) { state.markers.push(params[0]); return [{}]; }
       if (sql.includes('FROM medications WHERE')) return [params[0].map((id) => ({ id }))];
       if (sql.startsWith('SELECT id, estado FROM pharmacies')) return [state.pharmacies.filter((p) => params[0].includes(p.id))];
-      if (sql.startsWith('SELECT id FROM users')) {
+      if (sql.startsWith('SELECT id FROM pharmacy_users')) {
         const ids = Array.isArray(params[0]) ? params[0] : [params[0]];
         return [state.users.filter((u) => ids.includes(u.pharmacy_id))];
       }
@@ -206,6 +206,20 @@ test('rolls back replacement when a previous demo pharmacy has a real account or
   const snapshot = structuredClone(conn.state);
   await assert.rejects(importDemoPharmacies(conn), /datos o cuentas ajenos/);
   assert.deepEqual(conn.state, snapshot);
+});
+
+test('a failed account check rolls back and the replacement can be retried', async () => {
+  const conn = demoConnection({ pharmacies: [{ id: oldIds[0], estado: 'demo' }] });
+  const query = conn.query;
+  const snapshot = structuredClone(conn.state);
+  conn.query = async (sql, params) => {
+    if (sql.startsWith('SELECT id FROM pharmacy_users')) throw new Error('Database error');
+    return query(sql, params);
+  };
+  await assert.rejects(importDemoPharmacies(conn), /Database error/);
+  assert.deepEqual(conn.state, snapshot);
+  conn.query = query;
+  assert.deepEqual(await importDemoPharmacies(conn), { alreadyApplied: false, removed: 1, created: 8, total: 8 });
 });
 
 test('preserves real pharmacy stock and fails atomically on a conflicting identifier', async () => {

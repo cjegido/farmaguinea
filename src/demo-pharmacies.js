@@ -63,7 +63,7 @@ async function importDemoPharmacies(conn) {
     }
     if (old.length) {
       const ids = old.map((pharmacy) => pharmacy.id);
-      const [users] = await conn.query('SELECT id FROM users WHERE pharmacy_id IN (?) LIMIT 1 FOR UPDATE', [ids]);
+      const [users] = await conn.query('SELECT id FROM pharmacy_users WHERE pharmacy_id IN (?) LIMIT 1 FOR UPDATE', [ids]);
       const [stock] = await conn.query('SELECT id FROM pharmacy_stock WHERE farmacia_id IN (?) AND COALESCE(is_demo, 0) <> 1 LIMIT 1 FOR UPDATE', [ids]);
       const [services] = await conn.query("SELECT id FROM pharmacy_services WHERE farmacia_id IN (?) AND LEFT(id, 8) <> 'demo_sv_' LIMIT 1 FOR UPDATE", [ids]);
       const [followers] = await conn.query('SELECT id FROM pharmacy_push_subscriptions WHERE pharmacy_id IN (?) LIMIT 1 FOR UPDATE', [ids]);
@@ -98,7 +98,7 @@ async function importDemoPharmacies(conn) {
         id = row.id;
         if (row.description === 'Farmacia de demostración de FarmaGuinea.' &&
             ['SIM-001', 'SIM-004'].includes(row.license_number)) {
-          const [users] = await conn.query('SELECT id FROM users WHERE pharmacy_id = ? LIMIT 1 FOR UPDATE', [id]);
+          const [users] = await conn.query('SELECT id FROM pharmacy_users WHERE pharmacy_id = ? LIMIT 1 FOR UPDATE', [id]);
           if (users.length) throw new Error(`La ficha de ${pharmacy.name} tiene una cuenta vinculada; revísala antes de actualizarla.`);
           await conn.query(
             `UPDATE pharmacies SET
