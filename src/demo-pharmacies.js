@@ -43,6 +43,10 @@ function isSeedSchedule(value) {
   });
 }
 
+function normalizeName(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+}
+
 async function importDemoPharmacies(conn) {
   await conn.beginTransaction();
   try {
@@ -81,60 +85,61 @@ async function importDemoPharmacies(conn) {
         'SELECT id, name, city, license_number, description, weekly_schedule FROM pharmacies WHERE id = ? OR (name = ? AND city = ?) FOR UPDATE',
         [pharmacy.id, pharmacy.name, pharmacy.city]
       );
-      if (existing.length > 1 || (existing.length && existing[0].id === pharmacy.id &&
-        (existing[0].name !== pharmacy.name || existing[0].city !== pharmacy.city))) {
+      if (existing.some((row) => row.id === pharmacy.id &&
+        (normalizeName(row.name) !== normalizeName(pharmacy.name) || normalizeName(row.city) !== normalizeName(pharmacy.city)))) {
         throw new Error(`Hay un conflicto con ${pharmacy.name} en ${pharmacy.city}.`);
       }
-      let id = pharmacy.id;
       if (!existing.length) {
         await conn.query(
           `INSERT INTO pharmacies (id, name, tipo_establecimiento, street, city, reference_point, estado, verified, created_date)
            VALUES (?, ?, 'farmacia', ?, ?, ?, 'listada', 0, NOW())`,
-          [id, pharmacy.name, pharmacy.street, pharmacy.city, pharmacy.reference || null]
+          [pharmacy.id, pharmacy.name, pharmacy.street, pharmacy.city, pharmacy.reference || null]
         );
+        existing.push({ id: pharmacy.id });
         created++;
-      } else {
-        const row = existing[0];
-        id = row.id;
+      }
+      for (const row of existing) {
+        const id = row.id;
+        await conn.query(
+          'UPDATE pharmacies SET address = NULL, street = ?, reference_point = ?, latitude = NULL, longitude = NULL WHERE id = ?',
+          [pharmacy.street, pharmacy.reference || null, id]
+        );
         if (row.description === 'Farmacia de demostración de FarmaGuinea.' &&
             ['SIM-001', 'SIM-004'].includes(row.license_number)) {
           const [users] = await conn.query('SELECT id FROM pharmacy_users WHERE pharmacy_id = ? LIMIT 1 FOR UPDATE', [id]);
-          if (users.length) throw new Error(`La ficha de ${pharmacy.name} tiene una cuenta vinculada; revísala antes de actualizarla.`);
           await conn.query(
             `UPDATE pharmacies SET
-             address = CASE WHEN address IN ('Cerca de Ventage de Calle Nigeria, Malabo', 'Amilivia, Malabo') THEN NULL ELSE address END,
-             street = ?,
-             reference_point = CASE WHEN reference_point IN ('Cerca de Ventage de Calle Nigeria', 'Amilivia') THEN ? ELSE reference_point END,
              weekly_schedule = CASE WHEN ? THEN NULL ELSE weekly_schedule END,
              duty_shifts = CASE WHEN JSON_LENGTH(duty_shifts) = 0 THEN NULL ELSE duty_shifts END,
              phone = CASE WHEN phone = '+240 555 808 970' THEN NULL ELSE phone END,
              whatsapp = CASE WHEN whatsapp = '+240 555 808 970' THEN NULL ELSE whatsapp END,
-             license_number = NULL, estado = 'listada', verified = 0, description = NULL WHERE id = ?`,
-            [pharmacy.street, pharmacy.reference || null, isSeedSchedule(row.weekly_schedule) ? 1 : 0, id]
+             license_number = NULL, estado = CASE WHEN ? THEN estado ELSE 'listada' END,
+             verified = CASE WHEN ? THEN verified ELSE 0 END, description = NULL WHERE id = ?`,
+            [isSeedSchedule(row.weekly_schedule) ? 1 : 0, users.length ? 1 : 0, users.length ? 1 : 0, id]
           );
           await conn.query('DELETE FROM pharmacy_stock WHERE farmacia_id = ? AND is_demo = 1', [id]);
-          await conn.query('DELETE FROM pharmacy_services WHERE farmacia_id = ? AND id IN (?)',
+          await conn.query(`DELETE FROM pharmacy_services WHERE farmacia_id = ? AND id IN (?)
+            AND disponible = 'si' AND precio_xaf IS NULL AND horario IS NULL AND notas IS NULL`,
             [id, ['6b0449fb34df0fed049bda8e', '6b0449fa7daa95a6dfd206e2']]);
         }
-      }
-
-      for (const medicine of medicines) {
-        const [stock] = await conn.query(
-          'SELECT id, is_demo FROM pharmacy_stock WHERE farmacia_id = ? AND medicine_id = ? FOR UPDATE',
-          [id, medicine.id]
-        );
-        if (stock.some((row) => Number(row.is_demo) !== 1)) continue;
-        if (stock.length) {
-          await conn.query(
-            'UPDATE pharmacy_stock SET precio_xaf = ?, unidad_precio = ? WHERE farmacia_id = ? AND medicine_id = ? AND is_demo = 1',
-            [medicine.price, medicine.unit, id, medicine.id]
+        for (const medicine of medicines) {
+          const [stock] = await conn.query(
+            'SELECT id, is_demo FROM pharmacy_stock WHERE farmacia_id = ? AND medicine_id = ? FOR UPDATE',
+            [id, medicine.id]
           );
-        } else {
-          await conn.query(
-            `INSERT INTO pharmacy_stock (id, farmacia_id, medicine_id, disponible, precio_xaf, unidad_precio, cantidad, is_demo, updated_date)
-             VALUES (?, ?, ?, 'si', ?, ?, 1, 1, NOW())`,
-            [stockId(id, medicine.id), id, medicine.id, medicine.price, medicine.unit]
-          );
+          if (stock.some((item) => Number(item.is_demo) !== 1)) continue;
+          if (stock.length) {
+            await conn.query(
+              'UPDATE pharmacy_stock SET precio_xaf = ?, unidad_precio = ? WHERE farmacia_id = ? AND medicine_id = ? AND is_demo = 1',
+              [medicine.price, medicine.unit, id, medicine.id]
+            );
+          } else {
+            await conn.query(
+              `INSERT INTO pharmacy_stock (id, farmacia_id, medicine_id, disponible, precio_xaf, unidad_precio, cantidad, is_demo, updated_date)
+               VALUES (?, ?, ?, 'si', ?, ?, 1, 1, NOW())`,
+              [stockId(id, medicine.id), id, medicine.id, medicine.price, medicine.unit]
+            );
+          }
         }
       }
     }

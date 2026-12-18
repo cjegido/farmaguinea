@@ -136,7 +136,9 @@ npm start                # http://localhost:3000
   farmacia sin inventar productos ni alterar stock real.
 - **Fichas solicitadas**: el despliegue ejecuta una actualización transaccional
   única que retira las diez fichas demo importadas anteriormente y añade o
-  reutiliza las cuatro farmacias indicadas para cada ciudad. Si una ficha demo
+  reutiliza las cuatro farmacias indicadas para cada ciudad. Actualiza la
+  ubicación de todas las fichas coincidentes sin desvincular sus cuentas ni
+  sustituir inventario real. Si una ficha demo anterior
   tiene una cuenta, inventario real u otros datos ajenos a la prueba, la
   actualización se detiene sin borrar nada. Las fichas existentes de Amanda y
   Sonia procedentes de la semilla conservan su identificador; se retiran los
