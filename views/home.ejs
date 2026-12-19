@@ -1,4 +1,88 @@
-<!-- ... existing code ... -->
+<%- include('partials/header', { title, active:'home' }) %>
+
+<div class="onb" id="onb" data-onboarding aria-label="Bienvenida a FarmaGuinea">
+  <div class="onb-top">
+    <span class="brand-txt">Farma<span class="g">Guinea</span></span>
+    <button class="onb-skip" type="button" data-onb-skip>Saltar</button>
+  </div>
+  <div class="onb-body">
+    <section class="onb-slide" data-slide>
+      <div class="onb-illus" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 10.8h5.6M10.8 8v5.6"/>
+        </svg>
+      </div>
+      <p class="onb-kicker">Paso 1 de 3</p>
+      <h2>Busca medicamentos y productos</h2>
+      <p>Encuentra disponibilidad y precios en farmacias de Guinea Ecuatorial.</p>
+    </section>
+
+    <section class="onb-slide hidden" data-slide>
+      <div class="onb-illus" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M3 9h18v12H3zM2 9l2-6h16l2 6M8 21V13h8v8M7 6h.01M12 6h.01M17 6h.01"/>
+        </svg>
+      </div>
+      <p class="onb-kicker">Paso 2 de 3</p>
+      <h2>Compara farmacias cercanas</h2>
+      <p>Consulta dónde encontrar lo que buscas y contacta directamente con la farmacia.</p>
+    </section>
+
+    <section class="onb-slide hidden" data-slide>
+      <div class="onb-illus" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+        </svg>
+      </div>
+      <p class="onb-kicker">Paso 3 de 3 · Tu ubicación</p>
+      <% if (location) { %>
+        <h2 data-onb-location-heading><%= location.source === 'ip' ? 'Hemos detectado que estás en ' : 'Tu ciudad seleccionada es ' %><%= location.city %></h2>
+        <p>Usaremos esta ciudad para mostrar primero las farmacias cercanas. Puedes cambiarla cuando quieras.</p>
+      <% } else { %>
+        <h2 data-onb-location-heading>¿En qué ciudad buscas?</h2>
+        <p>Elige tu ciudad para ordenar las farmacias por cercanía.</p>
+      <% } %>
+      <form class="onb-location-form" id="onboarding-location-form" action="/ubicacion" method="get" data-onb-location-form>
+        <input type="hidden" name="next" value="/">
+        <label class="sr-only" for="onboarding-city">Ciudad</label>
+        <select class="inp" id="onboarding-city" name="city" required>
+          <% if (!location) { %><option value="" disabled selected>Elige una ciudad</option><% } %>
+          <% cities.forEach(function(city){ %>
+            <option value="<%= city.name %>" data-lat="<%= city.lat == null ? '' : city.lat %>" data-lon="<%= city.lon == null ? '' : city.lon %>" <%= location && location.city === city.name ? 'selected' : '' %>><%= city.name %></option>
+          <% }) %>
+        </select>
+        <button class="onb-use-location" type="button" data-onb-use-location>Detectar mi ubicación</button>
+        <p class="location-status" data-onb-location-status role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
+  <div class="onb-foot">
+    <div class="dots" aria-label="Progreso">
+      <span class="dot on" data-dot></span><span class="dot" data-dot></span><span class="dot" data-dot></span>
+    </div>
+    <button class="btn" type="button" data-onb-next>Siguiente</button>
+  </div>
+</div>
+
+<section class="hero home-hero">
+  <div class="home-search-copy">
+    <h1>¿Qué necesitas?</h1>
+  </div>
+
+  <div class="home-search-panel">
+    <div class="search-wrap" data-search data-max-terms="<%= maxSearchTerms %>">
+      <div class="search-autocomplete">
+        <form id="home-medicine-search" class="search" action="/medicamentos" method="get" autocomplete="off">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>
+          </svg>
+          <input name="q" data-search-input type="search" enterkeyhint="search" placeholder="Ej. paracetamol o leche" autocomplete="off"
+            aria-label="Buscar medicamentos y productos" aria-autocomplete="list" aria-controls="medicine-search-suggestions" aria-expanded="false">
+          <button class="search-add" type="button" data-search-add>Añadir</button>
+        </form>
+        <div id="medicine-search-suggestions" class="search-suggestions hidden" data-search-suggestions role="listbox" aria-label="Sugerencias de búsqueda"></div>
+      </div>
+      <ul class="search-selected hidden" data-search-selected aria-label="Artículos añadidos"></ul>
       <div class="search-actions">
         <button class="btn" type="submit" form="home-medicine-search">Buscar</button>
       </div>
@@ -13,7 +97,18 @@
     </div>
   </div>
 </section>
-<!-- ... existing code ... -->
+
+<div class="home-sections">
+  <section class="home-pharmacies" aria-labelledby="home-pharmacies-title">
+    <div class="home-section-heading">
+      <div>
+        <p class="home-section-kicker"><%= location ? location.city : 'Guinea Ecuatorial' %></p>
+        <h2 id="home-pharmacies-title">Farmacias cercanas</h2>
+      </div>
+      <a class="home-section-link" href="/farmacias">Ver todas <span aria-hidden="true">→</span></a>
+    </div>
+    <% if (location && pharmacies.length) { %>
+      <ul class="home-pharmacy-list">
         <% pharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; %>
           <li>
             <a class="home-pharmacy-item" href="/farmacias/<%= pharmacy.id %>">
@@ -21,4 +116,28 @@
                 <strong><%= pharmacy.name %><% if (pharmacy.estado === 'demo') { %> <span class="demo-badge">Demo</span><% } %></strong>
                 <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
               </span>
-<!-- ... existing code ... -->
+              <span class="home-pharmacy-meta">
+                <% if (status.label) { %><span class="pharmacy-list-status <%= status.status === 'open' ? 'is-open' : status.status === 'closed' ? 'is-closed' : '' %>"><%= status.label %></span><% } %>
+                <% if (pharmacy.distance_km != null) { %><span class="pharmacy-distance">Aprox. <%= pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km' %></span><% } %>
+              </span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else if (location) { %>
+      <p class="home-pharmacy-empty">Aún no hay farmacias registradas en <%= location.city %>.</p>
+    <% } else { %>
+      <p class="home-pharmacy-empty">Pulsa «Elegir ciudad» arriba para encontrar farmacias cercanas.</p>
+    <% } %>
+  </section>
+
+  <section class="home-pharmacy-invite" aria-label="Para farmacias">
+    <div>
+      <strong>¿Tienes una farmacia?</strong>
+      <p>Únete gratis y ayuda a más personas a encontrarte.</p>
+    </div>
+    <a class="btn ghost" href="/publica">Conocer FarmaGuinea</a>
+  </section>
+</div>
+
+<%- include('partials/footer', { active:'buscar' }) %>
