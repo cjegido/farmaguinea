@@ -779,3 +779,20 @@ body{-webkit-tap-highlight-color:transparent}
   color: #94a3b8;
   flex-shrink: 0;
 }
+/* === Apariencia App Nativa en Móvil (Ocultar footer web y unificar punto de estado) === */
+.pharmacy-list-status .status-flash-dot {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  footer,
+  .site-footer,
+  .footer {
+    display: none !important;
+  }
+
+  /* Deja espacio inferior suficiente para que la barra de navegación tipo app no tape la última tarjeta */
+  body {
+    padding-bottom: 5rem;
+  }
+}
