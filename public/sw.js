@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v14';
+const CACHE = 'fg-cache-v15';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -26,8 +26,18 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then(async (c) => {
-        await Promise.all(REQUIRED_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
-        await Promise.allSettled(OPTIONAL_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+        const allUrls = [...REQUIRED_SHELL, ...OPTIONAL_SHELL];
+        await Promise.allSettled(
+          allUrls.map(async (u) => {
+            try {
+              const res = await fetch(new Request(u, { cache: 'reload' }));
+              if (res.ok) await c.put(u, res);
+              else console.warn('[SW] No se pudo cachear (HTTP ' + res.status + '):', u);
+            } catch (err) {
+              console.warn('[SW] Error de red al cachear:', u, err);
+            }
+          })
+        );
       })
       .then(() => self.skipWaiting())
   );
