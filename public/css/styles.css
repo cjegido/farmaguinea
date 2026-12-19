@@ -649,3 +649,133 @@ body{-webkit-tap-highlight-color:transparent}
 @media (max-width:879px){main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}}
 @media (min-width:880px){.offline-app .tabbar{display:grid;max-width:480px;left:auto;right:20px;bottom:20px;border:1px solid var(--border);border-radius:18px;padding:7px}}
 @media (prefers-reduced-motion:reduce){.btn,.tab,.location-chevron{transition:none}.location-menu:not(.hidden){animation:none}}
+/* === Tarjetas de Farmacias con Estado Visual Tipo Flash === */
+.pharmacy-directory-list {
+  display: grid;
+  gap: 0.85rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 2rem;
+}
+
+.pharmacy-directory-row {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 5px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+}
+
+.pharmacy-directory-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.pharmacy-directory-row.is-open { border-left-color: #16a34a; }
+.pharmacy-directory-row.is-soon { border-left-color: #f59e0b; }
+.pharmacy-directory-row.is-closed { border-left-color: #dc2626; opacity: 0.92; }
+
+.pharmacy-directory-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.pharmacy-directory-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pharmacy-directory-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Píldora de estado */
+.pharmacy-list-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.pharmacy-list-status.is-open {
+  background-color: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.pharmacy-list-status.is-soon {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.pharmacy-list-status.is-closed {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+/* Punto luminoso tipo flash */
+.status-flash-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.is-open .status-flash-dot {
+  background-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+  animation: fg-pulse 1.8s infinite;
+}
+
+.is-soon .status-flash-dot {
+  background-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+  animation: fg-pulse 1.2s infinite;
+}
+
+.is-closed .status-flash-dot {
+  background-color: #dc2626;
+}
+
+@keyframes fg-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+}
+
+.pharmacy-card-name {
+  font-size: 1.08rem;
+  color: #0f172a;
+}
+
+.pharmacy-card-address {
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.pharmacy-distance {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.pharmacy-card-chevron {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
