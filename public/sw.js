@@ -1,7 +1,7 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v15';
+const CACHE = 'fg-cache-v16';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
-const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
+const PUBLIC_NAVIGATION_TIMEOUT_MS = 5000;
 const REQUIRED_SHELL = [
   '/offline.html',
   '/js/offline-catalog.js',
@@ -67,11 +67,13 @@ async function navigate(req, url) {
       }),
     ]);
   } catch (error) {
-    return await caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html') ||
-      new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
-        status: 503,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      });
+    const fallbackPath = url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html';
+    const cachedPage = await caches.match(fallbackPath, { ignoreSearch: true });
+    if (cachedPage) return cachedPage;
+    return new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
   } finally {
     clearTimeout(timeout);
   }
@@ -88,16 +90,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Las páginas dependen de la sesión; fuera de línea solo se muestra la página genérica.
   if (req.mode === 'navigate') {
     event.respondWith(navigate(req, url));
     return;
   }
 
-  // Estáticos con URL versionada (?v=): caché primero.
+  // Estáticos: busca ignorando ?v= para coincidir siempre con REQUIRED_SHELL
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+      caches.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req).then((res) => {
         if (res.status === 200 && !res.redirected) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy))
@@ -109,8 +110,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Resto (API, etc.): red primero, caché como respaldo.
-  event.respondWith(fetch(req).catch(() => caches.match(req)));
+  event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true })));
 });
 
 self.addEventListener('push', (event) => {
