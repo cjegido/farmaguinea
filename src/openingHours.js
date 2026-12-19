@@ -3,6 +3,7 @@
 'use strict';
 
 const TZ = 'Africa/Malabo';
+const SOON_THRESHOLD_MINUTES = 30;
 
 const DAYS = [
   { key: 'mon', short: 'L', label: 'Lunes' },
@@ -85,6 +86,12 @@ function withinRange(range, minutes) {
   return c > o ? (minutes >= o && minutes < c) : (minutes >= o || minutes < c);
 }
 
+function minutesUntilClose(range, nowMinutes) {
+  const c = toMinutes(range.close);
+  if (c === null) return null;
+  return c >= nowMinutes ? (c - nowMinutes) : (1440 - nowMinutes + c);
+}
+
 function nextOpening(schedule, parts) {
   const startIdx = DAYS.findIndex((d) => d.key === parts.dayKey);
   for (let n = 0; n < 7; n += 1) {
@@ -94,13 +101,14 @@ function nextOpening(schedule, parts) {
       .find((s) => n > 0 || toMinutes(s.open) > parts.minutes);
     if (slot) {
       const when = n === 0 ? 'hoy' : n === 1 ? 'mañana' : `el ${day.label.toLowerCase()}`;
-      return { time: slot.open, when };
+      const diffMinutes = (n * 1440) + (toMinutes(slot.open) - parts.minutes);
+      return { time: slot.open, when, diffMinutes };
     }
   }
   return null;
 }
 
-// Estado actual de una farmacia: abierta / cerrada / de guardia / desconocido.
+// Estado actual de una farmacia: abierta / cierra pronto / abre pronto / cerrada / de guardia / desconocido.
 function pharmacyStatus(ph, date = new Date()) {
   const simulated = Boolean(ph && ph.demo_weekly_schedule);
   if (simulated && Number(ph.demo_on_duty) === 1) {
@@ -119,12 +127,25 @@ function pharmacyStatus(ph, date = new Date()) {
   const parts = nowParts(date);
   const openNow = (schedule[parts.dayKey] || []).find((s) => withinRange(s, parts.minutes));
   if (openNow) {
-    return { status: 'open', label: simulated ? 'Abierta · horario simulado' : 'Abierta', detail: `Cierra a las ${openNow.close}`, onDuty: false, ...(simulated ? { simulated: true } : {}) };
+    const minsLeft = minutesUntilClose(openNow, parts.minutes);
+    const closingSoon = minsLeft !== null && minsLeft <= SOON_THRESHOLD_MINUTES;
+    return {
+      status: closingSoon ? 'closing_soon' : 'open',
+      label: closingSoon
+        ? (simulated ? `Cierra pronto (${openNow.close}) · simulado` : `Cierra pronto (${openNow.close})`)
+        : (simulated ? 'Abierta · horario simulado' : 'Abierta'),
+      detail: `Cierra a las ${openNow.close}`,
+      onDuty: false,
+      ...(simulated ? { simulated: true } : {}),
+    };
   }
   const next = nextOpening(schedule, parts);
+  const openingSoon = next && next.diffMinutes > 0 && next.diffMinutes <= SOON_THRESHOLD_MINUTES;
   return {
-    status: 'closed',
-    label: simulated ? 'Cerrada · horario simulado' : 'Cerrada',
+    status: openingSoon ? 'opening_soon' : 'closed',
+    label: openingSoon
+      ? (simulated ? `Abre pronto (${next.time}) · simulado` : `Abre pronto (${next.time})`)
+      : (simulated ? 'Cerrada · horario simulado' : 'Cerrada'),
     detail: next ? `Abre ${next.when} a las ${next.time}` : 'Sin horario de apertura',
     onDuty: false,
     ...(simulated ? { simulated: true } : {}),
