@@ -9,6 +9,7 @@
   let medicinesById;
   let availabilityByMedicine;
   let availabilityByPharmacy;
+  let currentOrigin = null;
   let lastRefresh = 0;
 
   function element(tag, className, value) {
@@ -24,6 +25,16 @@
   }
   function city() { return citySelect.value; }
   function matchingCity(pharmacy) { return !city() || pharmacy.city === city(); }
+  function distanceKm(origin, destination) {
+    const raw = [origin.latitude, origin.longitude, destination.latitude, destination.longitude];
+    if (raw.some((value) => value == null || value === '')) return null;
+    const values = raw.map(Number);
+    if (!values.every(Number.isFinite)) return null;
+    const [lat1, lon1, lat2, lon2] = values.map((value) => value * Math.PI / 180);
+    const dLat = lat2 - lat1, dLon = lon2 - lon1;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
   function pharmacyById(id) { return pharmaciesById.get(String(id)); }
   function medicineById(id) { return medicinesById.get(String(id)); }
   function pathFor(kind, id) { return '/' + kind + '/' + encodeURIComponent(id); }
@@ -90,6 +101,10 @@
     const card = element('article', 'card offline-card');
     if (!expanded) card.append(link(pharmacy.name, pathFor('farmacias', pharmacy.id), 'offline-card-title'));
     card.append(element('p', 'muted small', [pharmacy.street || pharmacy.address, pharmacy.city].filter(Boolean).join(' · ') || 'Dirección no indicada'));
+    if (currentOrigin) {
+      const distance = distanceKm(currentOrigin, pharmacy);
+      if (distance != null) card.append(element('p', 'muted small', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
+    }
     if (pharmacy.estado === 'demo') card.append(element('span', 'demo-badge', 'Farmacia de prueba'));
     return card;
   }
@@ -126,6 +141,25 @@
   }
   function renderPharmacies(params) {
     content.append(element('h1', '', 'Farmacias'));
+    const nearbyButton = element('button', 'btn ghost', 'Ordenar por mi ubicación');
+    nearbyButton.type = 'button';
+    nearbyButton.disabled = !navigator.geolocation;
+    const locationStatus = element('p', 'muted small', '');
+    locationStatus.setAttribute('role', 'status');
+    locationStatus.setAttribute('data-offline-location-status', '');
+    nearbyButton.addEventListener('click', () => {
+      locationStatus.textContent = 'Buscando ubicación…';
+      navigator.geolocation.getCurrentPosition((position) => {
+        currentOrigin = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        citySelect.value = '';
+        render();
+        const nextStatus = content.querySelector('[data-offline-location-status]');
+        if (nextStatus) nextStatus.textContent = 'Farmacias ordenadas por cercanía usando la copia guardada.';
+      }, () => {
+        locationStatus.textContent = 'No pudimos obtener tu ubicación. Elige una ciudad para ver sus farmacias.';
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    });
+    content.append(nearbyButton, locationStatus);
     if (params.get('guardia') === '1') {
       content.append(element('p', 'note', 'No se puede confirmar la guardia sin conexión. La lista no está filtrada por guardia.'));
     }
@@ -149,6 +183,17 @@
       });
       label.append(select);
       content.append(label);
+    }
+    if (currentOrigin) {
+      pharmacies = pharmacies.map((pharmacy, index) => ({
+        pharmacy,
+        index,
+        distance: distanceKm(currentOrigin, pharmacy),
+      })).sort((a, b) => {
+        const distanceA = a.distance == null ? Infinity : a.distance;
+        const distanceB = b.distance == null ? Infinity : b.distance;
+        return distanceA - distanceB || a.index - b.index;
+      }).map(({ pharmacy }) => pharmacy);
     }
     if (!pharmacies.length) content.append(element('p', 'empty', 'No hay farmacias guardadas para esta ciudad.'));
     const list = element('div', 'offline-list');
@@ -249,13 +294,16 @@
     }
   });
   window.addEventListener('popstate', render);
-  async function refresh() {
+  async function refresh(connectionRestored) {
+    if (connectionRestored) {
+      status.textContent = 'Conexión recuperada. Sincronizando para obtener la última versión…';
+    }
     try {
       setCatalog(await window.FarmaOffline.sync(true));
       lastRefresh = Date.now();
       const onlineLink = link('Volver a la versión conectada', location.href);
       onlineLink.setAttribute('data-online-link', '');
-      status.append(' Conexión recuperada. ', onlineLink);
+      status.append(connectionRestored ? ' Conexión recuperada; copia actualizada. ' : ' Copia actualizada. ', onlineLink);
     } catch (error) {
       console.warn('No se pudo actualizar la copia pública.', error);
       if (catalog) {
@@ -264,14 +312,20 @@
       }
     }
   }
-  window.addEventListener('online', refresh);
+  window.addEventListener('online', () => refresh(true));
   window.addEventListener('offline', () => { if (catalog) notice(); });
   window.setInterval(() => {
     if (navigator.onLine && Date.now() - lastRefresh >= 15 * 60 * 1000) refresh();
   }, 60000);
-  window.FarmaOffline.load().then((data) => {
+  Promise.resolve().then(() => {
+    if (!window.FarmaOffline || !search) {
+      throw new Error('Faltan archivos de la consulta sin conexión. Conéctate y vuelve a abrir la aplicación.');
+    }
+    return window.FarmaOffline.load();
+  }).then((data) => {
     if (!data) {
       status.textContent = 'No hay una copia guardada todavía.';
+      content.replaceChildren();
       content.append(element('h1', '', 'Conexión necesaria'), element('p', 'muted', 'Conéctate una vez para guardar el catálogo en este dispositivo.'),
         link('Intentar de nuevo', location.href, 'btn'));
       if (navigator.onLine) refresh();
@@ -281,6 +335,8 @@
     if (navigator.onLine) refresh();
   }).catch((error) => {
     status.textContent = error.message;
+    content.replaceChildren();
     content.append(element('h1', '', 'No se pudo abrir la copia'), link('Intentar de nuevo', location.href, 'btn'));
+    if (navigator.onLine) refresh();
   });
 })();
