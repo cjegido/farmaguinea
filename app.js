@@ -1612,3 +1612,9 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`FarmaGuinea escuchando en el puerto ${port}`));
 
 module.exports = app;
+app.get('/sw.js', (req, res) => {
+  res.set('Content-Type', 'application/javascript; charset=utf-8');
+  res.set('Cache-Control', 'no-store');
+  res.set('Service-Worker-Allowed', '/');
+  res.send(SW_CODE);
+});
