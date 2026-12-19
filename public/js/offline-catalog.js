@@ -2,7 +2,8 @@
   'use strict';
   const cacheName = 'fg-public-catalog-v1';
   const catalogUrl = '/api/offline-catalog';
-  const maxAge = 15 * 60 * 1000;
+  const maxAge = 3 * 24 * 60 * 60 * 1000;
+  const fetchedAtHeader = 'X-FG-Fetched-At';
   let syncing;
 
   function valid(data) {
@@ -11,14 +12,33 @@
       Array.isArray(data.cities) && Array.isArray(data.symptoms) && Array.isArray(data.availability);
   }
 
-  async function load() {
+  async function readSaved() {
     if (!window.caches) throw new Error('El navegador no permite guardar la copia sin conexión.');
     const cache = await caches.open(cacheName);
     const response = await cache.match(catalogUrl);
     if (!response) return null;
     const data = await response.json();
     if (!valid(data)) throw new Error('La copia sin conexión está dañada. Conéctate para actualizarla.');
-    return data;
+    const headerTime = Number(response.headers && response.headers.get(fetchedAtHeader));
+    const fetchedAt = Number.isFinite(headerTime) && headerTime > 0
+      ? headerTime
+      : Date.parse(data.updatedAt); // Compatibilidad con copias anteriores a esta versión.
+    return { data, fetchedAt };
+  }
+
+  function isFresh(saved) {
+    if (!saved || !Number.isFinite(saved.fetchedAt)) return false;
+    const age = Date.now() - saved.fetchedAt;
+    return age >= 0 && age < maxAge;
+  }
+
+  async function load() {
+    const saved = await readSaved();
+    if (!saved) return null;
+    if (!isFresh(saved)) {
+      throw new Error('La copia guardada tiene más de 3 días. Conéctate para actualizarla.');
+    }
+    return saved.data;
   }
 
   async function sync(force) {
@@ -27,22 +47,28 @@
       if (!window.caches) throw new Error('El navegador no permite guardar la copia sin conexión.');
       if (!force) {
         let saved;
-        try { saved = await load(); }
+        try { saved = await readSaved(); }
         catch (error) { console.warn('No se pudo leer la copia anterior; se intentará actualizar.', error); }
-        const age = saved && Date.now() - Date.parse(saved.updatedAt);
-        if (saved && age >= 0 && age < maxAge) return saved;
+        if (isFresh(saved)) return saved.data;
       }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
-      let response, data;
+      let response, data, body;
       try {
         response = await fetch(catalogUrl, { credentials: 'omit', cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('El servidor no pudo actualizar la copia sin conexión.');
-        data = await response.clone().json();
+        body = await response.text();
+        data = JSON.parse(body);
       } finally { clearTimeout(timeout); }
       if (!valid(data)) throw new Error('El servidor devolvió una copia sin conexión no válida.');
       const cache = await caches.open(cacheName);
-      await cache.put(catalogUrl, response);
+      await cache.put(catalogUrl, new Response(body, {
+        status: 200,
+        headers: {
+          'Content-Type': response.headers.get('Content-Type') || 'application/json; charset=utf-8',
+          [fetchedAtHeader]: String(Date.now()),
+        },
+      }));
       return data;
     })();
     try { return await syncing; } finally { syncing = null; }
@@ -63,19 +89,30 @@
     status.textContent = message;
     status.hidden = !message;
   }
-  function update(force) {
+  let clearStatusTimer;
+  function update(force, announceRecovery) {
     if (!navigator.onLine) {
       show('Sin conexión. Puedes consultar la última copia guardada; confirma el stock con la farmacia.');
       return;
     }
-    sync(force || retry).then(() => { retry = false; show(''); }).catch((error) => {
+    if (announceRecovery) {
+      clearTimeout(clearStatusTimer);
+      show('Conexión recuperada. Sincronizando para obtener la última versión…');
+    }
+    sync(force || retry).then(() => {
+      retry = false;
+      if (announceRecovery) {
+        show('Catálogo actualizado.');
+        clearStatusTimer = setTimeout(() => show(''), 4000);
+      } else show('');
+    }).catch((error) => {
       retry = true;
       console.warn('No se pudo actualizar la copia pública sin conexión.', error);
       show('No se pudo actualizar la copia sin conexión. Comprueba tu conexión o el almacenamiento del navegador.');
     });
   }
   window.addEventListener('offline', () => update(false));
-  window.addEventListener('online', () => update(true));
+  window.addEventListener('online', () => update(true, true));
   window.setInterval(() => update(false), 60000);
   update(false);
 })();
