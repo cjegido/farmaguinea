@@ -796,3 +796,101 @@ body{-webkit-tap-highlight-color:transparent}
     padding-bottom: 5rem;
   }
 }
+/* === Panel de Stock (Mi stock y precios) === */
+.stock-panel-head {
+  margin-bottom: 1rem;
+}
+
+.stock-panel-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.4rem;
+  color: #0f172a;
+}
+
+.stock-panel-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #64748b;
+}
+
+.stock-flash-ok {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.stock-legacy-box {
+  margin-top: 2rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #f59e0b;
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.stock-legacy-title {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+  color: #92400e;
+}
+
+.stock-legacy-desc {
+  margin: 0 0 0.85rem;
+  font-size: 0.84rem;
+  color: #b45309;
+  line-height: 1.4;
+}
+
+.stock-legacy-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.stock-legacy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+}
+
+.stock-legacy-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.stock-legacy-name strong {
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.stock-legacy-name small {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.stock-legacy-del {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stock-legacy-del:hover {
+  background: #fecaca;
+}
