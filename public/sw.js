@@ -1,7 +1,7 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v16';
+const CACHE = 'fg-cache-v18';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
-const PUBLIC_NAVIGATION_TIMEOUT_MS = 5000;
+const PUBLIC_NAVIGATION_TIMEOUT_MS = 4000;
 const REQUIRED_SHELL = [
   '/offline.html',
   '/js/offline-catalog.js',
@@ -32,9 +32,8 @@ self.addEventListener('install', (event) => {
             try {
               const res = await fetch(new Request(u, { cache: 'reload' }));
               if (res.ok) await c.put(u, res);
-              else console.warn('[SW] No se pudo cachear (HTTP ' + res.status + '):', u);
             } catch (err) {
-              console.warn('[SW] Error de red al cachear:', u, err);
+              console.warn('[SW] Error al cachear:', u, err);
             }
           })
         );
@@ -52,6 +51,12 @@ self.addEventListener('activate', (event) => {
 });
 
 async function navigate(req, url) {
+  // Si el navegador está en una ruta /api/..., devolvemos la vista offline HTML
+  if (url.pathname.startsWith('/api/')) {
+    const offlineView = await caches.match('/offline.html', { ignoreSearch: true });
+    if (offlineView) return offlineView;
+  }
+
   const isPublicCatalog = /^\/(?:(?:medicamentos|farmacias)(?:\/.*)?)?$/.test(url.pathname);
   let timeout;
   const controller = new AbortController();
@@ -70,9 +75,9 @@ async function navigate(req, url) {
     const fallbackPath = url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html';
     const cachedPage = await caches.match(fallbackPath, { ignoreSearch: true });
     if (cachedPage) return cachedPage;
-    return new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
+    return new Response('<!DOCTYPE html><meta charset="utf-8"><title>Sin conexión</title><p>Sin conexión. Abre la aplicación con red al menos una vez.</p>', {
       status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
   } finally {
     clearTimeout(timeout);
@@ -85,27 +90,31 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(fetch(req));
-    return;
-  }
-
+  // 1. Navegaciones (siempre antes que /api/ para evitar pantallas JSON en crudo)
   if (req.mode === 'navigate') {
     event.respondWith(navigate(req, url));
     return;
   }
 
-  // Estáticos: busca ignorando ?v= para coincidir siempre con REQUIRED_SHELL
+  // 2. Peticiones internas de datos (fetch desde JS)
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(req));
+    return;
+  }
+
+  // 3. Estáticos: caché primero (ignorando ?v=)
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req).then((res) => {
-        if (res.status === 200 && !res.redirected) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy))
-            .catch((error) => console.warn('No se pudo guardar el recurso sin conexión.', error));
-        }
-        return res;
-      }))
+      caches.match(req, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res.status === 200 && !res.redirected) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy)).catch(() => {});
+          }
+          return res;
+        }).catch(() => new Response('', { status: 504 }));
+      })
     );
     return;
   }
@@ -118,7 +127,6 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch (error) {
-    console.error('Invalid push notification payload', error);
     data = { title: 'FarmaGuinea', body: 'Hay novedades de una farmacia.', url: '/' };
   }
   event.waitUntil(self.registration.showNotification(data.title || 'FarmaGuinea', {
