@@ -44,16 +44,19 @@
     <% } else { %>
     <div class="pharmacy-results">
       <% pharmacyResults.forEach(function(pharmacy){ %>
+        <% var statusLabel = pharmacy.estadoCalc && pharmacy.estadoCalc.onDuty ? 'De guardia' : (pharmacy.estadoCalc ? pharmacy.estadoCalc.label : ''); %>
         <article class="pharmacy-result card">
           <div class="pharmacy-result-head">
             <a class="pharmacy-result-name" href="/farmacias/<%= pharmacy.id %>">
               <strong><%= pharmacy.name %></strong><% if (pharmacy.city) { %><span class="muted"> · <%= pharmacy.city %></span><% } %><% if (pharmacy.estado === 'demo') { %> <span class="demo-badge">Demo</span><% } %>
             </a>
             <div class="pharmacy-result-meta">
-              <span class="pharmacy-status pharmacy-status--<%= pharmacy.estadoCalc.status %>" title="<%= pharmacy.estadoCalc.detail || pharmacy.estadoCalc.label %>">
-                <span class="pharmacy-status-dot" aria-hidden="true"></span>
-                <%= pharmacy.estadoCalc.simulated ? pharmacy.estadoCalc.label : pharmacy.estadoCalc.onDuty ? 'De guardia' : pharmacy.estadoCalc.label %>
-              </span>
+              <% if (statusLabel) { %>
+                <span class="pharmacy-status pharmacy-status--<%= pharmacy.estadoCalc.status %>" title="<%= pharmacy.estadoCalc.detail || pharmacy.estadoCalc.label %>">
+                  <span class="pharmacy-status-dot" aria-hidden="true"></span>
+                  <%= statusLabel %>
+                </span>
+              <% } %>
             </div>
           </div>
           <% var visibleMedicines = pharmacy.medicines.slice(0, 3); var additionalMedicines = pharmacy.medicines.slice(3); %>
@@ -80,10 +83,13 @@
   <div class="list grid2" style="margin-top:6px">
     <% resultados.forEach(function(m){ %>
       <% var farmaciasStock = stockByMedicine[m.id] || []; %>
+      <% var nombreLower = String(m.nombre_comercial || '').toLowerCase(); %>
+      <% var conc = String(m.concentracion || '').trim(); %>
+      <% var mostrarConc = conc && !nombreLower.includes(conc.toLowerCase()); %>
       <article class="med-result card">
         <div class="med-result-head">
           <div>
-            <a class="t med-result-name" href="/medicamentos/<%= m.id %>"><%= m.nombre_comercial %><% if (m.concentracion) { %> <span class="muted" style="font-weight:500">· <%= m.concentracion %></span><% } %></a>
+            <a class="t med-result-name" href="/medicamentos/<%= m.id %>"><%= m.nombre_comercial %><% if (mostrarConc) { %> <span class="muted" style="font-weight:500">· <%= conc %></span><% } %></a>
             <div class="muted small"><%= (m.principio_activo||[]).join(', ') %><% if (m.forma) { %> · <%= m.forma %><% } %></div>
           </div>
           <div class="tags">
