@@ -136,13 +136,16 @@ npm start                # http://localhost:3000
 
 ## Notas
 
-- **Lector e inventario**: ejecuta las migraciones 012, 013 y 014 antes de reiniciar;
+- **Lector e inventario**: ejecuta las migraciones hasta la 016 antes de reiniciar;
   las vistas necesitan permiso `CREATE VIEW`. En «Mi stock», una farmacia con sesión
   iniciada puede leer EAN-13 y DataMatrix con cámara (requiere HTTPS y permiso
   del navegador), o introducir el código manualmente. Debe comprobar el envase,
   la fecha y la ficha pública elegida; una asociación de código y ficha es común
   a todas las farmacias y no se puede cambiar desde el panel. Si no existe una
-  ficha exacta, debe crear una nueva. Los datos manuales no están verificados.
+  ficha exacta, debe crear una nueva. Los datos introducidos para un código nuevo no están verificados.
+  También puede elegir una presentación existente del catálogo y registrar su
+  lote sin código de barras; la selección debe coincidir con el envase. Ambas
+  vías permiten guardar cambios sin conexión con el panel ya abierto.
 - **Caducidades**: el stock real anterior sin lote confirmado se conserva, pero
   figura como no disponible. Solo cuentan los lotes sincronizados con unidades
   positivas y caducidad igual o posterior al día actual en Guinea Ecuatorial.

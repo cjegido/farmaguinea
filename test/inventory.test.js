@@ -23,13 +23,14 @@ test('batch validation rejects wrong pharmacy, invalid dates, quantities and dev
   assert.throws(() => validateBatch({ ...batch, updatedAt: new Date(now + 301000).toISOString() }, 'ph1', now), { code: 'INVALID_CLOCK' });
 });
 
-function fakePool(existing) {
+function fakePool(existing, manualCollision = false) {
   const calls = [];
   const conn = {
     async query(sql) {
       calls.push(sql);
       if (sql.startsWith('SELECT id FROM pharmacies')) return [[{ id: 'ph1' }]];
       if (sql.startsWith('SELECT *, DATE_FORMAT')) return [[existing]];
+      if (sql.startsWith('SELECT id FROM pharmacy_manual_medicine_batches')) return [manualCollision ? [{ id: batch.id }] : []];
       if (sql.startsWith('SELECT * FROM global_medicines')) return [[{
         id: 'global1', commercial_name: 'Paracetamol',
         active_ingredients: '[{"name":"Paracetamol","dosage":"500 mg"}]',
@@ -80,6 +81,100 @@ test('offline product data cannot silently replace a different catalog product',
   };
   await assert.rejects(saveBatch(pool, 'ph1', input), { code: 'MEDICINE_CHANGED' });
   assert.ok(pool.calls.includes('ROLLBACK'));
+});
+
+test('scanned batches reject an identifier already used for a manual batch', async () => {
+  const pool = fakePool(undefined, true);
+  await assert.rejects(saveBatch(pool, 'ph1', { ...batch, updatedAt: new Date().toISOString() }), { code: 'BATCH_ID_CONFLICT' });
+  assert.ok(pool.calls.includes('ROLLBACK'));
+});
+
+const manualBatch = {
+  ...batch, kind: 'manual-medicine', code: null, catalogId: 'm1',
+  catalogSnapshot: { nombre_comercial: 'Paracetamol', concentracion: '500 mg', forma: '', presentacion: '', laboratorio: '' },
+};
+
+function fakeManualPool({ existing = null, catalog = true, scanned = false, before = false, after = true } = {}) {
+  const calls = [];
+  let availabilityChecks = 0;
+  const conn = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.startsWith('SELECT id FROM pharmacies')) return [[{ id: 'ph1' }]];
+      if (sql.startsWith('SELECT *, DATE_FORMAT')) return [existing ? [existing] : []];
+      if (sql.startsWith('SELECT id FROM pharmacy_inventory_batches')) return [scanned ? [{ id: manualBatch.id }] : []];
+      if (sql.startsWith('SELECT id, nombre_comercial')) return [catalog ? [{ id: 'm1', ...manualBatch.catalogSnapshot }] : []];
+      if (sql.includes('FROM pharmacy_public_inventory')) {
+        availabilityChecks += 1;
+        return [(availabilityChecks === 1 ? before : after) ? [{ medicine_id: 'm1' }] : []];
+      }
+      if (sql.startsWith('INSERT') || sql.startsWith('UPDATE')) return [{ affectedRows: 1 }];
+      throw new Error(`Consulta inesperada: ${sql}`);
+    },
+    async beginTransaction() { calls.push({ sql: 'BEGIN' }); },
+    async commit() { calls.push({ sql: 'COMMIT' }); },
+    async rollback() { calls.push({ sql: 'ROLLBACK' }); },
+    release() { calls.push({ sql: 'RELEASE' }); },
+  };
+  return { calls, async getConnection() { return conn; } };
+}
+
+test('manual batches require a catalog medicine, not a barcode', () => {
+  assert.equal(validateBatch(manualBatch, 'ph1', now).ean13, null);
+  assert.throws(() => validateBatch({ ...manualBatch, catalogId: '' }, 'ph1', now), { code: 'INVALID_MEDICINE' });
+  assert.throws(() => validateBatch({ ...manualBatch, code: batch.code }, 'ph1', now), { code: 'INVALID_MEDICINE' });
+  assert.throws(() => validateBatch({ ...manualBatch, expiryDate: '2030-02-30' }, 'ph1', now), { code: 'INVALID_EXPIRY' });
+});
+
+test('manual batches save against the existing catalog without creating barcodes', async () => {
+  const pool = fakeManualPool();
+  const result = await saveBatch(pool, 'ph1', { ...manualBatch, updatedAt: new Date().toISOString() });
+  const insert = pool.calls.find((call) => call.sql.startsWith('INSERT INTO pharmacy_manual_medicine_batches'));
+  assert.equal(insert.params[2], 'm1');
+  assert.deepEqual(result, { publishedMedicineId: 'm1' });
+  assert.ok(!pool.calls.some((call) => /INSERT INTO (global_medicines|medications)/.test(call.sql)));
+  const alreadyAvailable = fakeManualPool({ before: true });
+  assert.deepEqual(await saveBatch(alreadyAvailable, 'ph1', { ...manualBatch, updatedAt: new Date().toISOString() }), { publishedMedicineId: null });
+});
+
+test('manual batches reject unavailable catalog entries and cross-type identifier collisions', async () => {
+  for (const [options, code] of [[{ catalog: false }, 'CATALOG_NOT_FOUND'], [{ scanned: true }, 'BATCH_ID_CONFLICT']]) {
+    const pool = fakeManualPool(options);
+    await assert.rejects(saveBatch(pool, 'ph1', { ...manualBatch, updatedAt: new Date().toISOString() }), { code });
+    assert.ok(pool.calls.some((call) => call.sql === 'ROLLBACK'));
+    assert.ok(!pool.calls.some((call) => /^(UPDATE|INSERT)/.test(call.sql)));
+  }
+  const changed = fakeManualPool();
+  await assert.rejects(saveBatch(changed, 'ph1', {
+    ...manualBatch, catalogSnapshot: { ...manualBatch.catalogSnapshot, concentracion: '250 mg' }, updatedAt: new Date().toISOString(),
+  }), { code: 'CATALOG_CHANGED' });
+  assert.ok(changed.calls.some((call) => call.sql === 'ROLLBACK'));
+});
+
+test('manual batch retries are idempotent and stale or changed medicines cannot overwrite stock', async () => {
+  const updated = Date.now() - 1000;
+  const existing = {
+    pharmacy_id: 'ph1', medication_id: 'm1', client_ms: updated,
+    batch_number: 'A', expiry_iso: '2030-12-31', stock_quantity: 3, unit_price_xaf: '50.00',
+  };
+  const input = { ...manualBatch, updatedAt: new Date(updated).toISOString() };
+  const same = fakeManualPool({ existing });
+  assert.deepEqual(await saveBatch(same, 'ph1', input), { publishedMedicineId: null });
+  assert.ok(!same.calls.some((call) => /^(UPDATE|INSERT)/.test(call.sql)));
+  const changedAtSameTime = fakeManualPool({ existing });
+  await assert.rejects(saveBatch(changedAtSameTime, 'ph1', { ...input, quantity: 0 }), { code: 'STALE_BATCH' });
+  const update = fakeManualPool({ existing, before: true, after: false });
+  assert.deepEqual(await saveBatch(update, 'ph1', { ...input, quantity: 0, updatedAt: new Date(updated + 1).toISOString() }), { publishedMedicineId: null });
+  assert.ok(update.calls.some((call) => call.sql.startsWith('UPDATE pharmacy_manual_medicine_batches')));
+  for (const [row, code] of [
+    [{ ...existing, pharmacy_id: 'ph2' }, 'BATCH_NOT_FOUND'],
+    [{ ...existing, medication_id: 'm2' }, 'MEDICINE_CHANGED'],
+    [{ ...existing, client_ms: updated + 1 }, 'STALE_BATCH'],
+  ]) {
+    const pool = fakeManualPool({ existing: row });
+    await assert.rejects(saveBatch(pool, 'ph1', input), { code });
+    assert.ok(pool.calls.some((call) => call.sql === 'ROLLBACK'));
+  }
 });
 
 const product = {

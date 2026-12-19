@@ -21,6 +21,7 @@
     <p class="muted small">Solo se publican como disponibles los lotes de medicamentos no caducados.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn ghost" type="button" data-inventory-camera>Escanear con cámara</button>
+      <button class="btn ghost" type="button" data-inventory-add-manual>Elegir del catálogo</button>
     </div>
     <div data-inventory-reader style="max-width:420px"></div>
     <form data-inventory-lookup style="margin:12px 0">
@@ -29,6 +30,31 @@
         <input id="inventory-code" data-inventory-code class="inp" name="code" maxlength="200" required autocomplete="off" style="flex:1">
         <button class="btn" type="submit">Buscar</button>
       </div>
+    </form>
+    <form data-inventory-manual-form hidden class="inventory-form">
+      <strong>Añadir medicamento del catálogo</strong>
+      <p class="muted small">Selecciona la presentación exacta que aparece en el envase.</p>
+      <label data-inventory-manual-search-label>Buscar medicamento
+        <input class="inp" type="search" data-inventory-manual-search autocomplete="off" placeholder="Nombre, concentración o laboratorio">
+      </label>
+      <label>Medicamento y presentación
+        <select class="inp" name="catalogId" required></select>
+      </label>
+      <label>Número de lote (opcional)
+        <input class="inp" name="batchNumber" maxlength="100">
+      </label>
+      <label>Fecha de caducidad
+        <input class="inp" name="expiryDate" type="date" required>
+      </label>
+      <label>Unidades disponibles
+        <input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required>
+      </label>
+      <label>Precio por unidad en XAF (opcional)
+        <input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal">
+      </label>
+      <label><input name="confirm" type="checkbox" required> He comprobado la presentación, lote y caducidad en el envase.</label>
+      <button class="btn wa" type="submit">Guardar lote</button>
+      <button class="btn ghost" type="button" data-inventory-cancel-manual>Cancelar</button>
     </form>
     <form data-inventory-form hidden class="inventory-form">
       <strong data-inventory-form-title>Confirmar medicamento y lote</strong>

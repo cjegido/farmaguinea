@@ -886,17 +886,26 @@ app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
        JOIN global_medicine_catalog_links l ON l.global_medicine_id = g.id
        WHERE b.pharmacy_id = ? ORDER BY g.commercial_name, b.expiry_date`, [pharmacyId]
     );
+    const manualBatches = await query(
+      `SELECT b.id, b.batch_number, DATE_FORMAT(b.expiry_date, '%Y-%m-%d') AS expiry_date,
+              b.stock_quantity, b.unit_price_xaf,
+              DATE_FORMAT(b.client_updated_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS client_updated_at,
+              m.id AS medication_id, m.nombre_comercial AS commercial_name,
+              m.concentracion, m.forma, m.presentacion, m.laboratorio
+       FROM pharmacy_manual_medicine_batches b JOIN medications m ON m.id = b.medication_id
+       WHERE b.pharmacy_id = ? ORDER BY m.nombre_comercial, b.expiry_date`, [pharmacyId]
+    );
     const products = await query(
       `SELECT id, category, brand, presentation, DATE_FORMAT(expiry_date, '%Y-%m-%d') AS expiry_date,
               stock_quantity, unit_price_xaf,
               DATE_FORMAT(client_updated_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS client_updated_at
        FROM pharmacy_products WHERE pharmacy_id = ? ORDER BY category, brand, presentation`, [pharmacyId]
     );
-    const meds = await query(
-      'SELECT m.id, m.nombre_comercial, m.concentracion FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
-    );
+    const meds = hydrate('medications', await query(
+      'SELECT m.id, m.nombre_comercial, m.concentracion, m.forma, m.presentacion, m.laboratorio, m.principio_activo, m.sinonimos FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
+    ));
     if (!req.session.inventoryToken) req.session.inventoryToken = crypto.randomBytes(32).toString('hex');
-    res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, meds, products, productCategories: PRODUCT_CATEGORIES });
+    res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, manualBatches, meds, products, productCategories: PRODUCT_CATEGORIES });
   } catch (error) { next(error); }
 });
 
@@ -939,6 +948,9 @@ app.get('/panel/stock', auth.requireAuth, requirePharmacy, requireActiveInventor
            SELECT 1 FROM pharmacy_inventory_batches b
            JOIN global_medicine_catalog_links l ON l.global_medicine_id = b.medicine_id
            WHERE b.pharmacy_id = ps.farmacia_id AND l.medication_id = ps.medicine_id
+         ) AND NOT EXISTS (
+           SELECT 1 FROM pharmacy_manual_medicine_batches b
+           WHERE b.pharmacy_id = ps.farmacia_id AND b.medication_id = ps.medicine_id
          ) ORDER BY m.nombre_comercial`, [phId]
     );
     res.set('Cache-Control', 'no-store');

@@ -19,11 +19,18 @@ function validateBatch(input, pharmacyId, now = Date.now()) {
   if (typeof input.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.id)) {
     throw new InventoryError('INVALID_BATCH', 'El identificador del lote no es válido.');
   }
-  let ean13;
-  try { ({ ean13 } = parseScannedCode(input.code)); }
-  catch (error) {
-    if (error instanceof BarcodeError) throw new InventoryError(error.code, error.message);
-    throw error;
+  const manual = input.kind === 'manual-medicine';
+  let ean13 = null;
+  if (manual) {
+    if (input.code != null || typeof input.catalogId !== 'string' || !input.catalogId.trim() || input.catalogId.length > 32) {
+      throw new InventoryError('INVALID_MEDICINE', 'Selecciona un medicamento del catálogo.');
+    }
+  } else {
+    try { ({ ean13 } = parseScannedCode(input.code)); }
+    catch (error) {
+      if (error instanceof BarcodeError) throw new InventoryError(error.code, error.message);
+      throw error;
+    }
   }
   const date = input.expiryDate;
   const dateValue = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
@@ -52,8 +59,83 @@ function validateBatch(input, pharmacyId, now = Date.now()) {
   return { ...input, ean13, batchNumber: batchNumber && batchNumber.trim() || null, updated };
 }
 
+async function available(conn, pharmacyId, catalogId) {
+  const [rows] = await conn.query(
+    `SELECT medicine_id FROM pharmacy_public_inventory
+     WHERE farmacia_id = ? AND medicine_id = ? AND is_demo = 0 AND is_available = 1 LIMIT 1`,
+    [pharmacyId, catalogId]
+  );
+  return rows.length > 0;
+}
+
+async function saveManualBatch(pool, pharmacyId, batch) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [pharmacies] = await conn.query('SELECT id FROM pharmacies WHERE id = ? FOR UPDATE', [pharmacyId]);
+    if (!pharmacies.length) throw new InventoryError('PHARMACY_NOT_FOUND', 'No se encontró la farmacia.', 404);
+    const [rows] = await conn.query(
+      "SELECT *, DATE_FORMAT(expiry_date, '%Y-%m-%d') AS expiry_iso, TIMESTAMPDIFF(MICROSECOND, '1970-01-01 00:00:00', client_updated_at) / 1000 AS client_ms FROM pharmacy_manual_medicine_batches WHERE id = ? FOR UPDATE",
+      [batch.id]
+    );
+    const existing = rows[0];
+    if (existing && existing.pharmacy_id !== pharmacyId) {
+      throw new InventoryError('BATCH_NOT_FOUND', 'No se encontró el lote.', 404);
+    }
+    const [other] = await conn.query('SELECT id FROM pharmacy_inventory_batches WHERE id = ? FOR UPDATE', [batch.id]);
+    if (other.length) throw new InventoryError('BATCH_ID_CONFLICT', 'El identificador del lote ya está en uso. Crea un lote nuevo.', 409);
+    if (existing && existing.medication_id !== batch.catalogId) {
+      throw new InventoryError('MEDICINE_CHANGED', 'No se puede cambiar el medicamento de un lote.', 409);
+    }
+    if (!existing) {
+      const [catalog] = await conn.query(
+        'SELECT id, nombre_comercial, concentracion, forma, presentacion, laboratorio FROM medications WHERE id = ? AND activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products WHERE catalog_id = medications.id) FOR UPDATE',
+        [batch.catalogId]
+      );
+      if (!catalog.length) throw new InventoryError('CATALOG_NOT_FOUND', 'La ficha seleccionada ya no está disponible. Actualiza el catálogo.', 409);
+      const fields = ['nombre_comercial', 'concentracion', 'forma', 'presentacion', 'laboratorio'];
+      if (!batch.catalogSnapshot || fields.some((field) =>
+        typeof batch.catalogSnapshot[field] !== 'string' || batch.catalogSnapshot[field] !== (catalog[0][field] || ''))) {
+        throw new InventoryError('CATALOG_CHANGED', 'La ficha del catálogo cambió. Vuelve a seleccionarla y comprueba el envase.', 409);
+      }
+    }
+    if (existing && batch.updated <= Number(existing.client_ms)) {
+      const same = batch.updated === Number(existing.client_ms) &&
+        String(existing.batch_number || '') === String(batch.batchNumber || '') &&
+        existing.expiry_iso === batch.expiryDate && Number(existing.stock_quantity) === batch.quantity &&
+        (existing.unit_price_xaf === null ? batch.price === null : Number(existing.unit_price_xaf) === Number(batch.price));
+      if (!same) throw new InventoryError('STALE_BATCH', 'Hay otra actualización de este lote. Revísala antes de guardar.', 409);
+      await conn.commit();
+      return { publishedMedicineId: null };
+    }
+    const previouslyAvailable = await available(conn, pharmacyId, batch.catalogId);
+    const timestamp = new Date(batch.updated).toISOString().replace('T', ' ').replace('Z', '');
+    if (existing) {
+      await conn.query(
+        `UPDATE pharmacy_manual_medicine_batches SET batch_number=?, expiry_date=?, stock_quantity=?, unit_price_xaf=?,
+         client_updated_at=? WHERE id=? AND pharmacy_id=?`,
+        [batch.batchNumber, batch.expiryDate, batch.quantity, batch.price, timestamp, batch.id, pharmacyId]
+      );
+    } else {
+      await conn.query(
+        `INSERT INTO pharmacy_manual_medicine_batches
+         (id, pharmacy_id, medication_id, batch_number, expiry_date, stock_quantity, unit_price_xaf, client_updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [batch.id, pharmacyId, batch.catalogId, batch.batchNumber, batch.expiryDate, batch.quantity, batch.price, timestamp]
+      );
+    }
+    const nowAvailable = await available(conn, pharmacyId, batch.catalogId);
+    await conn.commit();
+    return { publishedMedicineId: !previouslyAvailable && nowAvailable ? batch.catalogId : null };
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally { conn.release(); }
+}
+
 async function saveBatch(pool, pharmacyId, input) {
   const batch = validateBatch(input, pharmacyId);
+  if (batch.kind === 'manual-medicine') return saveManualBatch(pool, pharmacyId, batch);
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -67,6 +149,8 @@ async function saveBatch(pool, pharmacyId, input) {
     if (existing && existing.pharmacy_id !== pharmacyId) {
       throw new InventoryError('BATCH_NOT_FOUND', 'No se encontró el lote.', 404);
     }
+    const [other] = await conn.query('SELECT id FROM pharmacy_manual_medicine_batches WHERE id = ? FOR UPDATE', [batch.id]);
+    if (other.length) throw new InventoryError('BATCH_ID_CONFLICT', 'El identificador del lote ya está en uso. Crea un lote nuevo.', 409);
 
     const additional = batch.medicine && batch.medicine.additionalIngredients || [];
     if (!Array.isArray(additional) || additional.length > 20 || additional.some((item) =>
@@ -144,13 +228,7 @@ async function saveBatch(pool, pharmacyId, input) {
       await conn.commit();
       return { publishedMedicineId: null };
     }
-    const [previouslyAvailable] = await conn.query(
-      `SELECT b.id FROM pharmacy_inventory_batches b
-       JOIN global_medicine_catalog_links l ON l.global_medicine_id = b.medicine_id
-       WHERE b.pharmacy_id = ? AND l.medication_id = ? AND b.sync_status = 'SYNCED'
-         AND b.stock_quantity > 0 AND b.expiry_date >= DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR)) LIMIT 1`,
-      [pharmacyId, catalogId]
-    );
+    const previouslyAvailable = await available(conn, pharmacyId, catalogId);
     const timestamp = new Date(batch.updated).toISOString().replace('T', ' ').replace('Z', '');
     if (existing) {
       await conn.query(
@@ -166,15 +244,9 @@ async function saveBatch(pool, pharmacyId, input) {
         [batch.id, pharmacyId, medicine.id, batch.batchNumber, batch.expiryDate, batch.quantity, batch.price, timestamp]
       );
     }
-    const [nowAvailable] = await conn.query(
-      `SELECT b.id FROM pharmacy_inventory_batches b
-       JOIN global_medicine_catalog_links l ON l.global_medicine_id = b.medicine_id
-       WHERE b.pharmacy_id = ? AND l.medication_id = ? AND b.sync_status = 'SYNCED'
-         AND b.stock_quantity > 0 AND b.expiry_date >= DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR)) LIMIT 1`,
-      [pharmacyId, catalogId]
-    );
+    const nowAvailable = await available(conn, pharmacyId, catalogId);
     await conn.commit();
-    return { publishedMedicineId: !previouslyAvailable.length && nowAvailable.length ? catalogId : null };
+    return { publishedMedicineId: !previouslyAvailable && nowAvailable ? catalogId : null };
   } catch (error) {
     await conn.rollback();
     throw error;

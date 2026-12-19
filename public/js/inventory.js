@@ -3,7 +3,7 @@
   const root = document.querySelector('[data-inventory-app]');
   if (!root) return;
 
-  let state, scope, token, lastEnvelope, legacyEnvelope, database, busy = false, syncAgain = false, blocked = false, accessRevoked = false, scanner, draft, productDraft;
+  let state, scope, token, lastEnvelope, legacyEnvelope, database, busy = false, syncAgain = false, blocked = false, accessRevoked = false, scanner, draft, manualDraft, productDraft;
   const bytes = new TextEncoder();
   const text = new TextDecoder();
   const decode = (value) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
@@ -118,16 +118,37 @@
     };
   }
 
+  function catalogLabel(item) {
+    return [item.nombre_comercial, item.concentracion, item.forma, item.presentacion, item.laboratorio].filter(Boolean).join(' · ');
+  }
+
+  function catalogSnapshot(item) {
+    return Object.fromEntries(['nombre_comercial', 'concentracion', 'forma', 'presentacion', 'laboratorio']
+      .map((field) => [field, item[field] || '']));
+  }
+
+  function fromManualServer(batch) {
+    return {
+      kind: 'manual-medicine', id: batch.id, pharmacyId: state.pharmacyId, code: null,
+      catalogId: batch.medication_id, medicine: { name: batch.commercial_name, label: catalogLabel({ ...batch, nombre_comercial: batch.commercial_name }) },
+      batchNumber: batch.batch_number, expiryDate: batch.expiry_date,
+      quantity: batch.stock_quantity, price: batch.unit_price_xaf,
+      updatedAt: new Date(batch.client_updated_at).toISOString(),
+    };
+  }
+
   function mergeRemote(info) {
     state.meds = info.meds;
     state.productCategories = info.productCategories;
     const pending = new Map(state.pending.filter((item) => item.kind !== 'product').map((item) => [item.id, item]));
-    state.serverBatches = info.batches.map(fromServer);
+    state.serverBatches = [...info.batches.map(fromServer), ...info.manualBatches.map(fromManualServer)];
     state.batches = [...state.serverBatches];
     for (const batch of state.batches) {
-      state.products[batch.code] = {
-        ...state.products[batch.code], ...batch.medicine, catalogId: batch.catalogId,
-      };
+      if (batch.code) {
+        state.products[batch.code] = {
+          ...state.products[batch.code], ...batch.medicine, catalogId: batch.catalogId,
+        };
+      }
     }
     for (const [id, item] of pending) {
       const position = state.batches.findIndex((entry) => entry.id === id);
@@ -166,7 +187,7 @@
       card.className = 'row-item';
       const info = document.createElement('div');
       const name = document.createElement('strong');
-      name.textContent = batch.medicine.name;
+      name.textContent = batch.medicine.label || batch.medicine.name;
       const details = document.createElement('div');
       details.className = 'muted small';
       details.textContent = `Lote ${batch.batchNumber || 'sin indicar'} · Caduca ${batch.expiryDate} · ${batch.quantity} unidades${pendingIds.has(batch.id) ? ' · Pendiente de sincronizar' : ''}`;
@@ -201,7 +222,7 @@
       edit.type = 'button';
       edit.className = 'btn ghost';
       edit.textContent = 'Editar';
-      edit.addEventListener('click', () => editBatch(batch));
+      edit.addEventListener('click', () => batch.kind === 'manual-medicine' ? openManualForm(batch) : editBatch(batch));
       card.append(info, edit);
       list.append(card);
     }
@@ -317,6 +338,7 @@
 
   function openForm(batch, locked, message) {
     const form = find('form');
+    find('manual-form').hidden = true;
     draft = batch;
     form.reset();
     for (const field of ['name', 'ingredient', 'dosage', 'imageUrl']) {
@@ -334,6 +356,41 @@
     find('source').textContent = message;
     form.hidden = false;
     if (!batch.expiryDate) form.elements.expiryDate.focus();
+  }
+
+  function manualOptions(selected, locked) {
+    const select = find('manual-form').elements.catalogId;
+    const query = find('manual-search').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    select.replaceChildren(new Option('Selecciona un medicamento', ''));
+    for (const item of state.meds) {
+      const label = catalogLabel(item);
+      const text = [label, ...(item.principio_activo || []), ...(item.sinonimos || [])]
+        .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (!query || query.split(/\s+/).every((part) => text.includes(part))) select.add(new Option(label, item.id));
+    }
+    select.value = selected || '';
+    if (locked && !select.value) {
+      select.add(new Option(manualDraft.medicine.label || manualDraft.medicine.name, selected));
+      select.value = selected;
+    }
+    select.disabled = Boolean(locked);
+  }
+
+  function openManualForm(batch) {
+    const form = find('manual-form');
+    find('form').hidden = true;
+    manualDraft = batch || { kind: 'manual-medicine', id: crypto.randomUUID(), pharmacyId: state.pharmacyId, code: null };
+    form.reset();
+    find('manual-search').value = '';
+    find('manual-search-label').hidden = Boolean(batch);
+    manualOptions(batch ? batch.catalogId : '', Boolean(batch));
+    form.elements.batchNumber.value = manualDraft.batchNumber || '';
+    form.elements.expiryDate.value = manualDraft.expiryDate || '';
+    form.elements.quantity.value = manualDraft.quantity == null ? '' : manualDraft.quantity;
+    form.elements.price.value = manualDraft.price == null ? '' : manualDraft.price;
+    form.hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!batch) find('manual-search').focus();
   }
 
   function editBatch(batch) {
@@ -499,7 +556,7 @@
     try {
       if (!window.isSecureContext || !crypto.subtle || !crypto.randomUUID) throw new Error('El inventario necesita HTTPS y un navegador compatible.');
       if (!window.indexedDB) throw new Error('El navegador no permite guardar el inventario local.');
-      const widget = await fetch('/inventory-widget.html?v=2');
+      const widget = await fetch('/inventory-widget.html?v=3');
       if (!widget.ok) throw new Error('No se pudo cargar el inventario.');
       root.innerHTML = await widget.text();
       let remote;
@@ -527,6 +584,51 @@
       find('content').hidden = false;
       find('legacy-recover').addEventListener('click', recoverLegacy);
       find('camera').addEventListener('click', startCamera);
+      find('add-manual').addEventListener('click', async () => {
+        if (scanner) await startCamera();
+        if (scanner) return;
+        if (!state.meds.length) { show('No hay medicamentos disponibles en el catálogo. Vuelve a sincronizar.'); return; }
+        openManualForm(null);
+      });
+      find('manual-search').addEventListener('input', () => manualOptions('', false));
+      find('cancel-manual').addEventListener('click', () => { find('manual-form').hidden = true; });
+      find('manual-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const catalogId = manualDraft.catalogId || form.elements.catalogId.value;
+        const selected = state.meds.find((item) => item.id === catalogId);
+        if (!selected && !manualDraft.catalogId) { show('Selecciona un medicamento del catálogo.'); return; }
+        const updated = Math.max(Date.now(), manualDraft.updatedAt ? Date.parse(manualDraft.updatedAt) + 1 : 0);
+        const item = {
+          ...manualDraft, catalogId,
+          medicine: selected ? { name: selected.nombre_comercial, label: catalogLabel(selected) } : manualDraft.medicine,
+          catalogSnapshot: selected ? catalogSnapshot(selected) : manualDraft.catalogSnapshot,
+          batchNumber: form.elements.batchNumber.value.trim() || null,
+          expiryDate: form.elements.expiryDate.value, quantity: Number(form.elements.quantity.value),
+          price: form.elements.price.value || null, updatedAt: new Date(updated).toISOString(),
+        };
+        if (item.price !== null && !/^\d{1,8}(?:\.\d{1,2})?$/.test(item.price)) {
+          show('Introduce un precio válido en XAF.'); return;
+        }
+        const previous = JSON.stringify(state);
+        state.pending = state.pending.filter((entry) => entry.id !== item.id);
+        state.pending.push(item);
+        state.batches = state.batches.filter((entry) => entry.id !== item.id);
+        state.batches.push(item);
+        try {
+          await persist();
+          blocked = false;
+          form.hidden = true;
+          draw();
+          show('Lote guardado en este dispositivo y pendiente de sincronizar.');
+          await synchronize();
+        } catch (error) {
+          state = JSON.parse(previous);
+          show(`No se guardó el lote: ${error.message}`);
+        }
+      });
       find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
       function showType(type) {
         const medicines = type === 'medicines';
