@@ -154,7 +154,16 @@ npm start                # http://localhost:3000
   no la indica. Se publican solo los productos sincronizados con unidades y sin
   fecha vencida. Cada registro representa un lote con su propia caducidad y precio.
   Los productos también se pueden guardar sin conexión y buscar públicamente.
-- **Sin conexión**: inicia sesión y abre el inventario con conexión. Si esta se
+- **Consulta sin conexión**: al visitar la aplicación con conexión se guarda una
+  copia pública de las farmacias, medicamentos, productos y su disponibilidad.
+  La copia se actualiza al volver la conexión y periódicamente mientras la
+  aplicación esté abierta; si falla, vuelve a intentarlo. Sin conexión
+  se puede buscar y cambiar de ciudad en esa copia. La fecha mostrada indica
+  cuándo se descargó: disponibilidad, precios y datos pueden haber cambiado,
+  por lo que deben confirmarse con la farmacia. Los datos demo siguen marcados.
+  Hay que abrir la aplicación al menos una vez con conexión y permitir el
+  almacenamiento del navegador; no se guardan sesiones ni páginas privadas.
+- **Inventario sin conexión**: inicia sesión y abre el inventario con conexión. Si esta se
   pierde mientras el panel está abierto, puedes seguir trabajando; al volver,
   los cambios se sincronizan con la misma cuenta y farmacia. No se puede abrir
   de nuevo el inventario sin conexión ni sincronizar con el panel cerrado.

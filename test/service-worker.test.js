@@ -100,6 +100,72 @@ test('opening inventory without an authenticated connection never reads local st
   }
 });
 
+test('API requests never fall back to cached private or outdated responses', async () => {
+  const worker = createWorker(async () => { throw new Error('network unavailable'); },
+    async () => new Response('cached private data'));
+  for (const pathname of ['/api/panel/inventory', '/api/offline-catalog']) {
+    let response;
+    worker.listeners.fetch({
+      request: { method: 'GET', mode: 'cors', url: `https://farmaguinea.com${pathname}` },
+      respondWith: (promise) => { response = promise; },
+    });
+    await assert.rejects(response, /network unavailable/);
+  }
+  assert.deepEqual(worker.cacheLookups, []);
+});
+
+test('service worker updates preserve the public snapshot and unrelated caches', async () => {
+  const listeners = {};
+  const deleted = [];
+  const caches = {
+    keys: async () => ['fg-cache-v10', 'fg-cache-v11', 'fg-public-catalog-v1', 'another-app-cache'],
+    delete: async (key) => { deleted.push(key); },
+  };
+  vm.runInNewContext(serviceWorker, {
+    caches, Promise, URL,
+    self: { addEventListener: (name, listener) => { listeners[name] = listener; }, clients: { claim: async () => {} } },
+  });
+  let activation;
+  listeners.activate({ waitUntil: (promise) => { activation = promise; } });
+  await activation;
+  assert.deepEqual(deleted, ['fg-cache-v10']);
+});
+
+test('public snapshot updates only after a valid response and preserves the last copy on failure', async () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'offline-catalog.js'), 'utf8');
+  const snapshot = {
+    updatedAt: new Date().toISOString(), pharmacies: [{ name: 'Farmacia Uno' }],
+    medications: [], cities: [], symptoms: [], availability: [],
+  };
+  let saved;
+  let answer = new Response(JSON.stringify(snapshot), { status: 200 });
+  let requests = 0;
+  const caches = { open: async () => ({
+    match: async () => saved && saved.clone(),
+    put: async (key, response) => { saved = response.clone(); },
+  }) };
+  const window = { caches };
+  vm.runInNewContext(code, {
+    window, caches, Date, Number, Array, console, AbortController, setTimeout, clearTimeout,
+    document: { body: { dataset: {} }, querySelector: () => null },
+    fetch: async (url, options) => {
+      requests += 1;
+      assert.equal(url, '/api/offline-catalog');
+      assert.equal(options.credentials, 'omit');
+      return answer.clone();
+    },
+  });
+  await window.FarmaOffline.sync(false);
+  assert.equal((await window.FarmaOffline.load()).pharmacies[0].name, 'Farmacia Uno');
+  await window.FarmaOffline.sync(false);
+  assert.equal(requests, 1);
+  answer = new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 });
+  await assert.rejects(window.FarmaOffline.sync(true), /no pudo actualizar/);
+  answer = new Response(JSON.stringify({ updatedAt: snapshot.updatedAt }), { status: 200 });
+  await assert.rejects(window.FarmaOffline.sync(true), /no válida/);
+  assert.equal((await window.FarmaOffline.load()).pharmacies[0].name, 'Farmacia Uno');
+});
+
 test('service worker installation fails if required offline assets cannot be cached', async () => {
   const worker = createWorker(async () => null, async () => null, async () => { throw new Error('cache failure'); });
   let installation;

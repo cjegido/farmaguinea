@@ -47,6 +47,10 @@ app.get('/service-worker.js', (req, res) => {
   res.send(SW_CODE);
 });
 
+app.get('/js/catalog-search.js', (req, res) => {
+  res.sendFile(path.join(__dirname, 'src', 'search.js'));
+});
+
 app.use('/vendor/html5-qrcode', express.static(path.join(__dirname, 'node_modules', 'html5-qrcode')));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
@@ -1421,6 +1425,44 @@ app.get('/publica', (req, res) => {
 });
 
 // ---------- API JSON (opcional) ----------
+app.get('/api/offline-catalog', async (req, res, next) => {
+  try {
+    const updatedAt = new Date().toISOString();
+    const [medications, pharmacies, cities, symptoms, availability] = await Promise.all([
+      getMedications(),
+      query(`SELECT id, name, city, street, address, reference_point, phone, whatsapp, estado,
+                    weekly_schedule, demo_weekly_schedule, is_24h FROM pharmacies ORDER BY name`)
+        .then((rows) => hydrate('pharmacies', rows)),
+      query('SELECT name FROM cities ORDER BY orden'),
+      getSymptoms(),
+      query(`SELECT ps.medicine_id, ps.farmacia_id, ps.is_available, ps.is_demo, ps.precio_xaf, ps.unidad_precio
+             FROM pharmacy_public_inventory ps JOIN medications m ON m.id = ps.medicine_id
+             JOIN pharmacies p ON p.id = ps.farmacia_id WHERE m.activo = 1`),
+    ]);
+    res.json({
+      updatedAt,
+      cities,
+      pharmacies: pharmacies.map((p) => ({
+        id: p.id, name: p.name, city: p.city, street: p.street, address: p.address,
+        reference_point: p.reference_point, phone: p.phone, whatsapp: p.whatsapp, estado: p.estado,
+        schedule: oh.formatWeekly(oh.resolveSchedule(p)), is_24h: p.is_24h,
+        simulated_schedule: Boolean(p.demo_weekly_schedule),
+      })),
+      medications: medications.map((m) => ({
+        id: m.id, nombre_comercial: m.nombre_comercial, principio_activo: m.principio_activo,
+        sinonimos: m.sinonimos, concentracion: m.concentracion, forma: m.forma,
+        presentacion: m.presentacion, laboratorio: m.laboratorio, categoria: m.categoria,
+        requiere_receta: m.requiere_receta, excluir_de_busqueda_por_sintoma: m.excluir_de_busqueda_por_sintoma,
+        activo: m.activo, is_product: m.is_product, nota_ficha: m.nota_ficha,
+      })),
+      symptoms: symptoms.map((s) => ({
+        nombre: s.nombre, sinonimos: s.sinonimos, principios: s.principios, aviso: s.aviso, activo: s.activo,
+      })),
+      availability,
+    });
+  } catch (error) { next(error); }
+});
+
 app.get('/api/push/vapid-public-key', (req, res, next) => {
   if (!push.isVapidConfigured()) {
     return res.status(503).json({ error: 'Los avisos aún no están disponibles. Prueba más tarde.' });

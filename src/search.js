@@ -101,7 +101,7 @@ function medicationsForPrincipios(meds, principios) {
   });
 }
 
-module.exports = {
+const searchApi = {
   MAX_SEARCH_TERMS,
   normalize,
   asArray,
@@ -111,3 +111,6 @@ module.exports = {
   matchSymptom,
   medicationsForPrincipios,
 };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = searchApi;
+else globalThis.FarmaSearch = searchApi;

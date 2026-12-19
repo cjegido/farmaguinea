@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a7553">
   <meta name="description" content="Encuentra medicamentos en farmacias de Malabo, Bata y toda Guinea Ecuatorial. Compara precios y contacta por WhatsApp.">
   <title><%= typeof title !== 'undefined' ? title : 'FarmaGuinea' %></title>
@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="FarmaGuinea">
   <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
 </head>
-<body>
+<body data-offline-city="<%= typeof location !== 'undefined' && location ? location.city : '' %>">
 <div class="app">
   <% var headerHasLocation = (typeof active !== 'undefined' && active === 'home') || (typeof showLocation !== 'undefined' && showLocation); %>
   <header class="hdr<%= headerHasLocation ? ' hdr--location' : '' %>">
@@ -36,6 +36,7 @@
       <a class="hdr-link" href="/panel">Mi panel</a>
     <% } %>
   </header>
+  <div class="connection-banner" data-connection-status role="status" aria-live="polite" hidden></div>
   <main>
   <% if (typeof back !== 'undefined' && back) { %>
     <a class="back-link" href="<%= back.href %>">

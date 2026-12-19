@@ -1,7 +1,11 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v10';
+const CACHE = 'fg-cache-v11';
+const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const REQUIRED_SHELL = [
   '/offline.html',
+  '/js/offline-catalog.js',
+  '/js/offline-page.js',
+  '/js/catalog-search.js',
   '/inventory-offline.html',
   '/inventory-widget.html',
   '/js/inventory.js',
@@ -31,7 +35,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fg-cache-') && k !== CACHE && k !== PUBLIC_CATALOG_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -41,6 +45,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(req));
+    return;
+  }
 
   // Las páginas dependen de la sesión; fuera de línea solo se muestra la página genérica.
   if (req.mode === 'navigate') {
