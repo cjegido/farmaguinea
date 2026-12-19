@@ -1,6 +1,7 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v12';
+const CACHE = 'fg-cache-v14';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
+const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
   '/offline.html',
   '/js/offline-catalog.js',
@@ -40,6 +41,32 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function navigate(req, url) {
+  const isPublicCatalog = /^\/(?:(?:medicamentos|farmacias)(?:\/.*)?)?$/.test(url.pathname);
+  let timeout;
+  const controller = new AbortController();
+  try {
+    if (!isPublicCatalog) return await fetch(req);
+    return await Promise.race([
+      fetch(req, { signal: controller.signal }),
+      new Promise((resolve, reject) => {
+        timeout = setTimeout(() => {
+          controller.abort();
+          reject(new Error('Navigation timed out'));
+        }, PUBLIC_NAVIGATION_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    return await caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html') ||
+      new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -53,7 +80,7 @@ self.addEventListener('fetch', (event) => {
 
   // Las páginas dependen de la sesión; fuera de línea solo se muestra la página genérica.
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html')));
+    event.respondWith(navigate(req, url));
     return;
   }
 
@@ -61,10 +88,13 @@ self.addEventListener('fetch', (event) => {
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        if (res.status === 200 && !res.redirected) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy))
+            .catch((error) => console.warn('No se pudo guardar el recurso sin conexión.', error));
+        }
         return res;
-      }).catch(() => cached))
+      }))
     );
     return;
   }
