@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   'use strict';
   const cacheName = 'fg-public-catalog-v1';
   const catalogUrl = '/api/offline-catalog';

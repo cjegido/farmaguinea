@@ -1,7 +1,7 @@
-/* FarmaGuinea Ã‚Â· Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v20';
+/* FarmaGuinea · Service Worker (PWA: offline + instalable) */
+const CACHE = 'fg-cache-v21';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
-const PUBLIC_NAVIGATION_TIMEOUT_MS = 4000;
+const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
   '/offline.html',
   '/js/offline-catalog.js',
@@ -13,6 +13,7 @@ const REQUIRED_SHELL = [
   '/js/barcode-parser.js',
   '/vendor/html5-qrcode/html5-qrcode.min.js',
   '/css/styles.css',
+  '/css/offline.css',
 ];
 const OPTIONAL_SHELL = [
   '/js/app.js',
@@ -26,17 +27,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then(async (c) => {
-        // Estos recursos son imprescindibles para abrir la consulta sin conexiÃ³n.
-        await Promise.all(REQUIRED_SHELL.map(async (url) => {
-          const response = await fetch(new Request(url, { cache: 'reload' }));
-          if (!response.ok) throw new Error('No se pudo precargar el recurso offline: ' + url);
-          await c.put(url, response);
-        }));
-        // Los recursos opcionales no deben impedir la instalaciÃ³n.
-        await Promise.allSettled(OPTIONAL_SHELL.map(async (url) => {
-          const response = await fetch(new Request(url, { cache: 'reload' }));
-          if (response.ok) await c.put(url, response);
-        }));
+        await Promise.all(REQUIRED_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+        await Promise.allSettled(OPTIONAL_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
       })
       .then(() => self.skipWaiting())
   );
@@ -54,10 +46,8 @@ async function navigate(req, url) {
   const isPublicCatalog = /^\/(?:(?:medicamentos|farmacias)(?:\/.*)?)?$/.test(url.pathname);
   let timeout;
   const controller = new AbortController();
-
   try {
     if (!isPublicCatalog) return await fetch(req);
-
     return await Promise.race([
       fetch(req, { signal: controller.signal }),
       new Promise((resolve, reject) => {
@@ -68,17 +58,11 @@ async function navigate(req, url) {
       }),
     ]);
   } catch (error) {
-    const fallbackPath = url.pathname === '/panel/stock'
-      ? '/inventory-offline.html'
-      : '/offline.html';
-
-    const cachedPage = await caches.match(fallbackPath, { ignoreSearch: true });
-    if (cachedPage) return cachedPage;
-
-    return new Response('Sin conexiÃ³n. Vuelve a intentarlo cuando tengas red.', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-    });
+    return await caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html') ||
+      new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
   } finally {
     clearTimeout(timeout);
   }
@@ -89,37 +73,35 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-    if (url.pathname.startsWith('/api/')) {
+
+  if (url.pathname.startsWith('/api/')) {
     event.respondWith(fetch(req));
     return;
   }
 
-  // 1. Navegaciones (siempre antes que /api/ para evitar pantallas JSON en crudo)
+  // Las páginas dependen de la sesión; fuera de línea solo se muestra la página genérica.
   if (req.mode === 'navigate') {
     event.respondWith(navigate(req, url));
     return;
   }
 
-
-
-  // 3. EstÃƒÂ¡ticos: cachÃƒÂ© primero (ignorando ?v=)
+  // Estáticos con URL versionada (?v=): caché primero.
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((res) => {
-          if (res.status === 200 && !res.redirected) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(url.pathname, copy)).catch(() => {});
-          }
-          return res;
-        }).catch(() => new Response('', { status: 504 }));
-      })
+      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+        if (res.status === 200 && !res.redirected) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy))
+            .catch((error) => console.warn('No se pudo guardar el recurso sin conexión.', error));
+        }
+        return res;
+      }))
     );
     return;
   }
 
-  event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true })));
+  // Resto (API, etc.): red primero, caché como respaldo.
+  event.respondWith(fetch(req).catch(() => caches.match(req)));
 });
 
 self.addEventListener('push', (event) => {
@@ -127,6 +109,7 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch (error) {
+    console.error('Invalid push notification payload', error);
     data = { title: 'FarmaGuinea', body: 'Hay novedades de una farmacia.', url: '/' };
   }
   event.waitUntil(self.registration.showNotification(data.title || 'FarmaGuinea', {
@@ -146,4 +129,3 @@ self.addEventListener('notificationclick', (event) => {
     return client ? client.focus() : self.clients.openWindow(target.href);
   }));
 });
-

@@ -1,0 +1,20 @@
+/* FarmaGuinea: presentación de la consulta local */
+.offline-main { padding-top: 1rem; padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+.offline-city { display: flex; align-items: center; gap: .5rem; font-size: .875rem; }
+.offline-city select, .offline-filter select { min-height: 2.5rem; max-width: 11rem; }
+.offline-app .connection-banner { position: sticky; top: 0; z-index: 5; padding: .65rem 1rem; background: #eef7f2; color: #174f3b; font-size: .875rem; }
+.offline-search { display: flex; gap: .5rem; margin: 1rem 0; }
+.offline-search input { flex: 1; min-width: 0; }
+.offline-list { display: grid; gap: .75rem; margin: 1rem 0; }
+.offline-card { padding: 1rem; }
+.offline-card-title { display: block; font-weight: 700; font-size: 1rem; }
+.offline-stock { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; padding-top: .5rem; }
+.offline-filter { display: grid; gap: .35rem; margin: 1rem 0; }
+.offline-back { display: inline-block; margin: .25rem 0 1rem; }
+.offline-more { display: inline-block; margin-top: .5rem; }
+.offline-call { display: inline-flex; margin: .75rem 0; }
+@media (max-width: 420px) {
+  .offline-city { gap: .25rem; }
+  .offline-city select { max-width: 8rem; }
+  .offline-search { align-items: stretch; }
+}

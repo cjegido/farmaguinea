@@ -1,5 +1,28 @@
 /* FarmaGuinea · ubicación, búsqueda y acciones de farmacia */
 (function () {
+  // Guarda el catálogo público para que las rutas de consulta sigan disponibles sin red.
+  var offlinePublicRoute = /^\/?(?:medicamentos(?:\/.*)?|farmacias(?:\/.*)?)?$/.test(window.location.pathname);
+  if (offlinePublicRoute && 'serviceWorker' in navigator) {
+    window.addEventListener('offline', function () {
+      if (document.body && document.body.dataset.offlineShell === 'true') return;
+      window.location.reload();
+    });
+    var offlineCatalogScript = document.createElement('script');
+    offlineCatalogScript.src = '/js/offline-catalog.js';
+    offlineCatalogScript.async = true;
+    offlineCatalogScript.onload = function () {
+      if (window.FarmaOffline) {
+        window.FarmaOffline.sync(false).catch(function (error) {
+          console.warn('No se pudo guardar el catálogo para uso sin conexión.', error);
+        });
+      }
+    };
+    offlineCatalogScript.onerror = function () {
+      console.warn('No se pudo cargar el módulo de catálogo sin conexión.');
+    };
+    document.head.appendChild(offlineCatalogScript);
+  }
+
   function coordinate(value) {
     if (value == null || value === '') return null;
     var number = Number(value);
