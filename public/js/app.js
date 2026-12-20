@@ -11,7 +11,6 @@ function initOnboarding() {
     var onboardingSlides = Array.prototype.slice.call(onboarding.querySelectorAll('[data-slide]'));
     var onboardingDots = Array.prototype.slice.call(onboarding.querySelectorAll('[data-dot]'));
     var onboardingNext = onboarding.querySelector('[data-onb-next]');
-    var onboardingSkip = onboarding.querySelector('[data-onb-skip]');
     var onboardingForm = onboarding.querySelector('[data-onb-location-form]');
     var onboardingCity = onboardingForm && onboardingForm.querySelector('select');
     var onboardingLocationButton = onboarding.querySelector('[data-onb-use-location]');
@@ -43,22 +42,30 @@ function initOnboarding() {
       }
     }
 
-    if (onboardingNext) onboardingNext.addEventListener('click', function (e) {
-      e.preventDefault();
-      if (onboardingStep < onboardingSlides.length - 1) {
-        onboardingStep += 1;
-        renderOnboardingStep();
-      } else if (onboardingForm) {
-        if (onboardingForm.requestSubmit) onboardingForm.requestSubmit();
-        else onboardingForm.submit();
-      } else {
+    // Delegación de eventos para evitar fallos si el DOM cambia o se reemplazan nodos
+    onboarding.addEventListener('click', function (e) {
+      var skipBtn = e.target.closest('[data-onb-skip]');
+      if (skipBtn) {
+        e.preventDefault();
         completeOnboarding();
+        return;
+      }
+
+      var nextBtn = e.target.closest('[data-onb-next]');
+      if (nextBtn) {
+        e.preventDefault();
+        if (onboardingStep < onboardingSlides.length - 1) {
+          onboardingStep += 1;
+          renderOnboardingStep();
+        } else if (onboardingForm) {
+          if (onboardingForm.requestSubmit) onboardingForm.requestSubmit();
+          else onboardingForm.submit();
+        } else {
+          completeOnboarding();
+        }
       }
     });
-    if (onboardingSkip) onboardingSkip.addEventListener('click', function (e) {
-      e.preventDefault();
-      completeOnboarding();
-    });
+
     if (onboardingCity && onboardingLocationButton && onboardingLocationStatus) {
       onboardingCity.addEventListener('change', function () {
         if (onboardingLocationHeading) onboardingLocationHeading.textContent = 'Confirma tu ciudad';
