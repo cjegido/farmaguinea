@@ -1,15 +1,98 @@
-// ... existing code ...
-  // ---------- PWA: service worker + instalar ----------
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js?v=' + (window.__SWV || '1'), {
-        updateViaCache: 'none'
-      }).then(function (registration) {
-        registration.update().catch(function () {});
-      }).catch(function (error) {
-        console.warn('[SW] No se pudo registrar:', error);
+function initOnboarding() {
+    var onboarding = document.querySelector('[data-onboarding]');
+    if (!onboarding) return;
+    var onboardingSeen = false;
+    try { onboardingSeen = localStorage.getItem('fg_onb_location_v2_done') === '1'; } catch (error) {}
+    if (onboardingSeen) {
+      onboarding.remove();
+      return;
+    }
+    document.body.style.overflow = 'hidden';
+    var onboardingSlides = Array.prototype.slice.call(onboarding.querySelectorAll('[data-slide]'));
+    var onboardingDots = Array.prototype.slice.call(onboarding.querySelectorAll('[data-dot]'));
+    var onboardingNext = onboarding.querySelector('[data-onb-next]');
+    var onboardingSkip = onboarding.querySelector('[data-onb-skip]');
+    var onboardingForm = onboarding.querySelector('[data-onb-location-form]');
+    var onboardingCity = onboardingForm && onboardingForm.querySelector('select');
+    var onboardingLocationButton = onboarding.querySelector('[data-onb-use-location]');
+    var onboardingLocationStatus = onboarding.querySelector('[data-onb-location-status]');
+    var onboardingLocationHeading = onboarding.querySelector('[data-onb-location-heading]');
+    var onboardingStep = 0;
+
+    function markOnboardingSeen() {
+      try { localStorage.setItem('fg_onb_location_v2_done', '1'); } catch (error) {}
+    }
+
+    function completeOnboarding() {
+      markOnboardingSeen();
+      document.body.style.overflow = '';
+      onboarding.remove();
+    }
+
+    function renderOnboardingStep() {
+      onboardingSlides.forEach(function (slide, index) {
+        slide.classList.toggle('hidden', index !== onboardingStep);
       });
+      onboardingDots.forEach(function (dot, index) {
+        dot.classList.toggle('on', index === onboardingStep);
+      });
+      if (onboardingNext) {
+        onboardingNext.textContent = onboardingStep === onboardingSlides.length - 1
+          ? 'Encontrar productos'
+          : 'Siguiente';
+      }
+    }
+
+    if (onboardingNext) onboardingNext.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (onboardingStep < onboardingSlides.length - 1) {
+        onboardingStep += 1;
+        renderOnboardingStep();
+      } else if (onboardingForm) {
+        if (onboardingForm.requestSubmit) onboardingForm.requestSubmit();
+        else onboardingForm.submit();
+      } else {
+        completeOnboarding();
+      }
     });
+    if (onboardingSkip) onboardingSkip.addEventListener('click', function (e) {
+      e.preventDefault();
+      completeOnboarding();
+    });
+    if (onboardingCity && onboardingLocationButton && onboardingLocationStatus) {
+      onboardingCity.addEventListener('change', function () {
+        if (onboardingLocationHeading) onboardingLocationHeading.textContent = 'Confirma tu ciudad';
+        onboardingLocationStatus.textContent = '';
+      });
+      onboardingLocationButton.addEventListener('click', function () {
+        var previousCity = onboardingCity.value;
+        requestDeviceLocation(onboardingLocationButton, onboardingLocationStatus, function (position) {
+          if (onboardingCity.value !== previousCity) {
+            onboardingLocationStatus.textContent = 'Se mantiene la ciudad que has elegido.';
+            return;
+          }
+          var nearest = nearestCity(position, Array.prototype.slice.call(onboardingCity.options));
+          if (!nearest) {
+            onboardingLocationStatus.textContent = 'No hay coordenadas para comparar. Elige una ciudad de la lista.';
+            return;
+          }
+          onboardingCity.value = nearest.value;
+          if (onboardingLocationHeading) onboardingLocationHeading.textContent = 'Confirma tu ciudad';
+          onboardingLocationStatus.textContent = 'La ciudad disponible más cercana es ' + nearest.value + '. Puedes cambiarla.';
+        });
+      });
+    }
+    if (onboardingForm) onboardingForm.addEventListener('submit', function () {
+      markOnboardingSeen();
+      document.body.style.overflow = '';
+    });
+    renderOnboardingStep();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initOnboarding);
+  } else {
+    initOnboarding();
   }
 
   var deferredPrompt = null;
