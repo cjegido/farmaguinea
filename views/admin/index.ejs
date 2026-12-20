@@ -1,161 +1,298 @@
 <%- include('../partials/admin-header', { title, isAdmin:true }) %>
 
-<div class="wrap" style="padding-top:16px">
-  <h1 style="margin:6px 0 2px">Administración</h1>
-  <p class="muted small" style="margin:0 0 16px">Aprueba farmacias y gestiona las cuentas.</p>
-
-  <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Hecho.</div><% } %>
-
-  <!-- Totales -->
-  <div class="stat-row" style="margin-bottom:20px">
-    <div class="stat-tile"><b><%= stats.pendientes %></b><span>Pendientes</span></div>
-    <div class="stat-tile"><b><%= stats.activas %></b><span>Activas</span></div>
-    <div class="stat-tile"><b><%= stats.farmacias %></b><span>Farmacias</span></div>
-  </div>
-  <a class="detail-card admin-analytics-link" href="/selema/estadisticas">
-    <span><strong>Estadísticas del sitio</strong><small>Visitas, búsquedas, instalaciones PWA y contactos</small></span>
-    <span aria-hidden="true">→</span>
-  </a>
-  <a class="detail-card admin-analytics-link" href="/selema/codigos-qr" style="margin-top:10px">
-    <span><strong>Distintivos QR de farmacia destacada</strong><small>Checklist de calidad, escaneos, altas atribuidas y PDF para imprimir</small></span>
-    <span aria-hidden="true">→</span>
-  </a>
-
-  <h2 class="section-title" style="margin:0 0 10px">Farmacias registradas (<%= farmacias.length %>)</h2>
-  <% if (!farmacias.length) { %>
-    <div class="empty" style="margin-bottom:20px">Todavía no hay farmacias registradas.</div>
-  <% } else { %>
-    <div class="list" style="margin-bottom:20px">
-      <% farmacias.forEach(function(ph){ %>
-        <article class="row-item" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <div>
-              <strong><%= ph.name %></strong>
-              <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
-            </div>
-            <div style="display:flex;gap:6px;align-items:center">
-              <span class="badge <%= ph.estado === 'activa' || ph.estado === 'aprobada' ? 'open' : 'unknown' %>"><%= ph.estado || 'Sin estado' %></span>
-              <% if (Number(ph.verified) === 1) { %><span class="badge open">Verificada</span><% } %>
-            </div>
-          </div>
-          <div class="small"><strong>Farmacéutico titular / responsable:</strong> <%= ph.owner_name || 'No indicado' %></div>
-          <div class="small"><strong>Representante legal:</strong> <%= ph.legal_representative || 'No indicado' %></div>
-          <div class="small">
-            <strong>Permiso del Ministerio:</strong> <%= ph.license_number || 'No indicado' %>
-            <% if (ph.license_doc) { %> · <a href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Ver documento PDF</a><% } else { %> · PDF no adjunto<% } %>
-          </div>
-          <div class="small"><strong>Teléfono:</strong> <%= ph.phone || 'No indicado' %> · <strong>WhatsApp:</strong> <%= ph.whatsapp || 'No indicado' %></div>
-          <div class="small"><strong>Correo de contacto:</strong> <%= ph.email || 'No indicado' %></div>
-          <div class="small">
-            <strong>Ubicación:</strong> <%= [ph.address, ph.street, ph.city].filter(Boolean).join(', ') || 'No indicada' %>
-            <% if (ph.reference_point) { %> · <strong>Referencia:</strong> <%= ph.reference_point %><% } %>
-            <% if (ph.latitude != null && ph.longitude != null) { %>
-              · <a href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Ver mapa</a>
-            <% } %>
-          </div>
-          <div class="muted small">
-            <strong>Cuenta:</strong> <%= ph.account_name || 'Sin usuario vinculado' %>
-            <% if (ph.account_email) { %> · <%= ph.account_email %><% } %>
-            <% if (ph.account_phone) { %> · Tel. acceso: <%= ph.account_phone %><% } %>
-            <% if (ph.account_status) { %> · <%= ph.account_status %><% } %>
-          </div>
-        </article>
-      <% }) %>
+<div class="wrap admin-wrap" style="padding-top:16px">
+  <div class="admin-head">
+    <div>
+      <h1 style="margin:6px 0 2px">Administración</h1>
+      <p class="muted small" style="margin:0">Aprueba farmacias, revisa documentos y gestiona cuentas.</p>
     </div>
+    <div class="admin-quick-links">
+      <a class="btn" href="/selema/estadisticas">Estadísticas →</a>
+      <a class="btn" href="/selema/codigos-qr">QR destacados →</a>
+    </div>
+  </div>
+
+  <% if (flash) { %>
+    <div class="note" role="status" style="margin:12px 0">✓ Cambios guardados.</div>
   <% } %>
 
-  <section class="detail-card" style="margin-bottom:20px">
-    <h2 class="section-title" style="margin:0 0 8px">Prueba de notificaciones push</h2>
-    <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a todos los seguidores de una farmacia, sin modificar su catálogo.</p>
-    <% if (pushTestResult) { %>
-      <div class="note" role="status" style="margin-bottom:12px">
-        <% if (pushTestResult.status === 'sent') { %>
-          Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>.
-        <% } else if (pushTestResult.status === 'partial') { %>
-          Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>; fallos: <%= pushTestResult.failed %>.
-        <% } else if (pushTestResult.status === 'no-subscribers') { %>
-          <%= pushTestResult.pharmacyName %> no tiene seguidores suscritos a notificaciones.
-        <% } else if (pushTestResult.status === 'not-found') { %>
-          No se encontró la farmacia seleccionada.
-        <% } else if (pushTestResult.status === 'rate-limited') { %>
-          Espera un minuto antes de enviar otra notificación de prueba.
-        <% } else { %>
-          No se pudo enviar el aviso a los seguidores de <%= pushTestResult.pharmacyName %>. Revisa los registros del servidor.
-        <% } %>
-      </div>
-    <% } %>
-    <% if (pharmaciesForPushTest.length) { %>
-      <form method="post" action="/selema/notificaciones/test" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia elegida. ¿Continuar?')" style="display:flex;flex-direction:column;gap:10px">
-        <input type="hidden" name="push_test_token" value="<%= pushTestToken %>">
-        <label class="fld">Farmacia
-          <select class="inp" name="pharmacy_id" required>
-            <option value="">Selecciona una farmacia</option>
-            <% pharmaciesForPushTest.forEach(function(pharmacy){ %>
-              <option value="<%= pharmacy.id %>"><%= pharmacy.name %> · <%= pharmacy.follower_count %> seguidores</option>
-            <% }) %>
-          </select>
-        </label>
-        <button class="btn wa" type="submit">Enviar notificación de prueba</button>
-      </form>
+  <!-- KPIs como filtros rápidos -->
+  <div class="stat-row" style="margin:14px 0 18px" role="tablist" aria-label="Filtros rápidos">
+    <button type="button" class="stat-tile is-filter active" data-tab="pendientes">
+      <b><%= pendientes.length %></b><span>Pendientes</span>
+    </button>
+    <button type="button" class="stat-tile is-filter" data-tab="farmacias">
+      <b><%= farmacias.length %></b><span>Farmacias</span>
+    </button>
+    <button type="button" class="stat-tile is-filter" data-tab="cuentas">
+      <b><%= usuarios.length %></b><span>Cuentas</span>
+    </button>
+    <button type="button" class="stat-tile is-filter" data-tab="push">
+      <b>Push</b><span>Prueba QA</span>
+    </button>
+  </div>
+
+  <!-- Barra de búsqueda (para pendientes, farmacias y cuentas) -->
+  <div class="admin-toolbar" id="adminToolbar">
+    <input
+      id="adminSearch"
+      class="inp"
+      type="search"
+      placeholder="Buscar por farmacia, ciudad, permiso, correo o responsable…"
+      aria-label="Buscar en administración"
+    >
+    <select id="adminEstadoFilter" class="inp" style="max-width:190px" aria-label="Filtrar por estado">
+      <option value="">Todos los estados</option>
+      <option value="pendiente">Pendiente</option>
+      <option value="activa">Activa / Aprobada</option>
+      <option value="suspendida">Suspendida</option>
+    </select>
+  </div>
+
+  <!-- 1. PENDIENTES DE APROBACIÓN -->
+  <section data-panel="pendientes">
+    <h2 class="section-title" style="margin:16px 0 10px">Pendientes de aprobación (<%= pendientes.length %>)</h2>
+    <% if (!pendientes.length) { %>
+      <div class="empty">No hay solicitudes pendientes.</div>
     <% } else { %>
-      <div class="empty">No hay farmacias disponibles para la prueba.</div>
+      <div class="list">
+        <% pendientes.forEach(function(u){ %>
+          <% const estadoNorm = (u.estado || 'pendiente').toLowerCase(); %>
+          <article
+            class="row-item admin-card"
+            data-search="<%= [u.ph_name, u.ph_city, u.ph_address, u.owner_name, u.nombre, u.email, u.telefono, u.license_number].filter(Boolean).join(' ').toLowerCase() %>"
+            data-estado="<%= estadoNorm %>"
+          >
+            <div class="admin-card-main">
+              <div class="admin-card-title">
+                <strong><%= u.ph_name || '(sin farmacia)' %></strong>
+                <% if (u.tipo_establecimiento) { %><span class="tag"><%= u.tipo_establecimiento %></span><% } %>
+                <span class="badge unknown">Pendiente</span>
+              </div>
+              <div class="muted small">
+                <%= [u.ph_city, u.ph_address].filter(Boolean).join(' · ') || 'Ubicación no indicada' %>
+              </div>
+              <div class="small">
+                <strong>Responsable:</strong> <%= u.owner_name || u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %>
+              </div>
+              <div class="small">
+                <strong>Min. Sanidad:</strong> <%= u.license_number || 'No indicado' %>
+                <% if (u.license_doc) { %>
+                  · <a href="/selema/doc/<%= u.ph_id %>" target="_blank" rel="noopener" class="admin-link">Ver PDF</a>
+                <% } %>
+              </div>
+            </div>
+            <div class="admin-card-actions">
+              <form method="post" action="/selema/usuarios/<%= u.id %>/activar" onsubmit="return confirm('¿Aprobar y activar esta farmacia?')">
+                <button class="btn wa" type="submit">Aprobar y activar</button>
+              </form>
+            </div>
+          </article>
+        <% }) %>
+      </div>
     <% } %>
   </section>
 
-  <!-- Pendientes de aprobación -->
-  <h2 class="section-title" style="margin:0 0 10px">Pendientes de aprobación (<%= pendientes.length %>)</h2>
-  <% if (!pendientes.length) { %>
-    <div class="empty">No hay solicitudes pendientes.</div>
-  <% } else { %>
+  <!-- 2. FARMACIAS REGISTRADAS (con ficha colapsable) -->
+  <section data-panel="farmacias" hidden>
+    <h2 class="section-title" style="margin:16px 0 10px">Farmacias registradas (<%= farmacias.length %>)</h2>
+    <% if (!farmacias.length) { %>
+      <div class="empty">Todavía no hay farmacias registradas.</div>
+    <% } else { %>
+      <div class="list">
+        <% farmacias.forEach(function(ph){ %>
+          <% const est = (ph.estado || '').toLowerCase(); %>
+          <% const isActiva = est === 'activa' || est === 'aprobada'; %>
+          <article
+            class="row-item admin-card"
+            data-search="<%= [ph.name, ph.tipo_establecimiento, ph.owner_name, ph.legal_representative, ph.license_number, ph.phone, ph.whatsapp, ph.email, ph.address, ph.street, ph.city, ph.account_name, ph.account_email].filter(Boolean).join(' ').toLowerCase() %>"
+            data-estado="<%= isActiva ? 'activa' : (est || 'pendiente') %>"
+          >
+            <div class="admin-card-main">
+              <div class="admin-card-title">
+                <strong><%= ph.name %></strong>
+                <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
+                <span class="badge <%= isActiva ? 'open' : 'unknown' %>"><%= ph.estado || 'Sin estado' %></span>
+                <% if (Number(ph.verified) === 1) { %><span class="badge open">Verificada</span><% } %>
+              </div>
+              <div class="muted small">
+                <%= [ph.city, ph.address].filter(Boolean).join(' · ') || 'Ubicación no indicada' %>
+                <% if (ph.license_number) { %> · Permiso: <strong><%= ph.license_number %></strong><% } %>
+              </div>
+
+              <details style="margin-top:6px">
+                <summary class="small admin-link" style="cursor:pointer">Ver ficha completa y cuenta vinculada</summary>
+                <div class="admin-details-grid small">
+                  <div><strong>Titular:</strong> <%= ph.owner_name || 'No indicado' %></div>
+                  <div><strong>Rep. legal:</strong> <%= ph.legal_representative || 'No indicado' %></div>
+                  <div><strong>Tel / WA:</strong> <%= ph.phone || '—' %> / <%= ph.whatsapp || '—' %></div>
+                  <div><strong>Correo:</strong> <%= ph.email || 'No indicado' %></div>
+                  <div style="grid-column:1 / -1">
+                    <strong>Dirección:</strong> <%= [ph.address, ph.street, ph.city].filter(Boolean).join(', ') || 'No indicada' %>
+                    <% if (ph.reference_point) { %> · <strong>Ref:</strong> <%= ph.reference_point %><% } %>
+                  </div>
+                  <div style="grid-column:1 / -1" class="muted">
+                    <strong>Cuenta:</strong> <%= ph.account_name || 'Sin usuario vinculado' %>
+                    <% if (ph.account_email) { %> · <%= ph.account_email %><% } %>
+                    <% if (ph.account_phone) { %> · Tel: <%= ph.account_phone %><% } %>
+                    <% if (ph.account_status) { %> · <%= ph.account_status %><% } %>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="admin-card-actions">
+              <% if (ph.license_doc) { %>
+                <a class="btn" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">PDF permiso</a>
+              <% } %>
+              <% if (ph.latitude != null && ph.longitude != null) { %>
+                <a class="btn" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
+              <% } %>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- 3. TODAS LAS CUENTAS -->
+  <section data-panel="cuentas" hidden>
+    <h2 class="section-title" style="margin:16px 0 10px">Todas las cuentas (<%= usuarios.length %>)</h2>
     <div class="list">
-      <% pendientes.forEach(function(u){ %>
-        <div class="row-item" style="flex-direction:column;align-items:stretch;gap:6px">
-          <div>
-            <strong><%= u.ph_name || '(sin farmacia)' %></strong>
-            <% if (u.tipo_establecimiento) { %><span class="tag"><%= u.tipo_establecimiento %></span><% } %>
-            <% if (u.ph_city) { %><span class="muted small"> · <%= u.ph_city %></span><% } %>
+      <% usuarios.forEach(function(u){ %>
+        <% const est = (u.estado || '').toLowerCase(); %>
+        <div
+          class="row-item admin-row-compact"
+          data-search="<%= [u.ph_name, u.nombre, u.email, u.rol].filter(Boolean).join(' ').toLowerCase() %>"
+          data-estado="<%= est %>"
+        >
+          <div style="min-width:0">
+            <strong><%= u.ph_name || u.nombre %></strong>
+            <div class="muted small"><%= u.email %> · <%= u.rol %></div>
           </div>
-          <% if (u.ph_address) { %><div class="muted small"><%= u.ph_address %></div><% } %>
-          <div class="muted small">Responsable: <%= u.owner_name || u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %></div>
-          <div class="small" style="margin-top:2px">
-            <strong>Autorización Min. Sanidad:</strong>
-            <%= u.license_number || '— (no indicada)' %>
-            <% if (u.license_doc) { %>
-              · <a href="/selema/doc/<%= u.ph_id %>" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600">Ver documento</a>
+          <div class="admin-card-actions">
+            <% if (est === 'activa') { %>
+              <span class="badge open">Activa</span>
+            <% } else if (est === 'pendiente') { %>
+              <span class="badge unknown">Pendiente</span>
+            <% } else { %>
+              <span class="badge closed">Suspendida</span>
+            <% } %>
+
+            <% if (u.rol !== 'admin') { %>
+              <% if (est === 'activa') { %>
+                <form method="post" action="/selema/usuarios/<%= u.id %>/suspender" onsubmit="return confirm('¿Suspender esta cuenta?')">
+                  <button class="btn" type="submit">Suspender</button>
+                </form>
+              <% } else { %>
+                <form method="post" action="/selema/usuarios/<%= u.id %>/<%= est === 'pendiente' ? 'activar' : 'reactivar' %>">
+                  <button class="btn wa" type="submit">Activar</button>
+                </form>
+              <% } %>
             <% } %>
           </div>
-          <form method="post" action="/selema/usuarios/<%= u.id %>/activar" style="margin-top:4px">
-            <button class="btn wa" type="submit" style="width:100%">Aprobar y activar</button>
-          </form>
         </div>
       <% }) %>
     </div>
-  <% } %>
+  </section>
 
-  <!-- Todas las cuentas -->
-  <h2 class="section-title" style="margin:22px 0 10px">Todas las cuentas (<%= usuarios.length %>)</h2>
-  <div class="list">
-    <% usuarios.forEach(function(u){ %>
-      <div class="row-item">
-        <div style="min-width:0">
-          <strong><%= u.ph_name || u.nombre %></strong>
-          <div class="muted small"><%= u.email %> · <%= u.rol %></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex:0 0 auto">
-          <% if (u.estado==='activa') { %><span class="badge open">Activa</span>
-          <% } else if (u.estado==='pendiente') { %><span class="badge unknown">Pendiente</span>
-          <% } else { %><span class="badge closed">Suspendida</span><% } %>
-          <% if (u.rol !== 'admin') { %>
-            <% if (u.estado==='activa') { %>
-              <form method="post" action="/selema/usuarios/<%= u.id %>/suspender"><button class="btn" type="submit" style="padding:7px 10px;font-size:.85rem">Suspender</button></form>
-            <% } else { %>
-              <form method="post" action="/selema/usuarios/<%= u.id %>/<%= u.estado==='pendiente' ? 'activar' : 'reactivar' %>"><button class="btn wa" type="submit" style="padding:7px 10px;font-size:.85rem">Activar</button></form>
-            <% } %>
+  <!-- 4. HERRAMIENTA QA: PUSH -->
+  <section data-panel="push" hidden>
+    <div class="detail-card" style="margin-top:16px">
+      <h2 class="section-title" style="margin:0 0 6px">Prueba de notificaciones push</h2>
+      <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a los seguidores de una farmacia sin modificar su catálogo.</p>
+
+      <% if (pushTestResult) { %>
+        <div class="note" role="status" style="margin-bottom:12px">
+          <% if (pushTestResult.status === 'sent') { %>
+            Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>.
+          <% } else if (pushTestResult.status === 'partial') { %>
+            Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>; fallos: <%= pushTestResult.failed %>.
+          <% } else if (pushTestResult.status === 'no-subscribers') { %>
+            <%= pushTestResult.pharmacyName %> no tiene seguidores suscritos a notificaciones.
+          <% } else if (pushTestResult.status === 'not-found') { %>
+            No se encontró la farmacia seleccionada.
+          <% } else if (pushTestResult.status === 'rate-limited') { %>
+            Espera un minuto antes de enviar otra notificación de prueba.
+          <% } else { %>
+            No se pudo enviar el aviso a los seguidores de <%= pushTestResult.pharmacyName %>. Revisa los registros del servidor.
           <% } %>
         </div>
-      </div>
-    <% }) %>
-  </div>
+      <% } %>
+
+      <% if (pharmaciesForPushTest.length) { %>
+        <form method="post" action="/selema/notificaciones/test" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia elegida. ¿Continuar?')" class="admin-push-form">
+          <input type="hidden" name="push_test_token" value="<%= pushTestToken %>">
+          <label class="fld" style="flex:1">Farmacia
+            <select class="inp" name="pharmacy_id" required>
+              <option value="">Selecciona una farmacia</option>
+              <% pharmaciesForPushTest.forEach(function(pharmacy){ %>
+                <option value="<%= pharmacy.id %>"><%= pharmacy.name %> · <%= pharmacy.follower_count %> seguidores</option>
+              <% }) %>
+            </select>
+          </label>
+          <button class="btn wa" type="submit">Enviar prueba</button>
+        </form>
+      <% } else { %>
+        <div class="empty">No hay farmacias disponibles para la prueba.</div>
+      <% } %>
+    </div>
+  </section>
 </div>
+
+<style>
+  .admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .admin-quick-links{display:flex;gap:8px;flex-wrap:wrap}
+  .stat-tile.is-filter{cursor:pointer;text-align:left;border:1px solid var(--border,#e2e8f0);background:#fff;transition:.15s}
+  .stat-tile.is-filter.active{border-color:var(--primary,#0f766e);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary,#0f766e) 18%,transparent)}
+  .admin-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .admin-toolbar .inp{flex:1;min-width:220px}
+  .admin-card{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .admin-card-main{flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px}
+  .admin-card-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .admin-card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .admin-row-compact{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .admin-details-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border,#e5e7eb)}
+  .admin-link{color:var(--primary);font-weight:600}
+  .admin-push-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  @media (max-width:640px){.admin-card-actions .btn{width:100%;text-align:center}}
+</style>
+
+<script>
+  (function(){
+    const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+    const panels = Array.from(document.querySelectorAll('[data-panel]'));
+    const toolbar = document.getElementById('adminToolbar');
+    const searchInput = document.getElementById('adminSearch');
+    const estadoSelect = document.getElementById('adminEstadoFilter');
+
+    function setTab(tabName){
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+      panels.forEach(p => { p.hidden = p.dataset.panel !== tabName; });
+      toolbar.hidden = tabName === 'push';
+      applyFilters();
+    }
+
+    function applyFilters(){
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const est = estadoSelect.value;
+      const activePanel = panels.find(p => !p.hidden);
+      if (!activePanel || activePanel.dataset.panel === 'push') return;
+
+      activePanel.querySelectorAll('[data-search]').forEach(el => {
+        const matchQ = !q || el.dataset.search.includes(q);
+        const matchE = !est || (el.dataset.estado || '').includes(est);
+        el.style.display = (matchQ && matchE) ? '' : 'none';
+      });
+    }
+
+    tabs.forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+    searchInput.addEventListener('input', applyFilters);
+    estadoSelect.addEventListener('change', applyFilters);
+
+    // Si acaba de venir un resultado de prueba push, abrir esa pestaña
+    <% if (pushTestResult) { %> setTab('push'); <% } %>
+  })();
+</script>
 
 <%- include('../partials/admin-footer') %>
