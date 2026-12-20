@@ -1,13 +1,16 @@
 <%- include('partials/header', { title, active:'buscar', back:{href:'/medicamentos', label:'Buscar'} }) %>
+<% var hasDemoStock = stock.some(function(s){ return Number(s.is_demo) === 1; }); %>
 
-<div class="wrap">
+<div class="wrap page-narrow" style="padding-top:12px">
   <article class="card detail-card">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
-      <h1 style="font-size:1.4rem;margin:0"><%= med.nombre_comercial %></h1>
-      <% if (med.requiere_receta) { %><span class="tag receta">Receta</span><% } %>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px">
+      <h1 style="font-size:1.35rem;line-height:1.25;margin:0"><%= med.nombre_comercial %></h1>
+      <% if (med.requiere_receta) { %><span class="tag receta" style="flex:0 0 auto">Receta</span><% } %>
     </div>
     <dl class="facts">
-      <% if (med.concentracion) { %><dt>Concentración</dt><dd><%= med.concentracion %></dd><% } %>
+      <% if (med.concentracion && !String(med.nombre_comercial || '').toLowerCase().includes(String(med.concentracion).trim().toLowerCase())) { %>
+        <dt>Concentración</dt><dd><%= med.concentracion %></dd>
+      <% } %>
       <% if ((med.principio_activo||[]).length) { %><dt>Principio activo</dt><dd><%= med.principio_activo.join(', ') %></dd><% } %>
       <% if (med.forma) { %><dt>Forma</dt><dd><%= med.forma %></dd><% } %>
       <% if (med.presentacion) { %><dt>Presentación</dt><dd><%= med.presentacion %></dd><% } %>
@@ -15,30 +18,44 @@
       <% if (med.categoria) { %><dt>Categoría</dt><dd><%= categorias[med.categoria]||med.categoria %></dd><% } %>
     </dl>
     <% if (med.nota_ficha) { %><p class="note"><%= med.nota_ficha %></p><% } %>
-    <% if ((med.sinonimos||[]).length) { %><p class="muted small">También conocido como: <%= med.sinonimos.join(', ') %></p><% } %>
+    <% if ((med.sinonimos||[]).length) { %><p class="muted small" style="margin:8px 0 0">También conocido como: <%= med.sinonimos.join(', ') %></p><% } %>
   </article>
 
   <h2 class="section-title">Disponibilidad en farmacias</h2>
-  <% if (stock.some(function(s){ return Number(s.is_demo) === 1; })) { %>
-    <p class="note">Los datos simulados son ejemplos, no disponibilidad ni precios confirmados.</p>
+  <% if (hasDemoStock) { %>
+    <p class="small muted" style="margin:0 2px 10px;padding:8px 12px;background:var(--slate50);border-radius:10px;border:1px solid var(--border)">
+      Los elementos marcados como <strong>Demo</strong> son ejemplos y no confirman precio ni stock real.
+    </p>
   <% } %>
+
   <% if (!stock.length) { %>
-    <div class="empty">Ninguna farmacia ha publicado disponibilidad para este artículo.</div>
+    <div class="empty" style="text-align:center;padding:28px 16px">
+      <p style="margin:0 0 12px">Ninguna farmacia ha publicado disponibilidad para este artículo todavía.</p>
+      <a class="btn ghost auto" href="/farmacias">Ver farmacias</a>
+    </div>
   <% } else { %>
-  <div class="list">
-    <% stock.forEach(function(s){ var wa=waLink(s.whatsapp||s.phone); %>
-      <div class="row-item availability-pharmacy">
-        <div>
-          <a class="t" href="/farmacias/<%= s.farmacia_id %>"><%= s.name %></a>
-          <div class="muted small"><%= s.city||'' %></div>
-        </div>
-        <span class="tag <%= Number(s.is_available) === 1 ? 'ok' : '' %>"><%= Number(s.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
-        <% if (s.precio_xaf != null) { %><strong class="availability-price"><%= s.precio_xaf %> XAF<% if (s.unidad_precio) { %> / <%= s.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Precio no indicado</span><% } %>
-        <% if (Number(s.is_demo) === 1) { %><span class="demo-badge">Simulado</span><% } %>
-        <% if (wa) { %><a class="btn wa auto" href="<%= wa %>" target="_blank" rel="noopener" style="padding:10px 16px">WhatsApp</a><% } %>
-      </div>
-    <% }) %>
-  </div>
+    <div class="card" style="padding:2px 14px">
+      <ul class="pharmacy-medicine-list">
+        <% stock.forEach(function(s){ var wa = waLink(s.whatsapp || s.phone); %>
+          <li class="pharmacy-medicine-row" style="flex-wrap:wrap">
+            <div class="pharmacy-medicine-main">
+              <a class="pharmacy-medicine-name" href="/farmacias/<%= s.farmacia_id %>"><%= s.name %></a>
+              <% if (s.city) { %><div class="muted small pharmacy-medicine-detail"><%= s.city %></div><% } %>
+            </div>
+            <div class="pharmacy-medicine-meta">
+              <% if (s.precio_xaf != null) { %><strong class="availability-price"><%= s.precio_xaf %> XAF<% if (s.unidad_precio) { %> / <%= s.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Consultar</span><% } %>
+              <span class="tag <%= Number(s.is_available) === 1 ? 'ok' : '' %>"><%= Number(s.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
+              <% if (Number(s.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
+            </div>
+            <% if (wa) { %>
+              <div style="width:100%;margin-top:6px;display:flex;justify-content:flex-end">
+                <a class="btn wa auto" href="<%= wa %>" target="_blank" rel="noopener" style="padding:8px 14px;font-size:.82rem">WhatsApp</a>
+              </div>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
   <% } %>
 </div>
 
