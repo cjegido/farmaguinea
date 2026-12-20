@@ -1,12 +1,17 @@
-<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+<%- include('../partials/admin-header', { title: (typeof title !== 'undefined' ? title : 'Administración'), isAdmin:true }) %>
 
 <%
-  const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
-  const listaFarmacias = Array.isArray(farmacias) ? farmacias : [];
-  const listaPendientes = Array.isArray(pendientes) ? pendientes : [];
-  const cuentasOperativas = listaUsuarios.filter(u => (u.rol || '').toLowerCase() !== 'admin');
-  const cuentasAdmin = listaUsuarios.filter(u => (u.rol || '').toLowerCase() === 'admin');
-  const initialTab = pushTestResult ? 'push' : 'pendientes';
+  const listaUsuarios = (typeof usuarios !== 'undefined' && Array.isArray(usuarios)) ? usuarios : [];
+  const listaFarmacias = (typeof farmacias !== 'undefined' && Array.isArray(farmacias)) ? farmacias : [];
+  const listaPendientes = (typeof pendientes !== 'undefined' && Array.isArray(pendientes)) ? pendientes : [];
+  const pushResult = (typeof pushTestResult !== 'undefined') ? pushTestResult : null;
+  const pushToken = (typeof pushTestToken !== 'undefined') ? pushTestToken : '';
+  const pushPharmacies = (typeof pharmaciesForPushTest !== 'undefined' && Array.isArray(pharmaciesForPushTest)) ? pharmaciesForPushTest : [];
+  const flashMsg = (typeof flash !== 'undefined') ? flash : null;
+
+  const cuentasOperativas = listaUsuarios.filter(u => ((u && u.rol) || '').toLowerCase() !== 'admin');
+  const cuentasAdmin = listaUsuarios.filter(u => ((u && u.rol) || '').toLowerCase() === 'admin');
+  const initialTab = pushResult ? 'push' : 'pendientes';
 %>
 
 <div class="wrap admin-wrap" style="padding-top:16px">
@@ -21,11 +26,11 @@
     </div>
   </div>
 
-  <% if (flash) { %>
+  <% if (flashMsg) { %>
     <div class="note" role="status" style="margin:12px 0">✓ Cambios guardados.</div>
   <% } %>
 
-  <!-- Radios ocultos que controlan las pestañas SOLO con CSS (funciona siempre) -->
+  <!-- Radios ocultos que controlan las pestañas SOLO con CSS -->
   <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-pendientes" <%= initialTab === 'pendientes' ? 'checked' : '' %>>
   <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-farmacias"  <%= initialTab === 'farmacias'  ? 'checked' : '' %>>
   <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-cuentas"    <%= initialTab === 'cuentas'    ? 'checked' : '' %>>
@@ -203,25 +208,3 @@
       <% } %>
     </details>
   </section>
-
-  <!-- 4. HERRAMIENTA QA: PUSH -->
-  <section class="admin-panel" id="panel-push">
-    <div class="detail-card" style="margin-top:16px">
-      <h2 class="section-title" style="margin:0 0 6px">Prueba de notificaciones push</h2>
-      <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a los seguidores de una farmacia sin modificar su catálogo.</p>
-
-      <% if (pushTestResult) { %>
-        <div class="note" role="status" style="margin-bottom:12px">
-          <% if (pushTestResult.status === 'sent') { %>
-            Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>.
-          <% } else if (pushTestResult.status === 'partial') { %>
-            Enviado a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>; fallos: <%= pushTestResult.failed %>.
-          <% } else if (pushTestResult.status === 'no-subscribers') { %>
-            <%= pushTestResult.pharmacyName %> no tiene seguidores suscritos a notificaciones.
-          <% } else if (pushTestResult.status === 'not-found') { %>
-            No se encontró la farmacia seleccionada.
-          <% } else if (pushTestResult.status === 'rate-limited') { %>
-            Espera un minuto antes de enviar otra notificación de prueba.
-          <% } else { %>
-            No se pudo enviar el aviso a los seguidores de <%= pushTestResult.pharmacyName %>. Revisa los registros del servidor.
-          <% } %>
