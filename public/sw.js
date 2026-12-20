@@ -1,5 +1,5 @@
-/* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v18';
+/* FarmaGuinea Â· Service Worker (PWA: offline + instalable) */
+const CACHE = 'fg-cache-v19';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 4000;
 const REQUIRED_SHELL = [
@@ -26,17 +26,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then(async (c) => {
-        const allUrls = [...REQUIRED_SHELL, ...OPTIONAL_SHELL];
-        await Promise.allSettled(
-          allUrls.map(async (u) => {
-            try {
-              const res = await fetch(new Request(u, { cache: 'reload' }));
-              if (res.ok) await c.put(u, res);
-            } catch (err) {
-              console.warn('[SW] Error al cachear:', u, err);
-            }
-          })
-        );
+        // Estos recursos son imprescindibles para abrir la consulta sin conexión.
+        await Promise.all(REQUIRED_SHELL.map(async (url) => {
+          const response = await fetch(new Request(url, { cache: 'reload' }));
+          if (!response.ok) throw new Error('No se pudo precargar el recurso offline: ' + url);
+          await c.put(url, response);
+        }));
+        // Los recursos opcionales no deben impedir la instalación.
+        await Promise.allSettled(OPTIONAL_SHELL.map(async (url) => {
+          const response = await fetch(new Request(url, { cache: 'reload' }));
+          if (response.ok) await c.put(url, response);
+        }));
       })
       .then(() => self.skipWaiting())
   );
@@ -51,7 +51,7 @@ self.addEventListener('activate', (event) => {
 });
 
 async function navigate(req, url) {
-  // Si el navegador está en una ruta /api/..., devolvemos la vista offline HTML
+  // Si el navegador estÃ¡ en una ruta /api/..., devolvemos la vista offline HTML
   if (url.pathname.startsWith('/api/')) {
     const offlineView = await caches.match('/offline.html', { ignoreSearch: true });
     if (offlineView) return offlineView;
@@ -75,7 +75,7 @@ async function navigate(req, url) {
     const fallbackPath = url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html';
     const cachedPage = await caches.match(fallbackPath, { ignoreSearch: true });
     if (cachedPage) return cachedPage;
-    return new Response('<!DOCTYPE html><meta charset="utf-8"><title>Sin conexión</title><p>Sin conexión. Abre la aplicación con red al menos una vez.</p>', {
+    return new Response('<!DOCTYPE html><meta charset="utf-8"><title>Sin conexiÃ³n</title><p>Sin conexiÃ³n. Abre la aplicaciÃ³n con red al menos una vez.</p>', {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
@@ -102,7 +102,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Estáticos: caché primero (ignorando ?v=)
+  // 3. EstÃ¡ticos: cachÃ© primero (ignorando ?v=)
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(req, { ignoreSearch: true }).then((cached) => {
