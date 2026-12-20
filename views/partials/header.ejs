@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a7553">
   <meta name="description" content="Encuentra medicamentos en farmacias de Malabo, Bata y toda Guinea Ecuatorial. Compara precios y contacta por WhatsApp.">
   <title><%= typeof title !== 'undefined' ? title : 'FarmaGuinea' %></title>
@@ -20,10 +20,10 @@
   <% var headerHasLocation = (typeof active !== 'undefined' && active === 'home') || (typeof showLocation !== 'undefined' && showLocation); %>
   <header class="hdr<%= headerHasLocation ? ' hdr--location' : '' %>">
     <a class="brand" href="/">
-      <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
+      <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
       <span class="brand-txt">Farma<span class="g">Guinea</span></span>
     </a>
-    <nav class="main-nav">
+    <nav class="main-nav" aria-label="Principal">
       <a href="/" class="<%= (typeof active!=='undefined'&&(active==='home'||active==='buscar'))?'on':'' %>">Inicio</a>
       <a href="/medicamentos" class="<%= (typeof active!=='undefined'&&active==='medicamentos')?'on':'' %>">Medicamentos</a>
       <a href="/farmacias" class="<%= (typeof active!=='undefined'&&active==='farmacias')?'on':'' %>">Farmacias</a>
@@ -32,7 +32,7 @@
     <% if (headerHasLocation) { %>
       <%- include('location-picker', { cities, location, nextPath }) %>
     <% } %>
-    <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+    <% if (typeof currentUser !== 'undefined' && currentUser && !headerHasLocation) { %>
       <a class="hdr-link" href="/panel">Mi panel</a>
     <% } %>
   </header>
@@ -40,7 +40,7 @@
   <main>
   <% if (typeof back !== 'undefined' && back) { %>
     <a class="back-link" href="<%= back.href %>">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>
       <%= back.label %>
     </a>
   <% } %>
