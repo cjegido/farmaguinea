@@ -4,6 +4,7 @@
   const listaUsuarios = (typeof usuarios !== 'undefined' && Array.isArray(usuarios)) ? usuarios : [];
   const listaFarmacias = (typeof farmacias !== 'undefined' && Array.isArray(farmacias)) ? farmacias : [];
   const listaPendientes = (typeof pendientes !== 'undefined' && Array.isArray(pendientes)) ? pendientes : [];
+  const statsObj = (typeof stats !== 'undefined' && stats) ? stats : {};
   const pushResult = (typeof pushTestResult !== 'undefined') ? pushTestResult : null;
   const pushToken = (typeof pushTestToken !== 'undefined') ? pushTestToken : '';
   const pushPharmacies = (typeof pharmaciesForPushTest !== 'undefined' && Array.isArray(pharmaciesForPushTest)) ? pharmaciesForPushTest : [];
@@ -11,193 +12,303 @@
 
   const cuentasOperativas = listaUsuarios.filter(u => ((u && u.rol) || '').toLowerCase() !== 'admin');
   const cuentasAdmin = listaUsuarios.filter(u => ((u && u.rol) || '').toLowerCase() === 'admin');
-  const initialTab = pushResult ? 'push' : 'pendientes';
+
+  const kpiPendientes = (statsObj.pendientes != null) ? statsObj.pendientes : listaPendientes.length;
+  const kpiActivas = (statsObj.activas != null)
+    ? statsObj.activas
+    : listaFarmacias.filter(ph => ['activa', 'aprobada'].includes(((ph && ph.estado) || '').toLowerCase())).length;
+  const kpiFarmacias = (statsObj.farmacias != null) ? statsObj.farmacias : listaFarmacias.length;
+
+  const initialTab = pushResult ? 'push' : 'resumen';
 %>
 
-<div class="wrap admin-wrap" style="padding-top:16px">
-  <div class="admin-head">
-    <div>
-      <h1 style="margin:6px 0 2px">Administración</h1>
-      <p class="muted small" style="margin:0">Aprueba farmacias, revisa documentos y gestiona cuentas.</p>
-    </div>
-    <div class="admin-quick-links">
-      <a class="btn" href="/selema/estadisticas">Estadísticas →</a>
-      <a class="btn" href="/selema/codigos-qr">QR destacados →</a>
-    </div>
-  </div>
+<div class="fg-shell">
+  <!-- Radios ocultos (CSS puro, sin JS inline) -->
+  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-resumen"      <%= initialTab === 'resumen'      ? 'checked' : '' %>>
+  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-aprobaciones" <%= initialTab === 'aprobaciones' ? 'checked' : '' %>>
+  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-farmacias"   <%= initialTab === 'farmacias'    ? 'checked' : '' %>>
+  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-cuentas"     <%= initialTab === 'cuentas'      ? 'checked' : '' %>>
+  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-push"        <%= initialTab === 'push'         ? 'checked' : '' %>>
 
-  <% if (flashMsg) { %>
-    <div class="note" role="status" style="margin:12px 0">✓ Cambios guardados.</div>
-  <% } %>
-
-  <!-- Radios ocultos que controlan las pestañas SOLO con CSS -->
-  <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-pendientes" <%= initialTab === 'pendientes' ? 'checked' : '' %>>
-  <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-farmacias"  <%= initialTab === 'farmacias'  ? 'checked' : '' %>>
-  <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-cuentas"    <%= initialTab === 'cuentas'    ? 'checked' : '' %>>
-  <input class="admin-tab-radio" type="radio" name="admin_tab" id="tab-push"       <%= initialTab === 'push'       ? 'checked' : '' %>>
-
-  <!-- KPIs clicables -->
-  <div class="stat-row" style="margin:14px 0 18px" role="tablist" aria-label="Filtros rápidos">
-    <label for="tab-pendientes" class="stat-tile is-filter" id="lbl-pendientes">
-      <b><%= listaPendientes.length %></b><span>Pendientes</span>
-    </label>
-    <label for="tab-farmacias" class="stat-tile is-filter" id="lbl-farmacias">
-      <b><%= listaFarmacias.length %></b><span>Farmacias</span>
-    </label>
-    <label for="tab-cuentas" class="stat-tile is-filter" id="lbl-cuentas">
-      <b><%= cuentasOperativas.length %></b><span>Cuentas</span>
-    </label>
-    <label for="tab-push" class="stat-tile is-filter" id="lbl-push">
-      <b>Push</b><span>Prueba QA</span>
-    </label>
-  </div>
-
-  <!-- 1. PENDIENTES DE APROBACIÓN -->
-  <section class="admin-panel" id="panel-pendientes">
-    <h2 class="section-title" style="margin:16px 0 10px">Pendientes de aprobación (<%= listaPendientes.length %>)</h2>
-    <% if (!listaPendientes.length) { %>
-      <div class="empty">No hay solicitudes pendientes.</div>
-    <% } else { %>
-      <div class="list">
-        <% listaPendientes.forEach(function(u){ %>
-          <article class="row-item admin-card">
-            <div class="admin-card-main">
-              <div class="admin-card-title">
-                <strong><%= u.ph_name || '(sin farmacia)' %></strong>
-                <% if (u.tipo_establecimiento) { %><span class="tag"><%= u.tipo_establecimiento %></span><% } %>
-                <span class="badge unknown">Pendiente</span>
-              </div>
-              <div class="muted small">
-                <%= [u.ph_city, u.ph_address].filter(Boolean).join(' · ') || 'Ubicación no indicada' %>
-              </div>
-              <div class="small">
-                <strong>Responsable:</strong> <%= u.owner_name || u.nombre %> · <%= u.email %><%= u.telefono ? ' · ' + u.telefono : '' %>
-              </div>
-              <div class="small">
-                <strong>Min. Sanidad:</strong> <%= u.license_number || 'No indicado' %>
-                <% if (u.license_doc) { %>
-                  · <a href="/selema/doc/<%= u.ph_id %>" target="_blank" rel="noopener" class="admin-link">Ver PDF</a>
-                <% } %>
-              </div>
-            </div>
-            <div class="admin-card-actions">
-              <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
-                <button class="btn wa" type="submit">Aprobar y activar</button>
-              </form>
-            </div>
-          </article>
-        <% }) %>
+  <!-- SIDEBAR -->
+  <aside class="fg-sidebar" aria-label="Navegación de administración">
+    <div class="fg-brand">
+      <span class="fg-brand-mark">+</span>
+      <div>
+        <strong>FarmaGuinea</strong>
+        <small>Admin</small>
       </div>
-    <% } %>
-  </section>
+    </div>
 
-  <!-- 2. FARMACIAS REGISTRADAS -->
-  <section class="admin-panel" id="panel-farmacias">
-    <h2 class="section-title" style="margin:16px 0 10px">Farmacias registradas (<%= listaFarmacias.length %>)</h2>
-    <% if (!listaFarmacias.length) { %>
-      <div class="empty">Todavía no hay farmacias registradas.</div>
-    <% } else { %>
-      <div class="list">
-        <% listaFarmacias.forEach(function(ph){ %>
-          <% const est = (ph.estado || '').toLowerCase(); %>
-          <% const isActiva = est === 'activa' || est === 'aprobada'; %>
-          <article class="row-item admin-card">
-            <div class="admin-card-main">
-              <div class="admin-card-title">
+    <nav class="fg-nav">
+      <label for="fg-tab-resumen" class="fg-nav-item" id="fg-nav-resumen">• Resumen</label>
+      <label for="fg-tab-aprobaciones" class="fg-nav-item" id="fg-nav-aprobaciones">
+        • Aprobaciones
+        <% if (listaPendientes.length) { %><span class="fg-pill"><%= listaPendientes.length %></span><% } %>
+      </label>
+      <label for="fg-tab-farmacias" class="fg-nav-item" id="fg-nav-farmacias">
+        • Farmacias (<%= listaFarmacias.length %>)
+      </label>
+      <label for="fg-tab-cuentas" class="fg-nav-item" id="fg-nav-cuentas">
+        • Cuentas (<%= cuentasOperativas.length %>)
+      </label>
+      <a class="fg-nav-item" href="/selema/codigos-qr">• Distintivos QR</a>
+      <a class="fg-nav-item" href="/selema/estadisticas">• Estadísticas</a>
+
+      <hr class="fg-nav-sep">
+
+      <label for="fg-tab-push" class="fg-nav-item" id="fg-nav-push">• Push Test</label>
+      <a class="fg-nav-item fg-nav-exit" href="/logout">• Salir</a>
+    </nav>
+  </aside>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="fg-main">
+    <header class="fg-topbar">
+      <div>
+        <h1>Administración</h1>
+        <p class="muted small">Aprueba farmacias, revisa documentos y gestiona cuentas.</p>
+      </div>
+      <div class="fg-topbar-actions">
+        <input id="fgSearch" class="inp fg-search" type="search" placeholder="Buscar..." aria-label="Buscar farmacia, ciudad o cuenta">
+        <button type="button" class="btn" id="fgExportCsv">+ Exportar</button>
+      </div>
+    </header>
+
+    <% if (flashMsg) { %>
+      <div class="note" role="status" style="margin-bottom:14px">✓ Cambios guardados.</div>
+    <% } %>
+
+    <!-- KPIs -->
+    <section class="fg-kpis" aria-label="Indicadores">
+      <label for="fg-tab-aprobaciones" class="fg-kpi">
+        <b><%= kpiPendientes %></b>
+        <span>Pendientes</span>
+      </label>
+      <label for="fg-tab-farmacias" class="fg-kpi">
+        <b><%= kpiActivas %></b>
+        <span>Activas</span>
+      </label>
+      <label for="fg-tab-farmacias" class="fg-kpi">
+        <b><%= kpiFarmacias %></b>
+        <span>Farmacias</span>
+      </label>
+    </section>
+
+    <!-- Atajos -->
+    <div class="fg-shortcuts">
+      <span class="muted small">Atajos:</span>
+      <a class="btn" href="/selema/estadisticas">Estadísticas del sitio →</a>
+      <a class="btn" href="/selema/codigos-qr">QR →</a>
+    </div>
+
+    <!-- PANEL 1: RESUMEN (Tabla / Lista filtrable) -->
+    <section class="fg-panel" id="fg-panel-resumen">
+      <div class="fg-panel-head">
+        <h2 class="section-title">Tabla / Lista filtrable</h2>
+        <select id="fgEstadoFilter" class="inp fg-filter-select" aria-label="Filtrar por estado">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="activa">Activa</option>
+          <option value="suspendida">Suspendida</option>
+        </select>
+      </div>
+
+      <% if (!listaFarmacias.length) { %>
+        <div class="empty">Todavía no hay farmacias registradas.</div>
+      <% } else { %>
+        <div class="fg-table-wrap">
+          <table class="fg-table" id="fgPharmaciesTable">
+            <thead>
+              <tr>
+                <th>Farmacia</th>
+                <th>Ciudad</th>
+                <th>Estado</th>
+                <th>Doc</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% listaFarmacias.forEach(function(ph){ %>
+                <% const est = ((ph && ph.estado) || 'pendiente').toLowerCase(); %>
+                <% const isActiva = est === 'activa' || est === 'aprobada'; %>
+                <% const ciudad = (ph && (ph.city || ph.address)) || '—'; %>
+                <tr
+                  data-search="<%= [ph.name, ph.city, ph.address, ph.owner_name, ph.license_number, ph.email, ph.account_email].filter(Boolean).join(' ').toLowerCase() %>"
+                  data-estado="<%= isActiva ? 'activa' : est %>"
+                  data-csv-name="<%= ph.name || '' %>"
+                  data-csv-city="<%= ciudad %>"
+                  data-csv-estado="<%= ph.estado || 'pendiente' %>"
+                  data-csv-license="<%= ph.license_number || '' %>"
+                >
+                  <td>
+                    <strong><%= ph.name %></strong>
+                    <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
+                    <details class="fg-row-details">
+                      <summary>Detalles</summary>
+                      <div class="small muted">
+                        Titular: <%= ph.owner_name || 'No indicado' %> · Rep.: <%= ph.legal_representative || 'No indicado' %><br>
+                        Permiso: <%= ph.license_number || 'No indicado' %> · Tel: <%= ph.phone || '—' %> · WA: <%= ph.whatsapp || '—' %><br>
+                        Cuenta: <%= ph.account_name || 'Sin usuario' %> <%= ph.account_email ? '(' + ph.account_email + ')' : '' %>
+                      </div>
+                    </details>
+                  </td>
+                  <td><%= ciudad %></td>
+                  <td>
+                    <span class="badge <%= isActiva ? 'open' : (est === 'pendiente' ? 'unknown' : 'closed') %>">
+                      <%= isActiva ? 'Activa' : (est === 'pendiente' ? 'Pend.' : (ph.estado || 'Sin estado')) %>
+                    </span>
+                  </td>
+                  <td>
+                    <% if (ph.license_doc) { %>
+                      <a class="fg-link" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">Ver</a>
+                    <% } else { %>
+                      <span class="muted small">—</span>
+                    <% } %>
+                  </td>
+                  <td class="fg-actions-cell">
+                    <% if (!isActiva && ph.user_id) { %>
+                      <form method="post" action="/selema/usuarios/<%= ph.user_id %>/activar">
+                        <button class="btn wa fg-btn-sm" type="submit">Aprobar</button>
+                      </form>
+                    <% } %>
+                    <% if (ph.latitude != null && ph.longitude != null) { %>
+                      <a class="btn fg-btn-sm" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
+                    <% } else { %>
+                      <span class="muted small">···</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- PANEL 2: APROBACIONES -->
+    <section class="fg-panel" id="fg-panel-aprobaciones">
+      <h2 class="section-title">Pendientes de aprobación (<%= listaPendientes.length %>)</h2>
+      <% if (!listaPendientes.length) { %>
+        <div class="empty">No hay solicitudes pendientes.</div>
+      <% } else { %>
+        <div class="fg-table-wrap">
+          <table class="fg-table">
+            <thead>
+              <tr>
+                <th>Farmacia</th>
+                <th>Ciudad</th>
+                <th>Estado</th>
+                <th>Doc</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% listaPendientes.forEach(function(u){ %>
+                <tr data-search="<%= [u.ph_name, u.ph_city, u.owner_name, u.nombre, u.email, u.license_number].filter(Boolean).join(' ').toLowerCase() %>" data-estado="pendiente">
+                  <td>
+                    <strong><%= u.ph_name || '(sin farmacia)' %></strong>
+                    <div class="muted small">Responsable: <%= u.owner_name || u.nombre %> · <%= u.email %></div>
+                  </td>
+                  <td><%= u.ph_city || '—' %></td>
+                  <td><span class="badge unknown">Pend.</span></td>
+                  <td>
+                    <% if (u.license_doc) { %>
+                      <a class="fg-link" href="/selema/doc/<%= u.ph_id %>" target="_blank" rel="noopener">Ver</a>
+                    <% } else { %>
+                      <span class="muted small">—</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
+                      <button class="btn wa fg-btn-sm" type="submit">Aprobar</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- PANEL 3: FARMACIAS -->
+    <section class="fg-panel" id="fg-panel-farmacias">
+      <h2 class="section-title">Farmacias registradas (<%= listaFarmacias.length %>)</h2>
+      <% if (!listaFarmacias.length) { %>
+        <div class="empty">Todavía no hay farmacias registradas.</div>
+      <% } else { %>
+        <div class="list">
+          <% listaFarmacias.forEach(function(ph){ %>
+            <% const est = ((ph && ph.estado) || '').toLowerCase(); %>
+            <% const isActiva = est === 'activa' || est === 'aprobada'; %>
+            <article class="row-item fg-card" data-search="<%= [ph.name, ph.city, ph.address, ph.owner_name, ph.license_number, ph.email].filter(Boolean).join(' ').toLowerCase() %>" data-estado="<%= isActiva ? 'activa' : est %>">
+              <div>
                 <strong><%= ph.name %></strong>
                 <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
                 <span class="badge <%= isActiva ? 'open' : 'unknown' %>"><%= ph.estado || 'Sin estado' %></span>
-                <% if (Number(ph.verified) === 1) { %><span class="badge open">Verificada</span><% } %>
-              </div>
-              <div class="muted small">
-                <%= [ph.city, ph.address].filter(Boolean).join(' · ') || 'Ubicación no indicada' %>
-                <% if (ph.license_number) { %> · Permiso: <strong><%= ph.license_number %></strong><% } %>
-              </div>
-
-              <details style="margin-top:6px">
-                <summary class="small admin-link" style="cursor:pointer">Ver ficha completa y cuenta vinculada</summary>
-                <div class="admin-details-grid small">
-                  <div><strong>Titular:</strong> <%= ph.owner_name || 'No indicado' %></div>
-                  <div><strong>Rep. legal:</strong> <%= ph.legal_representative || 'No indicado' %></div>
-                  <div><strong>Tel / WA:</strong> <%= ph.phone || '—' %> / <%= ph.whatsapp || '—' %></div>
-                  <div><strong>Correo:</strong> <%= ph.email || 'No indicado' %></div>
-                  <div style="grid-column:1 / -1">
-                    <strong>Dirección:</strong> <%= [ph.address, ph.street, ph.city].filter(Boolean).join(', ') || 'No indicada' %>
-                    <% if (ph.reference_point) { %> · <strong>Ref:</strong> <%= ph.reference_point %><% } %>
-                  </div>
-                  <div style="grid-column:1 / -1" class="muted">
-                    <strong>Cuenta:</strong> <%= ph.account_name || 'Sin usuario vinculado' %>
-                    <% if (ph.account_email) { %> · <%= ph.account_email %><% } %>
-                    <% if (ph.account_phone) { %> · Tel: <%= ph.account_phone %><% } %>
-                    <% if (ph.account_status) { %> · <%= ph.account_status %><% } %>
-                  </div>
+                <div class="muted small">
+                  <%= [ph.city, ph.address].filter(Boolean).join(' · ') || 'Sin dirección' %>
+                  <% if (ph.license_number) { %> · Permiso: <%= ph.license_number %><% } %>
                 </div>
-              </details>
-            </div>
+              </div>
+              <div class="fg-actions-cell">
+                <% if (ph.license_doc) { %><a class="btn fg-btn-sm" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">Ver PDF</a><% } %>
+                <% if (ph.latitude != null && ph.longitude != null) { %>
+                  <a class="btn fg-btn-sm" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
+                <% } %>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
 
-            <div class="admin-card-actions">
-              <% if (ph.license_doc) { %>
-                <a class="btn" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">PDF permiso</a>
-              <% } %>
-              <% if (ph.latitude != null && ph.longitude != null) { %>
-                <a class="btn" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
-              <% } %>
-            </div>
-          </article>
-        <% }) %>
-      </div>
-    <% } %>
-  </section>
-
-  <!-- 3. CUENTAS OPERATIVAS Y DE ADMINISTRACIÓN SEPARADAS -->
-  <section class="admin-panel" id="panel-cuentas">
-    <h2 class="section-title" style="margin:16px 0 10px">Cuentas de farmacia y usuarios (<%= cuentasOperativas.length %>)</h2>
-
-    <% if (!cuentasOperativas.length) { %>
-      <div class="empty" style="margin-bottom:18px">No hay cuentas operativas registradas.</div>
-    <% } else { %>
-      <div class="list" style="margin-bottom:22px">
-        <% cuentasOperativas.forEach(function(u){ %>
-          <% const est = (u.estado || '').toLowerCase(); %>
-          <div class="row-item admin-row-compact">
-            <div style="min-width:0">
-              <strong><%= u.ph_name || u.nombre %></strong>
-              <div class="muted small"><%= u.email %> · <%= u.rol %></div>
-            </div>
-            <div class="admin-card-actions">
-              <% if (est === 'activa') { %>
-                <span class="badge open">Activa</span>
-                <form method="post" action="/selema/usuarios/<%= u.id %>/suspender">
-                  <button class="btn" type="submit">Suspender</button>
-                </form>
-              <% } else if (est === 'pendiente') { %>
-                <span class="badge unknown">Pendiente</span>
-                <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
-                  <button class="btn wa" type="submit">Activar</button>
-                </form>
-              <% } else { %>
-                <span class="badge closed">Suspendida</span>
-                <form method="post" action="/selema/usuarios/<%= u.id %>/reactivar">
-                  <button class="btn wa" type="submit">Activar</button>
-                </form>
-              <% } %>
-            </div>
-          </div>
-        <% }) %>
-      </div>
-    <% } %>
-
-    <details class="admin-system-box">
-      <summary class="small" style="cursor:pointer;font-weight:600">
-        Cuentas de administración del sistema (<%= cuentasAdmin.length %>) · Solo lectura
-      </summary>
-      <% if (!cuentasAdmin.length) { %>
-        <div class="muted small" style="margin-top:8px">No hay cuentas de administrador registradas.</div>
+    <!-- PANEL 4: CUENTAS (operativas separadas de admin) -->
+    <section class="fg-panel" id="fg-panel-cuentas">
+      <h2 class="section-title">Cuentas operativas (<%= cuentasOperativas.length %>)</h2>
+      <% if (!cuentasOperativas.length) { %>
+        <div class="empty" style="margin-bottom:16px">No hay cuentas operativas.</div>
       <% } else { %>
+        <div class="list" style="margin-bottom:18px">
+          <% cuentasOperativas.forEach(function(u){ %>
+            <% const est = ((u && u.estado) || '').toLowerCase(); %>
+            <div class="row-item fg-card" data-search="<%= [u.ph_name, u.nombre, u.email, u.rol].filter(Boolean).join(' ').toLowerCase() %>" data-estado="<%= est %>">
+              <div>
+                <strong><%= u.ph_name || u.nombre %></strong>
+                <div class="muted small"><%= u.email %> · <%= u.rol %></div>
+              </div>
+              <div class="fg-actions-cell">
+                <% if (est === 'activa') { %>
+                  <span class="badge open">Activa</span>
+                  <form method="post" action="/selema/usuarios/<%= u.id %>/suspender">
+                    <button class="btn fg-btn-sm" type="submit">Suspender</button>
+                  </form>
+                <% } else if (est === 'pendiente') { %>
+                  <span class="badge unknown">Pendiente</span>
+                  <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
+                    <button class="btn wa fg-btn-sm" type="submit">Activar</button>
+                  </form>
+                <% } else { %>
+                  <span class="badge closed">Suspendida</span>
+                  <form method="post" action="/selema/usuarios/<%= u.id %>/reactivar">
+                    <button class="btn wa fg-btn-sm" type="submit">Activar</button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <details class="fg-admin-box">
+        <summary class="small" style="cursor:pointer;font-weight:600">
+          Cuentas de administración del sistema (<%= cuentasAdmin.length %>) · Solo lectura
+        </summary>
         <div class="list" style="margin-top:10px">
           <% cuentasAdmin.forEach(function(u){ %>
-            <div class="row-item admin-row-compact" style="opacity:.92">
-              <div style="min-width:0">
+            <div class="row-item fg-card">
+              <div>
                 <strong><%= u.nombre || 'Admin' %></strong>
                 <div class="muted small"><%= u.email %> · admin</div>
               </div>
@@ -205,6 +316,7 @@
             </div>
           <% }) %>
         </div>
-      <% } %>
-    </details>
-  </section>
+      </details>
+    </section>
+
+    <!-- PANEL
