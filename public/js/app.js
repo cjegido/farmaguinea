@@ -743,7 +743,7 @@
   // ---------- PWA: service worker + instalar ----------
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js?v=' + (window.__SWV || '1'), { updateViaCache: 'none' }).catch(function () {});
+      navigator.serviceWorker.register('/service-worker.js?v=' + (window.__SWV || '1'), { updateViaCache: 'none' })
     });
   }
 
