@@ -1443,13 +1443,14 @@ app.get('/api/offline-catalog', async (req, res, next) => {
     const [medications, pharmacies, cities, symptoms, availability] = await Promise.all([
       getMedications(),
       query(`SELECT id, name, city, street, address, reference_point, phone, whatsapp, estado,
-                    weekly_schedule, demo_weekly_schedule, is_24h FROM pharmacies ORDER BY name`)
-        .then((rows) => hydrate('pharmacies', rows)),
+                    weekly_schedule, demo_weekly_schedule, is_24h,
+                    COALESCE(latitude, (SELECT c.lat FROM cities c WHERE c.name = pharmacies.city LIMIT 1)) AS latitude,
+                    COALESCE(longitude, (SELECT c.lon FROM cities c WHERE c.name = pharmacies.city LIMIT 1)) AS longitude
+             FROM pharmacies ORDER BY name`).then((rows) => hydrate('pharmacies', rows)),
       query('SELECT name FROM cities ORDER BY orden'),
       getSymptoms(),
-      query(`SELECT ps.medicine_id, ps.farmacia_id, ps.is_available, ps.is_demo, ps.precio_xaf, ps.unidad_precio
-             FROM pharmacy_public_inventory ps JOIN medications m ON m.id = ps.medicine_id
-             JOIN pharmacies p ON p.id = ps.farmacia_id WHERE m.activo = 1`),
+      query(`SELECT medicine_id, farmacia_id, is_available, is_demo, precio_xaf, unidad_precio
+             FROM pharmacy_public_inventory ORDER BY farmacia_id, medicine_id`),
     ]);
     res.json({
       updatedAt,
@@ -1457,6 +1458,7 @@ app.get('/api/offline-catalog', async (req, res, next) => {
       pharmacies: pharmacies.map((p) => ({
         id: p.id, name: p.name, city: p.city, street: p.street, address: p.address,
         reference_point: p.reference_point, phone: p.phone, whatsapp: p.whatsapp, estado: p.estado,
+        latitude: p.latitude, longitude: p.longitude,
         schedule: oh.formatWeekly(oh.resolveSchedule(p)), is_24h: p.is_24h,
         simulated_schedule: Boolean(p.demo_weekly_schedule),
       })),
@@ -1470,10 +1472,18 @@ app.get('/api/offline-catalog', async (req, res, next) => {
       symptoms: symptoms.map((s) => ({
         nombre: s.nombre, sinonimos: s.sinonimos, principios: s.principios, aviso: s.aviso, activo: s.activo,
       })),
-      availability,
+      // Solo disponibilidad y precio público. No se envían cantidades ni datos de cuenta.
+      availability: availability.map((row) => ({
+        medicine_id: row.medicine_id, farmacia_id: row.farmacia_id,
+        is_available: Number(row.is_available) === 1 ? 1 : 0,
+        is_demo: Number(row.is_demo) === 1 ? 1 : 0,
+        precio_xaf: row.precio_xaf == null ? null : Number(row.precio_xaf),
+        unidad_precio: row.unidad_precio || null,
+      })),
     });
   } catch (error) { next(error); }
 });
+
 
 app.get('/api/push/vapid-public-key', (req, res, next) => {
   if (!push.isVapidConfigured()) {
