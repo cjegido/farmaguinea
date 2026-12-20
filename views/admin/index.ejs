@@ -1,4 +1,5 @@
 <%- include('../partials/admin-header', { title: (typeof title !== 'undefined' ? title : 'Administración'), isAdmin:true }) %>
+<link rel="stylesheet" href="/css/admin-panel.css">
 
 <%
   const listaUsuarios = (typeof usuarios !== 'undefined' && Array.isArray(usuarios)) ? usuarios : [];
@@ -23,14 +24,12 @@
 %>
 
 <div class="fg-shell">
-  <!-- Radios ocultos (CSS puro, sin JS inline) -->
   <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-resumen"      <%= initialTab === 'resumen'      ? 'checked' : '' %>>
   <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-aprobaciones" <%= initialTab === 'aprobaciones' ? 'checked' : '' %>>
   <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-farmacias"   <%= initialTab === 'farmacias'    ? 'checked' : '' %>>
   <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-cuentas"     <%= initialTab === 'cuentas'      ? 'checked' : '' %>>
   <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-push"        <%= initialTab === 'push'         ? 'checked' : '' %>>
 
-  <!-- SIDEBAR -->
   <aside class="fg-sidebar" aria-label="Navegación de administración">
     <div class="fg-brand">
       <span class="fg-brand-mark">+</span>
@@ -62,7 +61,6 @@
     </nav>
   </aside>
 
-  <!-- CONTENIDO PRINCIPAL -->
   <main class="fg-main">
     <header class="fg-topbar">
       <div>
@@ -79,7 +77,6 @@
       <div class="note" role="status" style="margin-bottom:14px">✓ Cambios guardados.</div>
     <% } %>
 
-    <!-- KPIs -->
     <section class="fg-kpis" aria-label="Indicadores">
       <label for="fg-tab-aprobaciones" class="fg-kpi">
         <b><%= kpiPendientes %></b>
@@ -95,14 +92,12 @@
       </label>
     </section>
 
-    <!-- Atajos -->
     <div class="fg-shortcuts">
       <span class="muted small">Atajos:</span>
       <a class="btn" href="/selema/estadisticas">Estadísticas del sitio →</a>
       <a class="btn" href="/selema/codigos-qr">QR →</a>
     </div>
 
-    <!-- PANEL 1: RESUMEN (Tabla / Lista filtrable) -->
     <section class="fg-panel" id="fg-panel-resumen">
       <div class="fg-panel-head">
         <h2 class="section-title">Tabla / Lista filtrable</h2>
@@ -186,7 +181,6 @@
       <% } %>
     </section>
 
-    <!-- PANEL 2: APROBACIONES -->
     <section class="fg-panel" id="fg-panel-aprobaciones">
       <h2 class="section-title">Pendientes de aprobación (<%= listaPendientes.length %>)</h2>
       <% if (!listaPendientes.length) { %>
@@ -232,7 +226,6 @@
       <% } %>
     </section>
 
-    <!-- PANEL 3: FARMACIAS -->
     <section class="fg-panel" id="fg-panel-farmacias">
       <h2 class="section-title">Farmacias registradas (<%= listaFarmacias.length %>)</h2>
       <% if (!listaFarmacias.length) { %>
@@ -264,7 +257,6 @@
       <% } %>
     </section>
 
-    <!-- PANEL 4: CUENTAS (operativas separadas de admin) -->
     <section class="fg-panel" id="fg-panel-cuentas">
       <h2 class="section-title">Cuentas operativas (<%= cuentasOperativas.length %>)</h2>
       <% if (!cuentasOperativas.length) { %>
@@ -319,4 +311,49 @@
       </details>
     </section>
 
-    <!-- PANEL
+    <section class="fg-panel" id="fg-panel-push">
+      <div class="detail-card">
+        <h2 class="section-title" style="margin:0 0 6px">Prueba de notificaciones push</h2>
+        <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a los seguidores de una farmacia sin modificar su catálogo.</p>
+
+        <% if (pushResult) { %>
+          <div class="note" role="status" style="margin-bottom:12px">
+            <% if (pushResult.status === 'sent') { %>
+              Enviado a <%= pushResult.sent %> de <%= pushResult.subscriberCount %> seguidores de <%= pushResult.pharmacyName %>.
+            <% } else if (pushResult.status === 'partial') { %>
+              Enviado a <%= pushResult.sent %> de <%= pushResult.subscriberCount %> seguidores de <%= pushResult.pharmacyName %>; fallos: <%= pushResult.failed %>.
+            <% } else if (pushResult.status === 'no-subscribers') { %>
+              <%= pushResult.pharmacyName %> no tiene seguidores suscritos a notificaciones.
+            <% } else if (pushResult.status === 'not-found') { %>
+              No se encontró la farmacia seleccionada.
+            <% } else if (pushResult.status === 'rate-limited') { %>
+              Espera un minuto antes de enviar otra notificación de prueba.
+            <% } else { %>
+              No se pudo enviar el aviso a los seguidores de <%= pushResult.pharmacyName %>. Revisa los registros del servidor.
+            <% } %>
+          </div>
+        <% } %>
+
+        <% if (pushPharmacies.length) { %>
+          <form method="post" action="/selema/notificaciones/test" class="fg-push-form">
+            <input type="hidden" name="push_test_token" value="<%= pushToken %>">
+            <label class="fld" style="flex:1">Farmacia
+              <select class="inp" name="pharmacy_id" required>
+                <option value="">Selecciona una farmacia</option>
+                <% pushPharmacies.forEach(function(pharmacy){ %>
+                  <option value="<%= pharmacy.id %>"><%= pharmacy.name %> · <%= pharmacy.follower_count %> seguidores</option>
+                <% }) %>
+              </select>
+            </label>
+            <button class="btn wa" type="submit">Enviar notificación de prueba</button>
+          </form>
+        <% } else { %>
+          <div class="empty">No hay farmacias disponibles para la prueba.</div>
+        <% } %>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/js/admin-toolbar.js" defer></script>
+<%- include('../partials/admin-footer') %>
