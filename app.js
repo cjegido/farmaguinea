@@ -196,7 +196,7 @@ function hydrate(table, rows) {
 async function getMedications() {
   return hydrate('medications', await query(
     `SELECT m.*, EXISTS(SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) AS is_product
-     FROM medications m WHERE m.activo = 1 ORDER BY m.nombre_comercial`
+     FROM medications m WHERE m.activo = 1 AND ${publicMedicationWhere('m')} ORDER BY m.nombre_comercial`
   ));
 }
 async function getSymptoms() {
@@ -211,11 +211,27 @@ const PUBLIC_PHARMACY_COLUMNS = [
   'license_number', 'estado', 'latitude', 'longitude', 'is_24h',
   'verified', 'description', 'created_date', 'updated_date',
 ].join(', ');
+const PUBLIC_PHARMACY_STATES = "'activa', 'aprobada', 'verificada', 'listada', 'demo'";
+function publicPharmacyWhere(alias = 'p') {
+  return `${alias}.estado IN (${PUBLIC_PHARMACY_STATES})
+    AND (
+      NOT EXISTS (SELECT 1 FROM pharmacy_users pu WHERE pu.pharmacy_id = ${alias}.id AND pu.rol = 'farmacia')
+      OR EXISTS (SELECT 1 FROM pharmacy_users pu WHERE pu.pharmacy_id = ${alias}.id AND pu.rol = 'farmacia' AND pu.estado = 'activa')
+    )`;
+}
+function publicMedicationWhere(alias = 'm') {
+  return `(NOT EXISTS (SELECT 1 FROM pharmacy_products hidden_product WHERE hidden_product.catalog_id = ${alias}.id)
+    OR EXISTS (
+      SELECT 1 FROM pharmacy_products visible_product
+      JOIN pharmacies p ON p.id = visible_product.pharmacy_id
+      WHERE visible_product.catalog_id = ${alias}.id AND ${publicPharmacyWhere('p')}
+    ))`;
+}
 
 async function getPharmacies(city) {
   const sql = city
-    ? `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies WHERE city = ? ORDER BY name`
-    : `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies ORDER BY name`;
+    ? `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies p WHERE ${publicPharmacyWhere('p')} AND p.city = ? ORDER BY p.name`
+    : `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies p WHERE ${publicPharmacyWhere('p')} ORDER BY p.name`;
   return hydrate('pharmacies', await query(sql, city ? [city] : []));
 }
 async function getCities() {
@@ -423,7 +439,7 @@ app.get('/medicamentos', async (req, res, next) => {
          FROM pharmacy_public_inventory ps
          JOIN pharmacies p ON p.id = ps.farmacia_id
          LEFT JOIN cities c ON c.name = p.city
-         WHERE ps.medicine_id IN (${placeholders})`,
+         WHERE ps.medicine_id IN (${placeholders}) AND ${publicPharmacyWhere('p')}`,
         ids
       ));
       stockRows = sortAvailability(inventoryRows, location);
@@ -470,7 +486,8 @@ app.get('/medicamentos', async (req, res, next) => {
 app.get('/medicamentos/:id', async (req, res, next) => {
   try {
     const rows = hydrate('medications', await query(
-      'SELECT m.*, EXISTS(SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) AS is_product FROM medications m WHERE m.id = ?',
+      `SELECT m.*, EXISTS(SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) AS is_product
+       FROM medications m WHERE m.id = ? AND m.activo = 1 AND ${publicMedicationWhere('m')}`,
       [req.params.id]
     ));
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrado' });
@@ -485,7 +502,7 @@ app.get('/medicamentos/:id', async (req, res, next) => {
               COALESCE(p.longitude, c.lon) AS longitude
        FROM pharmacy_public_inventory ps JOIN pharmacies p ON p.id = ps.farmacia_id
        LEFT JOIN cities c ON c.name = p.city
-      WHERE ps.medicine_id = ?
+      WHERE ps.medicine_id = ? AND ${publicPharmacyWhere('p')}
       `,
       [req.params.id]
     ), location);
@@ -536,7 +553,7 @@ app.get('/farmacias', async (req, res, next) => {
 app.get('/farmacias/:id', async (req, res, next) => {
   try {
     const rows = hydrate('pharmacies', await query(
-      `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies WHERE id = ?`,
+      `SELECT ${PUBLIC_PHARMACY_COLUMNS} FROM pharmacies p WHERE p.id = ? AND ${publicPharmacyWhere('p')}`,
       [req.params.id]
     ));
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrada' });
@@ -575,7 +592,7 @@ app.get('/servicios', async (req, res, next) => {
     const porServicio = await query(
       `SELECT ps.servicio_id, p.id AS pid, p.name, p.city, p.estado
        FROM pharmacy_services ps JOIN pharmacies p ON p.id = ps.farmacia_id
-       WHERE ps.disponible = 'si'`
+       WHERE ps.disponible = 'si' AND ${publicPharmacyWhere('p')}`
     );
     const mapa = {};
     for (const r of porServicio) (mapa[r.servicio_id] = mapa[r.servicio_id] || []).push(r);
@@ -1550,15 +1567,16 @@ app.get('/api/offline-catalog', async (req, res, next) => {
     const updatedAt = new Date().toISOString();
     const [medications, pharmacies, cities, symptoms, availability] = await Promise.all([
       getMedications(),
-      query(`SELECT id, name, city, street, address, reference_point, phone, whatsapp, estado,
+      query(`SELECT p.id, p.name, p.city, p.street, p.address, p.reference_point, p.phone, p.whatsapp, p.estado,
                     weekly_schedule, demo_weekly_schedule, is_24h,
-                    COALESCE(latitude, (SELECT c.lat FROM cities c WHERE c.name = pharmacies.city LIMIT 1)) AS latitude,
-                    COALESCE(longitude, (SELECT c.lon FROM cities c WHERE c.name = pharmacies.city LIMIT 1)) AS longitude
-             FROM pharmacies ORDER BY name`).then((rows) => hydrate('pharmacies', rows)),
+                    COALESCE(p.latitude, (SELECT c.lat FROM cities c WHERE c.name = p.city LIMIT 1)) AS latitude,
+                    COALESCE(p.longitude, (SELECT c.lon FROM cities c WHERE c.name = p.city LIMIT 1)) AS longitude
+             FROM pharmacies p WHERE ${publicPharmacyWhere('p')} ORDER BY p.name`).then((rows) => hydrate('pharmacies', rows)),
       query('SELECT name FROM cities ORDER BY orden'),
       getSymptoms(),
-      query(`SELECT medicine_id, farmacia_id, is_available, is_demo, precio_xaf, unidad_precio
-             FROM pharmacy_public_inventory ORDER BY farmacia_id, medicine_id`),
+      query(`SELECT i.medicine_id, i.farmacia_id, i.is_available, i.is_demo, i.precio_xaf, i.unidad_precio
+             FROM pharmacy_public_inventory i JOIN pharmacies p ON p.id = i.farmacia_id
+             WHERE ${publicPharmacyWhere('p')} ORDER BY i.farmacia_id, i.medicine_id`),
     ]);
     res.json({
       updatedAt,
@@ -1613,7 +1631,9 @@ app.post('/api/farmacias/:id/seguir/estado', async (req, res, next) => {
     }
     const id = push.subscriptionId(req.params.id, endpoint);
     const rows = await query(
-      'SELECT id FROM pharmacy_push_subscriptions WHERE id = ? AND pharmacy_id = ?',
+      `SELECT s.id FROM pharmacy_push_subscriptions s
+       JOIN pharmacies p ON p.id = s.pharmacy_id
+       WHERE s.id = ? AND s.pharmacy_id = ? AND ${publicPharmacyWhere('p')}`,
       [id, req.params.id]
     );
     res.json({ following: rows.length > 0 });
@@ -1627,7 +1647,9 @@ app.post('/api/farmacias/:id/inventario-suscrito', async (req, res, next) => {
     }
     const id = push.subscriptionId(req.params.id, endpoint);
     const subscriptions = await query(
-      'SELECT id FROM pharmacy_push_subscriptions WHERE id = ? AND pharmacy_id = ?',
+      `SELECT s.id FROM pharmacy_push_subscriptions s
+       JOIN pharmacies p ON p.id = s.pharmacy_id
+       WHERE s.id = ? AND s.pharmacy_id = ? AND ${publicPharmacyWhere('p')}`,
       [id, req.params.id]
     );
     if (!subscriptions.length) {
@@ -1653,7 +1675,10 @@ app.post('/api/farmacias/:id/seguir', async (req, res, next) => {
     if (!subscription) {
       return res.status(400).json({ error: 'La suscripción del navegador no es válida.' });
     }
-    const pharmacies = await query('SELECT id FROM pharmacies WHERE id = ?', [req.params.id]);
+    const pharmacies = await query(
+      `SELECT p.id FROM pharmacies p WHERE p.id = ? AND ${publicPharmacyWhere('p')}`,
+      [req.params.id]
+    );
     if (!pharmacies.length) return res.status(404).json({ error: 'No se encontró la farmacia.' });
     const id = push.subscriptionId(req.params.id, subscription.endpoint);
     await query(
@@ -1726,7 +1751,10 @@ app.get('/api/health', (req, res) => res.json({ ok: true, ts: new Date().toISOSt
 // ---------- Redirecciones con registro de clic (estadísticas) ----------
 app.get('/r/:phId/whatsapp', async (req, res, next) => {
   try {
-    const rows = await query('SELECT whatsapp, phone FROM pharmacies WHERE id = ?', [req.params.phId]);
+    const rows = await query(
+      `SELECT p.whatsapp, p.phone FROM pharmacies p WHERE p.id = ? AND ${publicPharmacyWhere('p')}`,
+      [req.params.phId]
+    );
     if (!rows.length) return res.redirect('/');
     logEvent(req.params.phId, 'whatsapp');
     incrementAnalytics('pharmacy_contact', 'whatsapp').catch((error) => {
@@ -1737,7 +1765,10 @@ app.get('/r/:phId/whatsapp', async (req, res, next) => {
 });
 app.get('/r/:phId/telefono', async (req, res, next) => {
   try {
-    const rows = await query('SELECT phone FROM pharmacies WHERE id = ?', [req.params.phId]);
+    const rows = await query(
+      `SELECT p.phone FROM pharmacies p WHERE p.id = ? AND ${publicPharmacyWhere('p')}`,
+      [req.params.phId]
+    );
     if (!rows.length || !rows[0].phone) return res.redirect('/');
     logEvent(req.params.phId, 'telefono');
     incrementAnalytics('pharmacy_contact', 'telefono').catch((error) => {
