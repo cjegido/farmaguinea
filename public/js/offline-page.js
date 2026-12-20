@@ -73,15 +73,15 @@
     const name = label || '';
     if (name) line.append(element('strong', '', name));
     const availability = Number(row.is_available) === 1 ? 'Constaba disponible' : 'Constaba no disponible';
-    const price = row.precio_xaf == null ? '' : ' · ' + row.precio_xaf + ' XAF' + (row.unidad_precio ? ' / ' + row.unidad_precio : '');
-    line.append(element('span', 'muted small', availability + price + (Number(row.is_demo) === 1 ? ' · Simulado' : '')));
+    const price = row.precio_xaf == null ? '' : ' Â· ' + row.precio_xaf + ' XAF' + (row.unidad_precio ? ' / ' + row.unidad_precio : '');
+    line.append(element('span', 'muted small', availability + price + (Number(row.is_demo) === 1 ? ' Â· Simulado' : '')));
     return line;
   }
   function medicineCard(med, expanded) {
     const card = element('article', 'card offline-card');
-    const name = med.nombre_comercial + (med.concentracion ? ' · ' + med.concentracion : '');
+    const name = med.nombre_comercial + (med.concentracion ? ' Â· ' + med.concentracion : '');
     card.append(expanded ? element('strong', 'offline-card-title', name) : link(name, pathFor('medicamentos', med.id), 'offline-card-title'));
-    const details = [Number(med.is_product) === 1 ? 'Producto' : 'Medicamento', ...(med.principio_activo || []), med.forma].filter(Boolean).join(' · ');
+    const details = [Number(med.is_product) === 1 ? 'Producto' : 'Medicamento', ...(med.principio_activo || []), med.forma].filter(Boolean).join(' Â· ');
     card.append(element('p', 'muted small', details));
     if (Number(med.requiere_receta) === 1) card.append(element('span', 'tag receta', 'Receta'));
     const rows = (availabilityByMedicine.get(String(med.id)) || [])
@@ -91,7 +91,7 @@
     if (!rows.length) card.append(element('p', 'muted small', 'Sin disponibilidad registrada en esta copia para la ciudad elegida.'));
     (expanded ? rows : rows.slice(0, 3)).forEach(({ row, pharmacy }) => {
       const line = stockLine(row);
-      line.prepend(link(pharmacy.name + (pharmacy.city ? ' · ' + pharmacy.city : ''), pathFor('farmacias', pharmacy.id)));
+      line.prepend(link(pharmacy.name + (pharmacy.city ? ' Â· ' + pharmacy.city : ''), pathFor('farmacias', pharmacy.id)));
       card.append(line);
     });
     if (!expanded && rows.length > 3) card.append(link('Ver todas las farmacias (' + rows.length + ')', pathFor('medicamentos', med.id), 'offline-more'));
@@ -100,7 +100,7 @@
   function pharmacyCard(pharmacy, expanded) {
     const card = element('article', 'card offline-card');
     if (!expanded) card.append(link(pharmacy.name, pathFor('farmacias', pharmacy.id), 'offline-card-title'));
-    card.append(element('p', 'muted small', [pharmacy.street || pharmacy.address, pharmacy.city].filter(Boolean).join(' · ') || 'Dirección no indicada'));
+    card.append(element('p', 'muted small', [pharmacy.street || pharmacy.address, pharmacy.city].filter(Boolean).join(' Â· ') || 'DirecciÃ³n no indicada'));
     if (currentOrigin) {
       const distance = distanceKm(currentOrigin, pharmacy);
       if (distance != null) card.append(element('p', 'muted small', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
@@ -141,27 +141,27 @@
   }
   function renderPharmacies(params) {
     content.append(element('h1', '', 'Farmacias'));
-    const nearbyButton = element('button', 'btn ghost', 'Ordenar por mi ubicación');
+    const nearbyButton = element('button', 'btn ghost', 'Ordenar por mi ubicaciÃ³n');
     nearbyButton.type = 'button';
     nearbyButton.disabled = !navigator.geolocation;
     const locationStatus = element('p', 'muted small', '');
     locationStatus.setAttribute('role', 'status');
     locationStatus.setAttribute('data-offline-location-status', '');
     nearbyButton.addEventListener('click', () => {
-      locationStatus.textContent = 'Buscando ubicación…';
+      locationStatus.textContent = 'Buscando ubicaciÃ³nâ€¦';
       navigator.geolocation.getCurrentPosition((position) => {
         currentOrigin = { latitude: position.coords.latitude, longitude: position.coords.longitude };
         citySelect.value = '';
         render();
         const nextStatus = content.querySelector('[data-offline-location-status]');
-        if (nextStatus) nextStatus.textContent = 'Farmacias ordenadas por cercanía usando la copia guardada.';
+        if (nextStatus) nextStatus.textContent = 'Farmacias ordenadas por cercanÃ­a usando la copia guardada.';
       }, () => {
-        locationStatus.textContent = 'No pudimos obtener tu ubicación. Elige una ciudad para ver sus farmacias.';
+        locationStatus.textContent = 'No pudimos obtener tu ubicaciÃ³n. Elige una ciudad para ver sus farmacias.';
       }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
     });
     content.append(nearbyButton, locationStatus);
     if (params.get('guardia') === '1') {
-      content.append(element('p', 'note', 'No se puede confirmar la guardia sin conexión. La lista no está filtrada por guardia.'));
+      content.append(element('p', 'note', 'No se puede confirmar la guardia sin conexiÃ³n. La lista no estÃ¡ filtrada por guardia.'));
     }
     let pharmacies = catalog.pharmacies.filter(matchingCity);
     const neighborhoods = [...new Set(pharmacies.map((item) => String(item.street || '').trim()).filter(Boolean))]
@@ -202,15 +202,15 @@
   }
   function renderMedicine(id) {
     const med = medicineById(id);
-    content.append(link('← Volver a buscar', '/medicamentos', 'offline-back'));
-    if (!med) { content.append(element('p', 'empty', 'Esta ficha no está en la copia guardada.')); return; }
+    content.append(link('â† Volver a buscar', '/medicamentos', 'offline-back'));
+    if (!med) { content.append(element('p', 'empty', 'Esta ficha no estÃ¡ en la copia guardada.')); return; }
     content.append(element('h1', '', med.nombre_comercial), medicineCard(med, true));
     if (med.nota_ficha) content.append(element('p', 'note', med.nota_ficha));
   }
   function renderPharmacy(id) {
     const pharmacy = pharmacyById(id);
-    content.append(link('← Volver a farmacias', '/farmacias', 'offline-back'));
-    if (!pharmacy) { content.append(element('p', 'empty', 'Esta farmacia no está en la copia guardada.')); return; }
+    content.append(link('â† Volver a farmacias', '/farmacias', 'offline-back'));
+    if (!pharmacy) { content.append(element('p', 'empty', 'Esta farmacia no estÃ¡ en la copia guardada.')); return; }
     content.append(element('h1', '', pharmacy.name), pharmacyCard(pharmacy, true));
     if (pharmacy.reference_point) content.append(element('p', 'muted small', 'Referencia: ' + pharmacy.reference_point));
     if (pharmacy.schedule) content.append(element('p', 'muted small', 'Horario guardado' + (pharmacy.simulated_schedule ? ' (simulado)' : '') + ': ' + pharmacy.schedule));
@@ -219,7 +219,7 @@
     if (phone) content.append(link('Llamar a la farmacia', 'tel:' + phone, 'btn offline-call'));
     content.append(element('h2', '', 'Medicamentos y productos registrados'));
     const rows = availabilityByPharmacy.get(String(pharmacy.id)) || [];
-    if (!rows.length) content.append(element('p', 'muted', 'No hay artículos registrados en la copia guardada.'));
+    if (!rows.length) content.append(element('p', 'muted', 'No hay artÃ­culos registrados en la copia guardada.'));
     const list = element('div', 'offline-list');
     rows.forEach((row) => {
       const med = medicineById(row.medicine_id);
@@ -239,7 +239,7 @@
     let id;
     try { id = segments.length === 2 ? decodeURIComponent(segments[1]) : ''; }
     catch (error) {
-      content.append(element('p', 'empty', 'La dirección de esta ficha no es válida.'));
+      content.append(element('p', 'empty', 'La direcciÃ³n de esta ficha no es vÃ¡lida.'));
       return;
     }
     document.querySelectorAll('[data-offline-tab]').forEach((tab) => {
@@ -252,7 +252,7 @@
       if (segments.length === 2) renderPharmacy(id);
       else renderPharmacies(url.searchParams);
     } else {
-      content.append(element('h1', '', 'Esta página necesita conexión'),
+      content.append(element('h1', '', 'Esta pÃ¡gina necesita conexiÃ³n'),
         element('p', 'muted', 'Puedes seguir consultando la copia de medicamentos, productos y farmacias.'),
         link('Buscar medicamentos y productos', '/medicamentos', 'btn'));
     }
@@ -296,19 +296,19 @@
   window.addEventListener('popstate', render);
   async function refresh(connectionRestored) {
     if (connectionRestored) {
-      status.textContent = 'Conexión recuperada. Sincronizando para obtener la última versión…';
+      status.textContent = 'ConexiÃ³n recuperada. Sincronizando para obtener la Ãºltima versiÃ³nâ€¦';
     }
     try {
       setCatalog(await window.FarmaOffline.sync(true));
       lastRefresh = Date.now();
-      const onlineLink = link('Volver a la versión conectada', location.href);
+      const onlineLink = link('Volver a la versiÃ³n conectada', location.href);
       onlineLink.setAttribute('data-online-link', '');
-      status.append(connectionRestored ? ' Conexión recuperada; copia actualizada. ' : ' Copia actualizada. ', onlineLink);
+      status.append(connectionRestored ? ' ConexiÃ³n recuperada; copia actualizada. ' : ' Copia actualizada. ', onlineLink);
     } catch (error) {
-      console.warn('No se pudo actualizar la copia pública.', error);
+      console.warn('No se pudo actualizar la copia pÃºblica.', error);
       if (catalog) {
         notice();
-        status.append(' No se pudo actualizar la copia; se volverá a intentar automáticamente.');
+        status.append(' No se pudo actualizar la copia; se volverÃ¡ a intentar automÃ¡ticamente.');
       }
     }
   }
@@ -319,14 +319,14 @@
   }, 60000);
   Promise.resolve().then(() => {
     if (!window.FarmaOffline || !search) {
-      throw new Error('Faltan archivos de la consulta sin conexión. Conéctate y vuelve a abrir la aplicación.');
+      throw new Error('Faltan archivos de la consulta sin conexiÃ³n. ConÃ©ctate y vuelve a abrir la aplicaciÃ³n.');
     }
     return window.FarmaOffline.load();
   }).then((data) => {
     if (!data) {
-      status.textContent = 'No hay una copia guardada todavía.';
+      status.textContent = 'No hay una copia guardada todavÃ­a.';
       content.replaceChildren();
-      content.append(element('h1', '', 'Conexión necesaria'), element('p', 'muted', 'Conéctate una vez para guardar el catálogo en este dispositivo.'),
+      content.append(element('h1', '', 'ConexiÃ³n necesaria'), element('p', 'muted', 'ConÃ©ctate una vez para guardar el catÃ¡logo en este dispositivo.'),
         link('Intentar de nuevo', location.href, 'btn'));
       if (navigator.onLine) refresh();
       return;
@@ -340,3 +340,4 @@
     if (navigator.onLine) refresh();
   });
 })();
+
