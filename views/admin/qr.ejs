@@ -1,0 +1,61 @@
+<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+
+<div class="wrap" style="padding-top:16px">
+  <h1 style="margin:6px 0 2px">Distintivo de farmacia destacada</h1>
+  <p class="muted small" style="margin:0 0 16px">El QR abre la ficha pública de la farmacia. Para descargarlo, la farmacia debe estar verificada y cumplir los criterios de actividad y calidad que aparecen abajo.</p>
+
+  <section class="detail-card" style="margin-bottom:16px">
+    <strong>Antes de imprimir</strong>
+    <p class="muted small" style="margin:6px 0 0">Imprime el PDF en tamaño A5 y comprueba el QR con un móvil antes de colocarlo. Las visitas cuentan cada apertura del enlace QR. Un alta se atribuye si la persona crea una cuenta de farmacia dentro de los 30 días posteriores al escaneo.</p>
+  </section>
+
+  <% if (!pharmacies.length) { %>
+    <div class="empty">Todavía no hay farmacias registradas.</div>
+  <% } else { %>
+    <div class="list">
+      <% pharmacies.forEach(function(pharmacy) {
+        var active = ['activa', 'aprobada'].includes(String(pharmacy.estado || '').toLowerCase());
+        var criteria = [
+          { ok: Number(pharmacy.verified) === 1 && active, label: 'Farmacia activa y autorización verificada por FarmaGuinea', detail: pharmacy.estado || 'Sin estado' },
+          { ok: Number(pharmacy.medicine_count) >= 100, label: '100 medicamentos con disponibilidad publicada', detail: Number(pharmacy.medicine_count || 0) + ' / 100' },
+          { ok: Number(pharmacy.medicine_category_count) >= 3, label: 'Medicamentos en al menos 3 categorías', detail: Number(pharmacy.medicine_category_count || 0) + ' / 3' },
+          { ok: Number(pharmacy.product_count) >= 5, label: '5 productos con stock publicado', detail: Number(pharmacy.product_count || 0) + ' / 5' },
+          { ok: Number(pharmacy.has_whatsapp) === 1, label: 'Número de WhatsApp en el perfil público', detail: Number(pharmacy.has_whatsapp) === 1 ? 'Añadido' : 'Pendiente' },
+          { ok: Number(pharmacy.profile_complete) === 1, label: 'Perfil completo: ciudad, dirección, contacto y horario', detail: Number(pharmacy.profile_complete) === 1 ? 'Completo' : 'Pendiente' },
+          { ok: Number(pharmacy.inventory_recent) === 1, label: 'Inventario actualizado en los últimos 30 días', detail: Number(pharmacy.inventory_recent) === 1 ? 'Actualizado' : 'Pendiente' },
+        ];
+        var eligible = criteria.every(function(item) { return item.ok; });
+      %>
+        <article class="row-item" style="display:block;margin-bottom:12px">
+          <div style="flex:1 1 220px">
+            <strong><%= pharmacy.name %></strong>
+            <div class="muted small"><%= pharmacy.city || 'Ciudad no indicada' %></div>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+              <span class="badge <%= active ? 'open' : 'unknown' %>"><%= pharmacy.estado || 'Sin estado' %></span>
+              <span class="badge <%= Number(pharmacy.verified) === 1 ? 'open' : 'unknown' %>"><%= Number(pharmacy.verified) === 1 ? 'Verificada' : 'No verificada' %></span>
+            </div>
+          </div>
+          <ul style="list-style:none;padding:0;margin:12px 0;display:grid;gap:6px">
+            <% criteria.forEach(function(item) { %>
+              <li class="small" style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line,#e2e8f0);padding-top:6px">
+                <span><strong style="color:<%= item.ok ? 'var(--primary,#07865f)' : 'var(--muted,#64748b)' %>"><%= item.ok ? '✓' : '○' %></strong> <%= item.label %></span>
+                <span class="muted" style="white-space:nowrap"><%= item.detail %></span>
+              </li>
+            <% }) %>
+          </ul>
+          <div class="small" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+            <span><strong><%= Number(pharmacy.badgeCounts.scans || 0) %></strong> escaneos</span>
+            <span><strong><%= Number(pharmacy.badgeCounts.registrations || 0) %></strong> altas atribuidas</span>
+            <% if (eligible) { %>
+              <a class="btn" style="margin-left:auto" href="/selema/farmacias/<%= encodeURIComponent(String(pharmacy.id)) %>/distintivo.pdf">Descargar PDF A5</a>
+            <% } else { %>
+              <span class="muted" style="margin-left:auto">Completa los criterios para habilitar el PDF</span>
+            <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-footer') %>

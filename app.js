@@ -26,6 +26,7 @@ const { scanAndResolveMedicine, BarcodeError } = require('./src/barcodeScannerSe
 const { saveBatch, InventoryError } = require('./src/inventory');
 const { PRODUCT_CATEGORIES, saveProduct } = require('./src/pharmacy-products');
 const passwordRecovery = require('./src/password-recovery');
+const { createPharmacyBadgePdf } = require('./src/pharmacy-badge-pdf');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -541,6 +542,12 @@ app.get('/farmacias/:id', async (req, res, next) => {
     if (!rows.length) return res.status(404).render('404', { title: 'No encontrada' });
     const ph = rows[0];
     logEvent(ph.id, 'view');
+    if (req.query.badge === '1' && !analyticsOptedOut(req)) {
+      req.session.badgeReferral = { pharmacyId: String(ph.id), scannedAt: Date.now() };
+      incrementAnalytics('badge_scan', String(ph.id)).catch((error) => {
+        console.error('[analytics] No se pudo registrar un escaneo de distintivo:', error.message);
+      });
+    }
     const servicios = await query(
       `SELECT ps.*, sc.nombre, sc.icono, sc.categoria
        FROM pharmacy_services ps JOIN services_catalog sc ON sc.id = ps.servicio_id
@@ -798,6 +805,13 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       telefono: accountPhone, pharmacy_id: phId,
       rol: 'farmacia', estado: 'pendiente',
     });
+    const badgeReferral = req.session.badgeReferral;
+    if (badgeReferral && !analyticsOptedOut(req) && Date.now() - Number(badgeReferral.scannedAt) <= 30 * 24 * 60 * 60 * 1000) {
+      incrementAnalytics('badge_registration', String(badgeReferral.pharmacyId)).catch((error) => {
+        console.error('[analytics] No se pudo atribuir un alta a un distintivo:', error.message);
+      });
+    }
+    delete req.session.badgeReferral;
     const phInfo = { name: form.farmacia, city: form.city, license: form.license_number };
     const userInfo = { nombre: form.nombre, email: form.email };
     mail.notifyAdminNewPharmacy(phInfo, userInfo).catch(() => {});
@@ -1230,6 +1244,109 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
       pages,
       days,
     });
+  } catch (error) { next(error); }
+});
+
+app.get('/selema/codigos-qr', requireAdminArea, async (req, res, next) => {
+  try {
+    const pharmacies = await query(
+      `SELECT p.id, p.name, p.city, p.estado, p.verified,
+         (SELECT COUNT(DISTINCT i.medicine_id)
+          FROM pharmacy_public_inventory i JOIN medications m ON m.id = i.medicine_id
+          WHERE i.farmacia_id = p.id AND i.is_available = 1 AND m.activo = 1) AS medicine_count,
+         (SELECT COUNT(DISTINCT LOWER(TRIM(m.categoria)))
+          FROM pharmacy_public_inventory i JOIN medications m ON m.id = i.medicine_id
+          WHERE i.farmacia_id = p.id AND i.is_available = 1 AND m.activo = 1
+            AND m.categoria IS NOT NULL AND TRIM(m.categoria) <> '') AS medicine_category_count,
+         (SELECT COUNT(*) FROM pharmacy_products pp
+          WHERE pp.pharmacy_id = p.id AND pp.stock_quantity > 0) AS product_count,
+         CASE WHEN p.whatsapp IS NOT NULL AND TRIM(p.whatsapp) <> '' THEN 1 ELSE 0 END AS has_whatsapp,
+         CASE WHEN p.city IS NOT NULL AND TRIM(p.city) <> ''
+           AND (COALESCE(NULLIF(TRIM(p.street), ''), NULLIF(TRIM(p.address), '')) IS NOT NULL)
+           AND (COALESCE(NULLIF(TRIM(p.phone), ''), NULLIF(TRIM(p.whatsapp), '')) IS NOT NULL)
+           AND p.weekly_schedule IS NOT NULL AND JSON_LENGTH(p.weekly_schedule) > 0
+           THEN 1 ELSE 0 END AS profile_complete,
+         CASE WHEN EXISTS (
+           SELECT 1 FROM pharmacy_inventory_batches b
+           WHERE b.pharmacy_id = p.id AND b.client_updated_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+         ) OR EXISTS (
+           SELECT 1 FROM pharmacy_manual_medicine_batches mb
+           WHERE mb.pharmacy_id = p.id AND mb.client_updated_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+         ) OR EXISTS (
+           SELECT 1 FROM pharmacy_products pp
+           WHERE pp.pharmacy_id = p.id AND pp.client_updated_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+         ) THEN 1 ELSE 0 END AS inventory_recent
+       FROM pharmacies p ORDER BY p.name`
+    );
+    const badgeCounts = await query(
+      `SELECT event_name, dimension, SUM(event_count) AS total
+       FROM analytics_daily
+       WHERE event_name IN ('badge_scan', 'badge_registration')
+       GROUP BY event_name, dimension`
+    );
+    const countsByPharmacy = Object.create(null);
+    badgeCounts.forEach((row) => {
+      const id = String(row.dimension || '');
+      if (!countsByPharmacy[id]) countsByPharmacy[id] = { scans: 0, registrations: 0 };
+      if (row.event_name === 'badge_scan') countsByPharmacy[id].scans = Number(row.total) || 0;
+      if (row.event_name === 'badge_registration') countsByPharmacy[id].registrations = Number(row.total) || 0;
+    });
+    pharmacies.forEach((pharmacy) => {
+      pharmacy.badgeCounts = countsByPharmacy[String(pharmacy.id)] || { scans: 0, registrations: 0 };
+    });
+    res.render('admin/qr', { title: 'Distintivos QR · Admin', pharmacies });
+  } catch (error) { next(error); }
+});
+
+app.get('/selema/farmacias/:phId/distintivo.pdf', requireAdminArea, async (req, res, next) => {
+  try {
+    const rows = await query(
+      `SELECT p.id, p.name, p.city, p.estado, p.verified,
+         (SELECT COUNT(DISTINCT i.medicine_id)
+          FROM pharmacy_public_inventory i JOIN medications m ON m.id = i.medicine_id
+          WHERE i.farmacia_id = p.id AND i.is_available = 1 AND m.activo = 1) AS medicine_count,
+         (SELECT COUNT(DISTINCT LOWER(TRIM(m.categoria)))
+          FROM pharmacy_public_inventory i JOIN medications m ON m.id = i.medicine_id
+          WHERE i.farmacia_id = p.id AND i.is_available = 1 AND m.activo = 1
+            AND m.categoria IS NOT NULL AND TRIM(m.categoria) <> '') AS medicine_category_count,
+         (SELECT COUNT(*) FROM pharmacy_products pp
+          WHERE pp.pharmacy_id = p.id AND pp.stock_quantity > 0) AS product_count,
+         CASE WHEN p.whatsapp IS NOT NULL AND TRIM(p.whatsapp) <> '' THEN 1 ELSE 0 END AS has_whatsapp,
+         CASE WHEN p.city IS NOT NULL AND TRIM(p.city) <> ''
+           AND (COALESCE(NULLIF(TRIM(p.street), ''), NULLIF(TRIM(p.address), '')) IS NOT NULL)
+           AND (COALESCE(NULLIF(TRIM(p.phone), ''), NULLIF(TRIM(p.whatsapp), '')) IS NOT NULL)
+           AND p.weekly_schedule IS NOT NULL AND JSON_LENGTH(p.weekly_schedule) > 0
+           THEN 1 ELSE 0 END AS profile_complete,
+         CASE WHEN EXISTS (
+           SELECT 1 FROM pharmacy_inventory_batches b
+           WHERE b.pharmacy_id = p.id AND b.client_updated_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+         ) OR EXISTS (
+           SELECT 1 FROM pharmacy_manual_medicine_batches mb
+           WHERE mb.pharmacy_id = p.id AND mb.client_updated_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+         ) OR EXISTS (
+           SELECT 1 FROM pharmacy_products pp
+           WHERE pp.pharmacy_id = p.id AND pp.client_updated_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+         ) THEN 1 ELSE 0 END AS inventory_recent
+       FROM pharmacies p WHERE p.id = ? LIMIT 1`,
+      [req.params.phId]
+    );
+    if (!rows.length) return res.status(404).send('No se encontró la farmacia.');
+    const pharmacy = rows[0];
+    const eligible = Number(pharmacy.verified) === 1 && ['activa', 'aprobada'].includes(String(pharmacy.estado || '').toLowerCase()) &&
+      Number(pharmacy.medicine_count) >= 100 && Number(pharmacy.medicine_category_count) >= 3 &&
+      Number(pharmacy.product_count) >= 5 && Number(pharmacy.has_whatsapp) === 1 &&
+      Number(pharmacy.profile_complete) === 1 && Number(pharmacy.inventory_recent) === 1;
+    if (!eligible) return res.status(409).send('El distintivo requiere cumplir todos los criterios de verificación, catálogo y perfil.');
+
+    const pdf = await createPharmacyBadgePdf(pharmacy);
+    const filename = `farmaguinea-destacada-${String(pharmacy.id).replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.send(pdf);
   } catch (error) { next(error); }
 });
 
