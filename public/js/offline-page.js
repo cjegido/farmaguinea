@@ -8,7 +8,6 @@
   let pharmaciesById;
   let medicinesById;
   let availabilityByMedicine;
-  let availabilityByPharmacy;
   let currentOrigin = null;
   let lastRefresh = 0;
 
@@ -209,7 +208,7 @@
   }
   function renderPharmacy(id) {
     const pharmacy = pharmacyById(id);
-    content.append(link('← Volver a farmacias', '/farmacias', 'offline-back'));
+    content.append(link('Volver a farmacias', '/farmacias', 'offline-back'));
     if (!pharmacy) { content.append(element('p', 'empty', 'Esta farmacia no está en la copia guardada.')); return; }
     content.append(element('h1', '', pharmacy.name), pharmacyCard(pharmacy, true));
     if (pharmacy.reference_point) content.append(element('p', 'muted small', 'Referencia: ' + pharmacy.reference_point));
@@ -217,18 +216,7 @@
     else if (Number(pharmacy.is_24h) === 1) content.append(element('p', 'muted small', 'Horario guardado: 24 horas.'));
     const phone = String(pharmacy.phone || pharmacy.whatsapp || '').replace(/[^\d+]/g, '');
     if (phone) content.append(link('Llamar a la farmacia', 'tel:' + phone, 'btn offline-call'));
-    content.append(element('h2', '', 'Medicamentos y productos registrados'));
-    const rows = availabilityByPharmacy.get(String(pharmacy.id)) || [];
-    if (!rows.length) content.append(element('p', 'muted', 'No hay artículos registrados en la copia guardada.'));
-    const list = element('div', 'offline-list');
-    rows.forEach((row) => {
-      const med = medicineById(row.medicine_id);
-      if (!med) return;
-      const card = element('article', 'card offline-card');
-      card.append(link(med.nombre_comercial, pathFor('medicamentos', med.id), 'offline-card-title'), stockLine(row));
-      list.append(card);
-    });
-    content.append(list);
+    content.append(element('p', 'note', 'La lista de medicamentos y productos requiere conexión y una suscripción activa a esta farmacia.'));
   }
   function render() {
     if (!catalog) return;
@@ -262,13 +250,10 @@
     pharmaciesById = new Map(data.pharmacies.map((item) => [String(item.id), item]));
     medicinesById = new Map(data.medications.map((item) => [String(item.id), item]));
     availabilityByMedicine = new Map();
-    availabilityByPharmacy = new Map();
     data.availability.forEach((row) => {
-      for (const [index, id] of [[availabilityByMedicine, row.medicine_id], [availabilityByPharmacy, row.farmacia_id]]) {
-        const key = String(id);
-        if (!index.has(key)) index.set(key, []);
-        index.get(key).push(row);
-      }
+      const key = String(row.medicine_id);
+      if (!availabilityByMedicine.has(key)) availabilityByMedicine.set(key, []);
+      availabilityByMedicine.get(key).push(row);
     });
     let savedCity = '';
     try { savedCity = localStorage.getItem('fg_offline_city') || ''; }

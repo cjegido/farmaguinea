@@ -309,6 +309,79 @@
     var pushConfigError = null;
     var followStateKnown = false;
     var pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    var pharmacyInventoryRoot = document.querySelector('[data-pharmacy-inventory]');
+    function showInventoryMessage(message) {
+      if (!pharmacyInventoryRoot) return;
+      pharmacyInventoryRoot.replaceChildren();
+      var note = document.createElement('div');
+      note.className = 'empty';
+      note.textContent = message;
+      pharmacyInventoryRoot.appendChild(note);
+    }
+    function loadSubscribedInventory(subscription) {
+      if (!pharmacyInventoryRoot || !subscription) return Promise.resolve();
+      showInventoryMessage('Cargando medicamentos y productos…');
+      return fetchJson('/api/farmacias/' + encodeURIComponent(pharmacyId) + '/inventario-suscrito', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      }).then(function (data) {
+        pharmacyInventoryRoot.replaceChildren();
+        if (!data.medicines.length) {
+          showInventoryMessage('Esta farmacia todavía no ha publicado artículos.');
+          return;
+        }
+        var list = document.createElement('ul');
+        list.className = 'pharmacy-medicine-list';
+        data.medicines.forEach(function (medicine) {
+          var item = document.createElement('li');
+          item.className = 'pharmacy-medicine-row';
+          var main = document.createElement('div');
+          main.className = 'pharmacy-medicine-main';
+          var name = document.createElement('a');
+          name.className = 'pharmacy-medicine-name';
+          name.href = '/medicamentos/' + encodeURIComponent(medicine.medicine_id);
+          name.textContent = medicine.nombre_comercial + (medicine.concentracion ? ' · ' + medicine.concentracion : '');
+          main.appendChild(name);
+          var detail = document.createElement('div');
+          detail.className = 'muted small pharmacy-medicine-detail';
+          detail.textContent = medicine.is_product ? 'Producto' : [medicine.principio_activo, medicine.forma].filter(Boolean).join(' · ');
+          main.appendChild(detail);
+          var meta = document.createElement('div');
+          meta.className = 'pharmacy-medicine-meta';
+          var availability = document.createElement('span');
+          availability.className = 'tag' + (Number(medicine.is_available) === 1 ? ' ok' : '');
+          availability.textContent = Number(medicine.is_available) === 1 ? 'Disponible' : 'No disponible';
+          if (medicine.precio_xaf != null) {
+            var price = document.createElement('strong');
+            price.className = 'availability-price';
+            price.textContent = medicine.precio_xaf + ' XAF' + (medicine.unidad_precio ? ' / ' + medicine.unidad_precio : '');
+            meta.appendChild(price);
+          } else {
+            var consult = document.createElement('span');
+            consult.className = 'muted small';
+            consult.textContent = 'Consultar';
+            meta.appendChild(consult);
+          }
+          meta.appendChild(availability);
+          if (medicine.is_demo) {
+            var demo = document.createElement('span');
+            demo.className = 'demo-badge';
+            demo.textContent = 'Demo';
+            meta.appendChild(demo);
+          }
+          item.append(main, meta);
+          list.appendChild(item);
+        });
+        var card = document.createElement('div');
+        card.className = 'card';
+        card.style.padding = '2px 14px';
+        card.appendChild(list);
+        pharmacyInventoryRoot.appendChild(card);
+      }).catch(function (error) {
+        showInventoryMessage(error.message || 'No se pudo comprobar la suscripción. Conéctate e inténtalo de nuevo.');
+      });
+    }
     function setFollowStatus(text, following) {
       followStatus.textContent = text;
       if (following !== undefined) {
@@ -316,6 +389,7 @@
         followButton.setAttribute('aria-pressed', following ? 'true' : 'false');
         followButton.textContent = following ? 'Desactivar avisos' : 'Activar avisos';
         followStateKnown = true;
+        if (!following) showInventoryMessage('Activa los avisos de esta farmacia para consultar sus medicamentos y productos.');
       }
       updateFollowButton();
     }
@@ -347,6 +421,7 @@
       if (!pushSupported) {
         followStateKnown = true;
         followStatus.textContent = 'Para activar avisos, usa un navegador compatible y actualizado.';
+        showInventoryMessage('Activa los avisos desde un navegador compatible para consultar esta lista.');
         updateFollowButton();
         return;
       }
@@ -367,10 +442,11 @@
         }).then(function (data) {
           setFollowStatus(
             data.following
-              ? 'Avisos activados para los nuevos medicamentos de esta farmacia.'
+              ? 'Suscripción activa para esta farmacia.'
               : pushConfigError ? pushConfigError.message : 'Pulsa «Activar avisos» y permite las notificaciones para saber cuándo añada medicamentos.',
             data.following
           );
+          if (data.following) loadSubscribedInventory(subscription);
         });
       }).catch(function (error) {
         followStateKnown = true;
@@ -432,9 +508,10 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ subscription: newSubscription.toJSON() }),
-              });
-            }).then(function () {
-              setFollowStatus('Avisos activados para los nuevos medicamentos de esta farmacia.', true);
+              }).then(function () { return newSubscription; });
+            }).then(function (newSubscription) {
+              setFollowStatus('Suscripción activa para esta farmacia.', true);
+              return loadSubscribedInventory(newSubscription);
             });
           });
         });

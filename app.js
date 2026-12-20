@@ -547,14 +547,6 @@ app.get('/farmacias/:id', async (req, res, next) => {
        WHERE ps.farmacia_id = ?`,
       [ph.id]
     );
-    const medicines = await query(
-      `SELECT m.id AS medicine_id, m.nombre_comercial, m.concentracion,
-              ps.is_demo, ps.precio_xaf, ps.unidad_precio, ps.is_available
-       FROM pharmacy_public_inventory ps JOIN medications m ON m.id = ps.medicine_id
-       WHERE ps.farmacia_id = ? AND m.activo = 1
-       ORDER BY m.nombre_comercial`,
-      [ph.id]
-    );
     res.render('farmacia', {
       title: `${ph.name} · FarmaGuinea`,
       ph,
@@ -565,7 +557,6 @@ app.get('/farmacias/:id', async (req, res, next) => {
       hoyKey: oh.nowParts().dayKey,
       proximasGuardias: ph.demo_weekly_schedule ? [] : oh.upcomingDutyShifts(ph),
       servicios,
-      medicines,
       waLink,
     });
   } catch (e) { next(e); }
@@ -1509,6 +1500,34 @@ app.post('/api/farmacias/:id/seguir/estado', async (req, res, next) => {
       [id, req.params.id]
     );
     res.json({ following: rows.length > 0 });
+  } catch (error) { next(error); }
+});
+app.post('/api/farmacias/:id/inventario-suscrito', async (req, res, next) => {
+  try {
+    const endpoint = req.body && req.body.endpoint;
+    if (!push.isTrustedEndpoint(endpoint)) {
+      return res.status(403).json({ error: 'Activa los avisos de esta farmacia para consultar su lista.' });
+    }
+    const id = push.subscriptionId(req.params.id, endpoint);
+    const subscriptions = await query(
+      'SELECT id FROM pharmacy_push_subscriptions WHERE id = ? AND pharmacy_id = ?',
+      [id, req.params.id]
+    );
+    if (!subscriptions.length) {
+      return res.status(403).json({ error: 'Activa los avisos de esta farmacia para consultar su lista.' });
+    }
+    const medicines = hydrate('medications', await query(
+      `SELECT m.id AS medicine_id, m.nombre_comercial, m.concentracion,
+              m.principio_activo, m.forma,
+              EXISTS(SELECT 1 FROM pharmacy_products pp WHERE pp.catalog_id = m.id) AS is_product,
+              ps.is_demo, ps.precio_xaf, ps.unidad_precio, ps.is_available
+       FROM pharmacy_public_inventory ps
+       JOIN medications m ON m.id = ps.medicine_id
+       WHERE ps.farmacia_id = ? AND m.activo = 1
+       ORDER BY m.nombre_comercial`,
+      [req.params.id]
+    ));
+    res.json({ medicines });
   } catch (error) { next(error); }
 });
 app.post('/api/farmacias/:id/seguir', async (req, res, next) => {

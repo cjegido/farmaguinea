@@ -107,31 +107,10 @@
   <% } %>
 
   <h2 class="section-title">Medicamentos y productos</h2>
-  <p class="muted small" style="margin:-6px 2px 10px">Confirma existencias y precio con la farmacia.</p>
-  <% if (medicines && medicines.length) { %>
-    <div class="card" style="padding:2px 14px">
-      <ul class="pharmacy-medicine-list">
-        <% medicines.forEach(function(m){ %>
-          <% var nombreLower = String(m.nombre_comercial || '').toLowerCase(); %>
-          <% var conc = String(m.concentracion || '').trim(); %>
-          <% var mostrarConc = conc && !nombreLower.includes(conc.toLowerCase()); %>
-          <li class="pharmacy-medicine-row">
-            <div class="pharmacy-medicine-main">
-              <a class="pharmacy-medicine-name" href="/medicamentos/<%= m.medicine_id %>"><%= m.nombre_comercial %><% if (mostrarConc) { %> · <%= conc %><% } %></a>
-            </div>
-            <div class="pharmacy-medicine-meta">
-              <% if (m.precio_xaf != null) { %><strong class="availability-price"><%= m.precio_xaf %> XAF<% if (m.unidad_precio) { %> / <%= m.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Consultar</span><% } %>
-              <span class="tag <%= Number(m.is_available) === 1 ? 'ok' : '' %>"><%= Number(m.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
-              <% if (Number(m.is_demo) === 1) { %><span class="demo-badge">Demo</span><% } %>
-            </div>
-          </li>
-        <% }) %>
-      </ul>
-    </div>
-  <% } else { %>
-    <div class="empty">Esta farmacia aún no ha publicado artículos.<% if (ph.phone || wa) { %> Contacta con ella para consultar disponibilidad.<% } %></div>
-  <% } %>
-
+  <p class="muted small" style="margin:-6px 2px 10px">La lista de articulos publicados se muestra a quienes activan los avisos de esta farmacia.</p>
+  <div data-pharmacy-inventory data-pharmacy-id="<%= ph.id %>" aria-live="polite">
+    <div class="empty" data-pharmacy-inventory-message><% if (isDemo) { %>Esta farmacia de prueba no admite suscripciones y no muestra su lista de artículos.<% } else { %>Activa los avisos de esta farmacia para consultar sus medicamentos y productos.<% } %></div>
+  </div>
   <!-- Ubicación / mapa -->
   <h2 class="section-title">Ubicación</h2>
   <% if (ph.latitude && ph.longitude) { %>

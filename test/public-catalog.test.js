@@ -344,7 +344,7 @@ test('onboarding requires a city when no location is detected', async () => {
   assert.match(html, /data-onb-use-location/);
 });
 
-test('demo pharmacy profile clearly distinguishes simulated stock and services', async () => {
+test('demo pharmacy profile does not expose its medicine list without a subscription', async () => {
   const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
     ...common,
     ph: { id: 'demo', name: 'Farmacia de prueba', city: 'Bata', estado: 'demo', verified: 0 },
@@ -358,10 +358,9 @@ test('demo pharmacy profile clearly distinguishes simulated stock and services',
   });
 
   assert.match(html, /Farmacia de prueba/);
-  assert.match(html, /medicamentos, precios y servicios son simulados/);
-  assert.match(html, /Simulado/);
-  assert.match(html, /class="demo-badge">Simulado/);
-  assert.match(html, /50 XAF \/ tira/);
+  assert.match(html, /horarios, precios, servicios y existencias son ejemplos/);
+  assert.match(html, /no muestra su lista de art/);
+  assert.doesNotMatch(html, /Paracetamol|50 XAF \/ tira/);
   assert.doesNotMatch(html, /data-pharmacy-follow/);
 });
 
@@ -375,7 +374,7 @@ test('service listings identify simulated pharmacy services', async () => {
   assert.match(html, /Servicio simulado/);
 });
 
-test('pharmacy profile lists medicines and offers browser follow', async () => {
+test('pharmacy profile hides medicines until browser follow is active', async () => {
   const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
     ...common,
     waLink: () => 'https://wa.me/240555123456',
@@ -415,8 +414,7 @@ test('pharmacy profile lists medicines and offers browser follow', async () => {
   assert.match(html, /Cerrada · horario simulado/);
   assert.match(html, /Abre hoy a las 16:00/);
   assert.match(html, /Medicamentos y productos/);
-  assert.match(html, /Paracetamol/);
-  assert.match(html, /Ibuprofeno/);
-  assert.match(html, /1200 XAF/);
-  assert.match(html, /No disponible/);
+  assert.match(html, /data-pharmacy-inventory/);
+  assert.match(html, /Activa los avisos de esta farmacia para consultar sus medicamentos y productos/);
+  assert.doesNotMatch(html, /Paracetamol|Ibuprofeno|1200 XAF|No disponible/);
 });
