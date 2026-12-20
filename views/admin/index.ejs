@@ -1,5 +1,13 @@
 <%- include('../partials/admin-header', { title, isAdmin:true }) %>
 
+<%
+  const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
+  const listaFarmacias = Array.isArray(farmacias) ? farmacias : [];
+  const listaPendientes = Array.isArray(pendientes) ? pendientes : [];
+  const cuentasOperativas = listaUsuarios.filter(u => (u.rol || '').toLowerCase() !== 'admin');
+  const cuentasAdmin = listaUsuarios.filter(u => (u.rol || '').toLowerCase() === 'admin');
+%>
+
 <div class="wrap admin-wrap" style="padding-top:16px">
   <div class="admin-head">
     <div>
@@ -19,20 +27,20 @@
   <!-- KPIs como filtros rápidos -->
   <div class="stat-row" style="margin:14px 0 18px" role="tablist" aria-label="Filtros rápidos">
     <button type="button" class="stat-tile is-filter active" data-tab="pendientes">
-      <b><%= pendientes.length %></b><span>Pendientes</span>
+      <b><%= listaPendientes.length %></b><span>Pendientes</span>
     </button>
     <button type="button" class="stat-tile is-filter" data-tab="farmacias">
-      <b><%= farmacias.length %></b><span>Farmacias</span>
+      <b><%= listaFarmacias.length %></b><span>Farmacias</span>
     </button>
     <button type="button" class="stat-tile is-filter" data-tab="cuentas">
-      <b><%= usuarios.length %></b><span>Cuentas</span>
+      <b><%= cuentasOperativas.length %></b><span>Cuentas</span>
     </button>
     <button type="button" class="stat-tile is-filter" data-tab="push">
       <b>Push</b><span>Prueba QA</span>
     </button>
   </div>
 
-  <!-- Barra de búsqueda (para pendientes, farmacias y cuentas) -->
+  <!-- Barra de búsqueda y filtros -->
   <div class="admin-toolbar" id="adminToolbar">
     <input
       id="adminSearch"
@@ -47,16 +55,21 @@
       <option value="activa">Activa / Aprobada</option>
       <option value="suspendida">Suspendida</option>
     </select>
+    <select id="adminRolFilter" class="inp" style="max-width:180px;display:none" aria-label="Filtrar por rol">
+      <option value="">Todos los roles</option>
+      <option value="farmacia">Farmacia</option>
+      <option value="usuario">Usuario</option>
+    </select>
   </div>
 
   <!-- 1. PENDIENTES DE APROBACIÓN -->
   <section data-panel="pendientes">
-    <h2 class="section-title" style="margin:16px 0 10px">Pendientes de aprobación (<%= pendientes.length %>)</h2>
-    <% if (!pendientes.length) { %>
+    <h2 class="section-title" style="margin:16px 0 10px">Pendientes de aprobación (<%= listaPendientes.length %>)</h2>
+    <% if (!listaPendientes.length) { %>
       <div class="empty">No hay solicitudes pendientes.</div>
     <% } else { %>
       <div class="list">
-        <% pendientes.forEach(function(u){ %>
+        <% listaPendientes.forEach(function(u){ %>
           <% const estadoNorm = (u.estado || 'pendiente').toLowerCase(); %>
           <article
             class="row-item admin-card"
@@ -93,14 +106,14 @@
     <% } %>
   </section>
 
-  <!-- 2. FARMACIAS REGISTRADAS (con ficha colapsable) -->
+  <!-- 2. FARMACIAS REGISTRADAS -->
   <section data-panel="farmacias" hidden>
-    <h2 class="section-title" style="margin:16px 0 10px">Farmacias registradas (<%= farmacias.length %>)</h2>
-    <% if (!farmacias.length) { %>
+    <h2 class="section-title" style="margin:16px 0 10px">Farmacias registradas (<%= listaFarmacias.length %>)</h2>
+    <% if (!listaFarmacias.length) { %>
       <div class="empty">Todavía no hay farmacias registradas.</div>
     <% } else { %>
       <div class="list">
-        <% farmacias.forEach(function(ph){ %>
+        <% listaFarmacias.forEach(function(ph){ %>
           <% const est = (ph.estado || '').toLowerCase(); %>
           <% const isActiva = est === 'activa' || est === 'aprobada'; %>
           <article
@@ -155,31 +168,38 @@
     <% } %>
   </section>
 
-  <!-- 3. TODAS LAS CUENTAS -->
+  <!-- 3. CUENTAS OPERATIVAS Y DE ADMINISTRACIÓN SEPARADAS -->
   <section data-panel="cuentas" hidden>
-    <h2 class="section-title" style="margin:16px 0 10px">Todas las cuentas (<%= usuarios.length %>)</h2>
-    <div class="list">
-      <% usuarios.forEach(function(u){ %>
-        <% const est = (u.estado || '').toLowerCase(); %>
-        <div
-          class="row-item admin-row-compact"
-          data-search="<%= [u.ph_name, u.nombre, u.email, u.rol].filter(Boolean).join(' ').toLowerCase() %>"
-          data-estado="<%= est %>"
-        >
-          <div style="min-width:0">
-            <strong><%= u.ph_name || u.nombre %></strong>
-            <div class="muted small"><%= u.email %> · <%= u.rol %></div>
-          </div>
-          <div class="admin-card-actions">
-            <% if (est === 'activa') { %>
-              <span class="badge open">Activa</span>
-            <% } else if (est === 'pendiente') { %>
-              <span class="badge unknown">Pendiente</span>
-            <% } else { %>
-              <span class="badge closed">Suspendida</span>
-            <% } %>
+    <div class="admin-section-head">
+      <h2 class="section-title" style="margin:16px 0 10px">Cuentas de farmacia y usuarios (<%= cuentasOperativas.length %>)</h2>
+    </div>
 
-            <% if (u.rol !== 'admin') { %>
+    <% if (!cuentasOperativas.length) { %>
+      <div class="empty" style="margin-bottom:18px">No hay cuentas operativas registradas.</div>
+    <% } else { %>
+      <div class="list" style="margin-bottom:22px">
+        <% cuentasOperativas.forEach(function(u){ %>
+          <% const est = (u.estado || '').toLowerCase(); %>
+          <% const rolNorm = (u.rol || 'usuario').toLowerCase(); %>
+          <div
+            class="row-item admin-row-compact"
+            data-search="<%= [u.ph_name, u.nombre, u.email, u.rol].filter(Boolean).join(' ').toLowerCase() %>"
+            data-estado="<%= est %>"
+            data-rol="<%= rolNorm %>"
+          >
+            <div style="min-width:0">
+              <strong><%= u.ph_name || u.nombre %></strong>
+              <div class="muted small"><%= u.email %> · <%= u.rol %></div>
+            </div>
+            <div class="admin-card-actions">
+              <% if (est === 'activa') { %>
+                <span class="badge open">Activa</span>
+              <% } else if (est === 'pendiente') { %>
+                <span class="badge unknown">Pendiente</span>
+              <% } else { %>
+                <span class="badge closed">Suspendida</span>
+              <% } %>
+
               <% if (est === 'activa') { %>
                 <form method="post" action="/selema/usuarios/<%= u.id %>/suspender" onsubmit="return confirm('¿Suspender esta cuenta?')">
                   <button class="btn" type="submit">Suspender</button>
@@ -189,11 +209,32 @@
                   <button class="btn wa" type="submit">Activar</button>
                 </form>
               <% } %>
-            <% } %>
+            </div>
           </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <details class="admin-system-box">
+      <summary class="small" style="cursor:pointer;font-weight:600">
+        Cuentas de administración del sistema (<%= cuentasAdmin.length %>) · Solo lectura
+      </summary>
+      <% if (!cuentasAdmin.length) { %>
+        <div class="muted small" style="margin-top:8px">No hay cuentas de administrador registradas.</div>
+      <% } else { %>
+        <div class="list" style="margin-top:10px">
+          <% cuentasAdmin.forEach(function(u){ %>
+            <div class="row-item admin-row-compact" style="opacity:.92">
+              <div style="min-width:0">
+                <strong><%= u.nombre || 'Admin' %></strong>
+                <div class="muted small"><%= u.email %> · admin</div>
+              </div>
+              <span class="badge open">Activa</span>
+            </div>
+          <% }) %>
         </div>
-      <% }) %>
-    </div>
+      <% } %>
+    </details>
   </section>
 
   <!-- 4. HERRAMIENTA QA: PUSH -->
@@ -220,7 +261,7 @@
         </div>
       <% } %>
 
-      <% if (pharmaciesForPushTest.length) { %>
+      <% if (pharmaciesForPushTest && pharmaciesForPushTest.length) { %>
         <form method="post" action="/selema/notificaciones/test" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia elegida. ¿Continuar?')" class="admin-push-form">
           <input type="hidden" name="push_test_token" value="<%= pushTestToken %>">
           <label class="fld" style="flex:1">Farmacia
@@ -247,52 +288,9 @@
   .stat-tile.is-filter.active{border-color:var(--primary,#0f766e);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary,#0f766e) 18%,transparent)}
   .admin-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
   .admin-toolbar .inp{flex:1;min-width:220px}
+  .admin-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .admin-card{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
   .admin-card-main{flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px}
   .admin-card-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .admin-card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .admin-row-compact{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-  .admin-details-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border,#e5e7eb)}
-  .admin-link{color:var(--primary);font-weight:600}
-  .admin-push-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
-  @media (max-width:640px){.admin-card-actions .btn{width:100%;text-align:center}}
-</style>
-
-<script>
-  (function(){
-    const tabs = Array.from(document.querySelectorAll('[data-tab]'));
-    const panels = Array.from(document.querySelectorAll('[data-panel]'));
-    const toolbar = document.getElementById('adminToolbar');
-    const searchInput = document.getElementById('adminSearch');
-    const estadoSelect = document.getElementById('adminEstadoFilter');
-
-    function setTab(tabName){
-      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
-      panels.forEach(p => { p.hidden = p.dataset.panel !== tabName; });
-      toolbar.hidden = tabName === 'push';
-      applyFilters();
-    }
-
-    function applyFilters(){
-      const q = (searchInput.value || '').trim().toLowerCase();
-      const est = estadoSelect.value;
-      const activePanel = panels.find(p => !p.hidden);
-      if (!activePanel || activePanel.dataset.panel === 'push') return;
-
-      activePanel.querySelectorAll('[data-search]').forEach(el => {
-        const matchQ = !q || el.dataset.search.includes(q);
-        const matchE = !est || (el.dataset.estado || '').includes(est);
-        el.style.display = (matchQ && matchE) ? '' : 'none';
-      });
-    }
-
-    tabs.forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
-    searchInput.addEventListener('input', applyFilters);
-    estadoSelect.addEventListener('change', applyFilters);
-
-    // Si acaba de venir un resultado de prueba push, abrir esa pestaña
-    <% if (pushTestResult) { %> setTab('push'); <% } %>
-  })();
-</script>
-
-<%- include('../partials/admin-footer') %>
+  .admin-row-compact{display:flex;justify-content:space-between;align-items:center;gap
