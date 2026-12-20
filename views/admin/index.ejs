@@ -55,7 +55,7 @@
       <option value="activa">Activa / Aprobada</option>
       <option value="suspendida">Suspendida</option>
     </select>
-    <select id="adminRolFilter" class="inp" style="max-width:180px;display:none" aria-label="Filtrar por rol">
+    <select id="adminRolFilter" class="inp" style="max-width:180px" hidden aria-label="Filtrar por rol">
       <option value="">Todos los roles</option>
       <option value="farmacia">Farmacia</option>
       <option value="usuario">Usuario</option>
@@ -96,7 +96,7 @@
               </div>
             </div>
             <div class="admin-card-actions">
-              <form method="post" action="/selema/usuarios/<%= u.id %>/activar" onsubmit="return confirm('¿Aprobar y activar esta farmacia?')">
+              <form method="post" action="/selema/usuarios/<%= u.id %>/activar" data-confirm="¿Aprobar y activar esta farmacia?">
                 <button class="btn wa" type="submit">Aprobar y activar</button>
               </form>
             </div>
@@ -201,7 +201,7 @@
               <% } %>
 
               <% if (est === 'activa') { %>
-                <form method="post" action="/selema/usuarios/<%= u.id %>/suspender" onsubmit="return confirm('¿Suspender esta cuenta?')">
+                <form method="post" action="/selema/usuarios/<%= u.id %>/suspender" data-confirm="¿Suspender esta cuenta?">
                   <button class="btn" type="submit">Suspender</button>
                 </form>
               <% } else { %>
@@ -262,7 +262,7 @@
       <% } %>
 
       <% if (pharmaciesForPushTest && pharmaciesForPushTest.length) { %>
-        <form method="post" action="/selema/notificaciones/test" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia elegida. ¿Continuar?')" class="admin-push-form">
+        <form method="post" action="/selema/notificaciones/test" data-confirm="Se enviará un aviso de prueba a todos los seguidores de la farmacia elegida. ¿Continuar?" class="admin-push-form">
           <input type="hidden" name="push_test_token" value="<%= pushTestToken %>">
           <label class="fld" style="flex:1">Farmacia
             <select class="inp" name="pharmacy_id" required>
@@ -282,6 +282,7 @@
 </div>
 
 <style>
+  .admin-wrap [hidden]{display:none !important}
   .admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .admin-quick-links{display:flex;gap:8px;flex-wrap:wrap}
   .stat-tile.is-filter{cursor:pointer;text-align:left;border:1px solid var(--border,#e2e8f0);background:#fff;transition:.15s}
@@ -293,4 +294,56 @@
   .admin-card-main{flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px}
   .admin-card-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .admin-card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .admin-row-compact{display:flex;justify-content:space-between;align-items:center;gap
+  .admin-card-actions form{margin:0}
+  .admin-row-compact{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .admin-details-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border,#e5e7eb)}
+  .admin-system-box{padding:12px 14px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;background:#f8fafc}
+  .admin-link{color:var(--primary);font-weight:600}
+  .admin-push-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  @media (max-width:640px){
+    .admin-card-actions{width:100%}
+    .admin-card-actions form,.admin-card-actions .btn{width:100%;text-align:center}
+  }
+</style>
+
+<script>
+  (function(){
+    const root = document.querySelector('.admin-wrap');
+    if (!root) return;
+
+    const tabs = Array.from(root.querySelectorAll('[data-tab]'));
+    const panels = Array.from(root.querySelectorAll('[data-panel]'));
+    const toolbar = root.querySelector('#adminToolbar');
+    const searchInput = root.querySelector('#adminSearch');
+    const estadoSelect = root.querySelector('#adminEstadoFilter');
+    const rolSelect = root.querySelector('#adminRolFilter');
+
+    function setTab(tabName){
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+      panels.forEach(p => { p.hidden = p.dataset.panel !== tabName; });
+      if (toolbar) toolbar.hidden = tabName === 'push';
+      if (rolSelect){
+        rolSelect.hidden = tabName !== 'cuentas';
+        if (tabName !== 'cuentas') rolSelect.value = '';
+      }
+      applyFilters();
+    }
+
+    function applyFilters(){
+      const q = (searchInput && searchInput.value || '').trim().toLowerCase();
+      const est = estadoSelect ? estadoSelect.value : '';
+      const rol = rolSelect ? rolSelect.value : '';
+      const activePanel = panels.find(p => !p.hidden);
+      if (!activePanel || activePanel.dataset.panel === 'push') return;
+
+      activePanel.querySelectorAll('[data-search]').forEach(el => {
+        const matchQ = !q || (el.dataset.search || '').includes(q);
+        const matchE = !est || (el.dataset.estado || '').includes(est);
+        const matchR = !rol || (el.dataset.rol || '') === rol;
+        el.hidden = !(matchQ && matchE && matchR);
+      });
+    }
+
+    root.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-tab]');
+      if (tab
