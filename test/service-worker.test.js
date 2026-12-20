@@ -14,13 +14,15 @@ function createWorker(fetchImpl, matchImpl, addImpl = async () => {}) {
   const listeners = {};
   const cacheLookups = [];
   let cacheWrites = 0;
+  let lastMatchOptions;
   const caches = {
     open: async () => ({
       add: addImpl,
       put: async () => { cacheWrites += 1; },
     }),
-    match: async (key) => {
+    match: async (key, options) => {
       cacheLookups.push(key);
+      lastMatchOptions = options;
       return matchImpl(key);
     },
   };
@@ -28,12 +30,12 @@ function createWorker(fetchImpl, matchImpl, addImpl = async () => {}) {
     caches,
     fetch: fetchImpl,
     location: { origin: 'https://farmaguinea.com' },
-    Promise,
+    Promise, AbortController, Headers, Response, setTimeout, clearTimeout,
     Request: class Request {},
     self: { addEventListener: (name, listener) => { listeners[name] = listener; } },
     URL,
   });
-  return { listeners, cacheLookups, get cacheWrites() { return cacheWrites; } };
+  return { listeners, cacheLookups, get cacheWrites() { return cacheWrites; }, get lastMatchOptions() { return lastMatchOptions; } };
 }
 
 function requestNavigation(worker, url) {
@@ -63,6 +65,18 @@ test('failed navigations fall back only to the generic offline page', async () =
 
   assert.equal(await response.text(), 'offline');
   assert.deepEqual(worker.cacheLookups, ['/offline.html']);
+});
+
+test('cached static resources ignore Vary and version query mismatches', async () => {
+  const worker = createWorker(async () => { throw new Error('network unavailable'); },
+    async (key) => (key.url || key) === 'https://farmaguinea.com/js/catalog-search.js?v=2' ? new Response('cached search') : null);
+  let response;
+  worker.listeners.fetch({
+    request: { method: 'GET', mode: 'cors', url: 'https://farmaguinea.com/js/catalog-search.js?v=2' },
+    respondWith: (promise) => { response = promise; },
+  });
+  assert.equal(await (await response).text(), 'cached search');
+  assert.equal(JSON.stringify(worker.lastMatchOptions), JSON.stringify({ ignoreSearch: true, ignoreVary: true }));
 });
 
 test('offline stock navigation uses a static shell, not a cached pharmacy session', async () => {
@@ -128,7 +142,7 @@ test('service worker updates preserve the public snapshot and unrelated caches',
   let activation;
   listeners.activate({ waitUntil: (promise) => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['fg-cache-v11']);
+  assert.deepEqual(deleted, ['fg-cache-v11', 'fg-cache-v12']);
 });
 
 test('public snapshot updates only after a valid response and preserves the last copy on failure', async () => {
@@ -146,7 +160,7 @@ test('public snapshot updates only after a valid response and preserves the last
   }) };
   const window = { caches };
   vm.runInNewContext(code, {
-    window, caches, Date, Number, Array, console, AbortController, setTimeout, clearTimeout,
+    window, caches, Date, Number, Array, console, AbortController, Headers, Response, setTimeout, clearTimeout,
     document: { body: { dataset: {} }, querySelector: () => null },
     fetch: async (url, options) => {
       requests += 1;

@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v21';
+const CACHE = 'fg-cache-v22';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -58,7 +58,7 @@ async function navigate(req, url) {
       }),
     ]);
   } catch (error) {
-    return await caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html') ||
+    return await caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html', { ignoreVary: true }) ||
       new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
@@ -88,7 +88,7 @@ self.addEventListener('fetch', (event) => {
   // Estáticos con URL versionada (?v=): caché primero.
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+      caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((cached) => cached || fetch(req).then((res) => {
         if (res.status === 200 && !res.redirected) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy))
@@ -101,7 +101,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Resto (API, etc.): red primero, caché como respaldo.
-  event.respondWith(fetch(req).catch(() => caches.match(req)));
+  event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true })));
 });
 
 self.addEventListener('push', (event) => {
