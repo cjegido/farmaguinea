@@ -1,9 +1,9 @@
 <div class="detail-card" style="margin-bottom:20px">
   <h2 style="margin-top:0">Inventario</h2>
   <p class="muted small">Comprueba los datos y la caducidad en cada envase.</p>
-  <p data-inventory-status role="status" aria-live="polite">Cargando inventario…</p>
+  <p data-inventory-status class="inventory-status" role="status" aria-live="polite">Cargando inventario…</p>
   <div data-inventory-content hidden>
-    <p class="muted small">El inventario y los cambios pendientes se guardan en este dispositivo sin clave adicional. Usa un dispositivo de confianza.</p>
+    <p class="muted small">Los cambios se guardan en este dispositivo y se sincronizan al recuperar la conexi&oacute;n.</p>
     <details data-inventory-legacy hidden>
       <summary>Recuperar cambios de una copia anterior</summary>
       <p class="muted small">Existe una copia anterior en este dispositivo. Si tiene cambios sin sincronizar, recupéralos con su clave antigua.</p>
@@ -12,27 +12,38 @@
       </label>
       <button class="btn ghost" type="button" data-inventory-legacy-recover>Recuperar copia anterior</button>
     </details>
-    <div class="inventory-type-switch" aria-label="Tipo de inventario">
+    <div class="inventory-type-switch" role="group" aria-label="Elige qu&eacute; inventario gestionar">
       <button class="btn ghost" type="button" data-inventory-show-medicines aria-pressed="true">Medicamentos</button>
       <button class="btn ghost" type="button" data-inventory-show-products aria-pressed="false">Productos</button>
     </div>
-    <button class="btn ghost" type="button" data-inventory-sync>Sincronizar pendientes</button>
+    <button class="btn ghost inventory-sync-button" type="button" data-inventory-sync hidden>Sincronizar cambios pendientes</button>
     <div data-inventory-medicines>
-    <p class="muted small">Solo se publican como disponibles los lotes de medicamentos no caducados.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn ghost" type="button" data-inventory-camera>Escanear con cámara</button>
-      <button class="btn ghost" type="button" data-inventory-add-manual>Elegir del catálogo</button>
-    </div>
-    <div data-inventory-reader style="max-width:420px"></div>
-    <form data-inventory-lookup style="margin:12px 0">
-      <label for="inventory-code">Código EAN o DataMatrix</label>
-      <div style="display:flex;gap:8px">
-        <input id="inventory-code" data-inventory-code class="inp" name="code" maxlength="200" required autocomplete="off" style="flex:1">
-        <button class="btn" type="submit">Buscar</button>
+      <p class="muted small inventory-help">A&ntilde;ade un medicamento buscando su nombre o escaneando el c&oacute;digo de la caja.</p>
+      <div class="inventory-add-choices">
+        <button class="inventory-choice" type="button" data-inventory-add-manual>
+          <span class="inventory-choice-icon" aria-hidden="true">&#8981;</span>
+          <span><strong>Buscar medicamento</strong><small>Busca por nombre y elige la presentaci&oacute;n del envase.</small></span>
+          <span class="inventory-choice-arrow" aria-hidden="true">&#8594;</span>
+        </button>
+        <button class="inventory-choice" type="button" data-inventory-camera>
+          <span class="inventory-choice-icon" aria-hidden="true">&#9638;</span>
+          <span><strong>Escanear c&oacute;digo</strong><small>Usa la c&aacute;mara para leer el c&oacute;digo del envase.</small></span>
+          <span class="inventory-choice-arrow" aria-hidden="true">&#8594;</span>
+        </button>
       </div>
-    </form>
+      <div data-inventory-reader class="inventory-reader" hidden></div>
+      <details class="inventory-code-fallback" data-inventory-code-fallback>
+        <summary>No puedo usar la c&aacute;mara</summary>
+        <form data-inventory-lookup>
+          <label for="inventory-code">Escribe el c&oacute;digo del envase</label>
+          <div class="inventory-code-row">
+            <input id="inventory-code" data-inventory-code class="inp" name="code" maxlength="200" required autocomplete="off">
+            <button class="btn" type="submit">Buscar c&oacute;digo</button>
+          </div>
+        </form>
+      </details>
     <form data-inventory-manual-form hidden class="inventory-form">
-      <strong>Añadir medicamento del catálogo</strong>
+      <strong>A&ntilde;adir medicamento</strong>
       <p class="muted small">Selecciona la presentación exacta que aparece en el envase.</p>
       <label data-inventory-manual-search-label>Buscar medicamento
         <input class="inp" type="search" data-inventory-manual-search autocomplete="off" placeholder="Nombre, concentración o laboratorio">
@@ -74,10 +85,10 @@
       <label>Enlace HTTPS a la foto de la caja (opcional)
         <input class="inp" name="imageUrl" type="url" pattern="https://.+" maxlength="2048" placeholder="https://…">
       </label>
-      <label>Ficha del catálogo público
+      <label>Coincidencia del medicamento
         <select class="inp" name="catalogId" required></select>
       </label>
-      <p class="muted small">Elige una ficha solo si coincide exactamente con la presentación; si no, crea una nueva.</p>
+      <p class="muted small">Elige una opci&oacute;n solo si coincide con el envase. Si ninguna coincide, registra el medicamento.</p>
       <label>Número de lote (opcional)
         <input class="inp" name="batchNumber" maxlength="100">
       </label>

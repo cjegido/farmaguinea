@@ -1,4 +1,4 @@
-<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
+<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' }, extraCss:['/css/pharmacy-stock-ux-v1.css'] }) %>
 
 <div class="wrap" style="padding-top:12px">
   <h1 style="margin:6px 0 2px">Servicios y precios</h1>
@@ -41,9 +41,9 @@
             </select>
           </div>
           <input class="inp" name="horario" value="<%= s.horario || '' %>" placeholder="Horario (opcional)">
-          <div style="display:flex;gap:8px">
-            <button class="btn wa" type="submit" style="flex:1">Guardar</button>
-            <button class="btn" type="submit" formaction="/panel/servicios/<%= s.id %>/borrar" formnovalidate style="flex:0 0 auto">Borrar</button>
+          <div class="service-form-actions">
+            <button class="btn wa" type="submit">Guardar</button>
+            <button class="btn service-delete" type="submit" formaction="/panel/servicios/<%= s.id %>/borrar" formnovalidate>Borrar</button>
           </div>
         </form>
       <% }) %>

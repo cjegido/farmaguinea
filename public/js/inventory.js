@@ -170,6 +170,12 @@
   }
 
   function draw() {
+    const syncButton = find('sync');
+    const pendingCount = state.pending.length;
+    syncButton.hidden = pendingCount === 0;
+    syncButton.textContent = pendingCount === 1
+      ? 'Sincronizar 1 cambio pendiente'
+      : `Sincronizar ${pendingCount} cambios pendientes`;
     const list = find('list');
     list.replaceChildren();
     if (!state.batches.length) {
@@ -325,13 +331,13 @@
       option.textContent = label;
       select.append(option);
     };
-    add('', 'Selecciona una ficha…');
-    add('new', 'Crear una ficha nueva');
+    add('', 'Selecciona una opci\u00f3n...');
+    add('new', 'Registrar medicamento nuevo');
     for (const item of state.meds) add(item.id, `${item.nombre_comercial}${item.concentracion ? ` · ${item.concentracion}` : ''}`);
     select.value = selected || '';
     select.disabled = Boolean(locked);
     if (locked && !select.value) {
-      add(selected, 'Ficha vinculada (ya no está en el catálogo activo)');
+      add(selected, 'Medicamento ya registrado');
       select.value = selected;
     }
   }
@@ -526,28 +532,43 @@
   async function startCamera() {
     if (!window.Html5Qrcode || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       show('La cámara no está disponible. Escribe el código manualmente o usa HTTPS.');
+      find('code-fallback').open = true;
       return;
     }
     if (scanner) {
-      try { await scanner.stop(); scanner = null; show('Cámara detenida.'); }
+      try {
+        await scanner.stop();
+        scanner = null;
+        find('reader').hidden = true;
+        find('camera').textContent = 'Escanear código';
+        show('Cámara detenida.');
+      }
       catch (error) { show(`No se pudo detener la cámara: ${error.message}`); }
       return;
     }
     try {
       const element = find('reader');
+      element.hidden = false;
       element.id = 'inventory-reader';
+      find('camera').textContent = 'Cerrar escáner';
       scanner = new Html5Qrcode(element.id, { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.DATA_MATRIX] });
       await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 180 } }, async (value) => {
         const current = scanner;
         if (!current) return;
         scanner = null;
-        try { await current.stop(); } catch (error) { show(`No se pudo detener la cámara: ${error.message}`); return; }
+        try { await current.stop(); }
+        catch (error) { show(`No se pudo detener la cámara: ${error.message}`); return; }
+        element.hidden = true;
+        find('camera').textContent = 'Escanear código';
         find('code').value = value;
         await lookup(value);
       }, () => {});
       show('Apunta la cámara al código de la caja.');
     } catch (error) {
       scanner = null;
+      find('reader').hidden = true;
+      find('camera').textContent = 'Escanear código';
+      find('code-fallback').open = true;
       show(`No se pudo abrir la cámara: ${error.message || error}. Comprueba los permisos o escribe el código.`);
     }
   }
@@ -556,7 +577,7 @@
     try {
       if (!window.isSecureContext || !crypto.subtle || !crypto.randomUUID) throw new Error('El inventario necesita HTTPS y un navegador compatible.');
       if (!window.indexedDB) throw new Error('El navegador no permite guardar el inventario local.');
-      const widget = await fetch('/inventory-widget.html?v=3');
+      const widget = await fetch('/inventory-widget.html?v=4');
       if (!widget.ok) throw new Error('No se pudo cargar el inventario.');
       root.innerHTML = await widget.text();
       let remote;
@@ -587,7 +608,7 @@
       find('add-manual').addEventListener('click', async () => {
         if (scanner) await startCamera();
         if (scanner) return;
-        if (!state.meds.length) { show('No hay medicamentos disponibles en el catálogo. Vuelve a sincronizar.'); return; }
+        if (!state.meds.length) { show('No hay medicamentos para buscar. Con\u00e9ctate y vuelve a intentarlo.'); return; }
         openManualForm(null);
       });
       find('manual-search').addEventListener('input', () => manualOptions('', false));
@@ -599,7 +620,7 @@
         if (!form.reportValidity()) return;
         const catalogId = manualDraft.catalogId || form.elements.catalogId.value;
         const selected = state.meds.find((item) => item.id === catalogId);
-        if (!selected && !manualDraft.catalogId) { show('Selecciona un medicamento del catálogo.'); return; }
+        if (!selected && !manualDraft.catalogId) { show('Selecciona un medicamento de la lista.'); return; }
         const updated = Math.max(Date.now(), manualDraft.updatedAt ? Date.parse(manualDraft.updatedAt) + 1 : 0);
         const item = {
           ...manualDraft, catalogId,
@@ -694,7 +715,7 @@
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
         const selected = form.elements.catalogId.value;
-        if (!selected) { show('Selecciona una ficha del catálogo o crea una nueva.'); return; }
+        if (!selected) { show('Selecciona una coincidencia o registra un medicamento nuevo.'); return; }
         const quantity = Number(form.elements.quantity.value);
         const updated = Math.max(Date.now(), draft.updatedAt ? Date.parse(draft.updatedAt) + 1 : 0);
         const additional = form.elements.additionalIngredients.value.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
