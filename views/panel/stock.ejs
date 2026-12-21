@@ -1,14 +1,7 @@
-<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' }, extraCss:['/css/pharmacy-stock-ux-v1.css'] }) %>
+<%- include('../partials/header', { title:'Mi inventario', active:'cuenta', privatePanel:true, extraCss:['/css/pharmacy-stock-ux-v1.css'] }) %>
 
 <div class="wrap stock-panel-wrap" style="padding-top:14px; padding-bottom:32px;">
-  <header class="stock-panel-head">
-    <div>
-      <h1 class="stock-panel-title">Mi stock y precios</h1>
-      <p class="stock-panel-sub">Gestiona tus lotes disponibles, precios en XAF y escanea códigos de barras.</p>
-    </div>
-  </header>
-
-  <% if (flash) { %>
+<% if (flash) { %>
     <div class="stock-flash-ok" role="status">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
         <path d="M20 6 9 17l-5-5"/>
@@ -25,12 +18,9 @@
   </noscript>
 
   <% if (stock && stock.length) { %>
-    <section class="stock-legacy-box" aria-labelledby="legacy-stock-heading">
-      <div class="stock-legacy-head">
-        <h2 id="legacy-stock-heading" class="stock-legacy-title">Stock anterior sin lote confirmado (<%= stock.length %>)</h2>
+    <details class="stock-legacy-box">
+      <summary class="stock-legacy-title">Stock anterior sin lote confirmado (<%= stock.length %>)</summary>
         <p class="stock-legacy-desc">Estos artículos aún no son visibles para los pacientes. Registra un lote arriba para activarlos o elimínalos si ya no los trabajas.</p>
-      </div>
-
       <div class="stock-legacy-list">
         <% stock.forEach(function(s){ %>
           <form class="stock-legacy-row" method="post" action="/panel/stock/<%= s.id %>/borrar">
@@ -44,7 +34,7 @@
           </form>
         <% }) %>
       </div>
-    </section>
+    </details>
   <% } %>
 </div>
 
@@ -52,4 +42,10 @@
 <script src="/js/barcode-parser.js"></script>
 <script src="/js/catalog-search.js"></script>
 <script src="/js/inventory.js?v=<%= typeof inventoryV !== 'undefined' ? inventoryV : '1' %>"></script>
-<%- include('../partials/footer', { active:'cuenta' }) %>
+<nav class="pharmacy-bottom-nav" aria-label="Navegaci&oacute;n del panel">
+  <a href="/panel"><span aria-hidden="true">&#8962;</span>Inicio</a>
+  <a href="/panel/stock" aria-current="page"><span aria-hidden="true">&#9638;</span>Stock</a>
+  <a href="#stock-alerts" data-inventory-go-alerts><span aria-hidden="true">&#9888;</span>Alertas</a>
+  <a href="/panel/perfil"><span aria-hidden="true">&#9786;</span>Perfil</a>
+</nav>
+<%- include('../partials/footer', { active:'cuenta', privatePanel:true }) %>

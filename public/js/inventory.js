@@ -11,6 +11,18 @@
   const find = (name) => root.querySelector(`[data-inventory-${name}]`);
   const show = (message) => { find('status').textContent = message; };
 
+  function openSheet(formName) {
+    const sheet = find('sheet');
+    for (const name of ['manual-form', 'form', 'product-form']) find(name).hidden = name !== formName;
+    if (!sheet.open) sheet.showModal();
+  }
+
+  function closeSheet() {
+    const sheet = find('sheet');
+    if (sheet.open) sheet.close();
+    for (const name of ['manual-form', 'form', 'product-form']) find(name).hidden = true;
+  }
+
   async function responseJson(response) {
     let result;
     try { result = await response.json(); }
@@ -173,65 +185,125 @@
     const syncButton = find('sync');
     const pendingCount = state.pending.length;
     syncButton.hidden = pendingCount === 0;
-    syncButton.textContent = pendingCount === 1
-      ? 'Sincronizar 1 cambio pendiente'
-      : `Sincronizar ${pendingCount} cambios pendientes`;
+    syncButton.textContent = pendingCount === 1 ? '1 cambio pendiente \u00b7 Tocar para reintentar' : pendingCount + ' cambios pendientes \u00b7 Tocar para reintentar';
+    find('sync-ok').hidden = pendingCount > 0 || !navigator.onLine;
+    const activeBatches = state.batches.filter((item) => Number(item.quantity) > 0);
+    const refs = new Set(activeBatches.map((item) => item.catalogId || item.medicine.label || item.medicine.name));
+    for (const item of state.goods.filter((entry) => Number(entry.quantity) > 0)) refs.add('product:' + item.id);
+    const expiring = activeBatches.filter((item) => {
+      const days = Math.floor((Date.parse(item.expiryDate + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 86400000);
+      return days >= 0 && days <= 30;
+    });
+    find('stock-count').textContent = String(refs.size);
+    find('expiry-count').textContent = String(expiring.length);
+    find('alert-count').textContent = expiring.length ? String(expiring.length) : '';
     const list = find('list');
     list.replaceChildren();
-    if (!state.batches.length) {
-      list.textContent = 'Todavía no hay lotes registrados.';
-    } else {
-      drawBatches(list);
-    }
+    drawBatches(list);
     drawProducts();
+    drawAlerts(expiring);
   }
 
   function drawBatches(list) {
+    const groups = new Map();
+    for (const batch of state.batches.filter((item) => Number(item.quantity) > 0)) {
+      const key = batch.catalogId || batch.medicine.label || batch.medicine.name;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(batch);
+    }
+    if (!groups.size) list.append(makeEmpty('A\u00fan no hay medicamentos en el inventario.'));
     const pendingIds = new Set(state.pending.map((item) => item.id));
-    for (const batch of state.batches) {
-      const card = document.createElement('div');
-      card.className = 'row-item';
-      const info = document.createElement('div');
+    for (const batches of groups.values()) {
+      batches.sort((a, b) => String(a.expiryDate || '').localeCompare(String(b.expiryDate || '')));
+      const first = batches[0];
+      const card = document.createElement('article');
+      card.className = 'inventory-stock-card';
+      const icon = document.createElement('span');
+      icon.className = 'inventory-stock-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = '\u25c7';
+      const main = document.createElement('div');
+      main.className = 'inventory-stock-main';
       const name = document.createElement('strong');
-      name.textContent = batch.medicine.label || batch.medicine.name;
-      const details = document.createElement('div');
-      details.className = 'muted small';
-      details.textContent = `Lote ${batch.batchNumber || 'sin indicar'} · Caduca ${batch.expiryDate} · ${batch.quantity} unidades${pendingIds.has(batch.id) ? ' · Pendiente de sincronizar' : ''}`;
-      info.append(name, details);
-      const server = (state.serverBatches || []).find((item) => item.id === batch.id);
-      const differs = server && (server.batchNumber !== batch.batchNumber || server.expiryDate !== batch.expiryDate ||
-        server.quantity !== batch.quantity || String(server.price || '') !== String(batch.price || ''));
-      if (pendingIds.has(batch.id) && server && differs && Date.parse(server.updatedAt) >= Date.parse(batch.updatedAt)) {
-        const conflict = document.createElement('p');
-        conflict.className = 'note';
-        conflict.textContent = `Conflicto: el servidor tiene lote ${server.batchNumber || 'sin indicar'}, caducidad ${server.expiryDate}, ${server.quantity} unidades y precio ${server.price == null ? 'no indicado' : `${server.price} XAF`}. Compara ambas versiones antes de editar.`;
-        info.append(conflict);
+      name.textContent = first.medicine.label || first.medicine.name;
+      const presentation = document.createElement('span');
+      presentation.className = 'inventory-stock-presentation';
+      presentation.textContent = first.medicine.dosage || '';
+      const quantity = document.createElement('span');
+      quantity.className = 'inventory-stock-quantity';
+      quantity.textContent = batches.reduce((total, batch) => total + Number(batch.quantity || 0), 0) + ' disponibles';
+      main.append(name);
+      if (presentation.textContent) main.append(presentation);
+      main.append(quantity);
+      const action = document.createElement('details');
+      action.className = 'inventory-stock-actions';
+      const summary = document.createElement('summary');
+      summary.textContent = '\u22ef';
+      summary.setAttribute('aria-label', 'Acciones de ' + name.textContent);
+      action.append(summary);
+      const lotList = document.createElement('div');
+      lotList.className = 'inventory-lot-menu';
+      for (const batch of batches) {
+        const row = document.createElement('div');
+        row.className = 'inventory-lot-menu-row';
+        const info = document.createElement('span');
+        info.textContent = batch.quantity + ' unid. \u00b7 Caduca ' + batch.expiryDate + (batch.batchNumber ? ' \u00b7 Lote ' + batch.batchNumber : '');
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.textContent = 'Editar';
+        edit.addEventListener('click', () => { action.open = false; batch.kind === 'manual-medicine' ? openManualForm(batch) : editBatch(batch); });
+        row.append(info, edit);
+        if (pendingIds.has(batch.id)) {
+          const discard = document.createElement('button');
+          discard.type = 'button';
+          discard.className = 'inventory-discard-pending';
+          discard.textContent = 'Descartar cambio pendiente';
+          discard.addEventListener('click', () => discardBatch(batch));
+          row.append(discard);
+        }
+        lotList.append(row);
       }
-      if (pendingIds.has(batch.id)) {
-        const discard = document.createElement('button');
-        discard.type = 'button';
-        discard.className = 'btn ghost';
-        discard.textContent = 'Descartar cambio pendiente';
-        discard.addEventListener('click', async () => {
-          if (busy) return;
-          if (!window.confirm('¿Descartar este cambio pendiente? No se modificará lo guardado en el servidor.')) return;
-          const previous = JSON.stringify(state);
-          state.pending = state.pending.filter((item) => item.id !== batch.id);
-          state.batches = state.batches.filter((item) => item.id !== batch.id);
-          if (server) state.batches.push(server);
-          try { await persist(); blocked = false; draw(); show('Cambio pendiente descartado.'); }
-          catch (error) { state = JSON.parse(previous); show(`No se pudo descartar el cambio: ${error.message}`); }
-        });
-        info.append(discard);
-      }
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.className = 'btn ghost';
-      edit.textContent = 'Editar';
-      edit.addEventListener('click', () => batch.kind === 'manual-medicine' ? openManualForm(batch) : editBatch(batch));
-      card.append(info, edit);
+      action.append(lotList);
+      card.append(icon, main, action);
       list.append(card);
     }
+  }
+
+  function makeEmpty(message) {
+    const empty = document.createElement('p');
+    empty.className = 'inventory-empty';
+    empty.textContent = message;
+    return empty;
+  }
+
+  function drawAlerts(expiring) {
+    const list = find('alert-list');
+    list.replaceChildren();
+    if (!expiring.length) { list.append(makeEmpty('No hay lotes pr\u00f3ximos a caducar.')); return; }
+    expiring.sort((a, b) => String(a.expiryDate).localeCompare(String(b.expiryDate)));
+    for (const batch of expiring) {
+      const row = document.createElement('div');
+      row.className = 'inventory-alert-row';
+      const label = document.createElement('span');
+      label.textContent = (batch.medicine.label || batch.medicine.name) + ' \u00b7 Caduca ' + batch.expiryDate + ' \u00b7 ' + batch.quantity + ' unidades';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'Revisar';
+      edit.addEventListener('click', () => batch.kind === 'manual-medicine' ? openManualForm(batch) : editBatch(batch));
+      row.append(label, edit);
+      list.append(row);
+    }
+  }
+
+  async function discardBatch(batch) {
+    if (busy || !window.confirm('\u00bfDescartar este cambio pendiente?')) return;
+    const previous = JSON.stringify(state);
+    const server = (state.serverBatches || []).find((entry) => entry.id === batch.id);
+    state.pending = state.pending.filter((item) => item.id !== batch.id);
+    state.batches = state.batches.filter((item) => item.id !== batch.id);
+    if (server) state.batches.push(server);
+    try { await persist(); blocked = false; draw(); show('Cambio pendiente descartado.'); }
+    catch (error) { state = JSON.parse(previous); show('No se pudo descartar: ' + error.message); }
   }
 
   function drawProducts() {
@@ -302,49 +374,62 @@
 
   function openProductForm(product) {
     if (!state.productCategories || !state.productCategories.length) {
-      show('Conéctate y sincroniza una vez para cargar las categorías de productos.');
+      show('Con\u00e9ctate una vez para cargar las categor\u00edas de productos.');
       return;
     }
     const form = find('product-form');
     productDraft = product || { kind: 'product', id: crypto.randomUUID(), pharmacyId: state.pharmacyId };
     form.reset();
-    form.elements.category.replaceChildren(new Option('Selecciona una categoría', ''));
+    form.elements.category.replaceChildren(new Option('Selecciona una categor\u00eda', ''));
     for (const category of state.productCategories) form.elements.category.add(new Option(category.name, category.id));
     form.elements.category.value = productDraft.category || '';
     form.elements.brand.value = productDraft.brand || '';
     form.elements.presentation.value = productDraft.presentation || '';
     form.elements.hasExpiry.value = product ? (product.hasExpiry ? 'yes' : 'no') : '';
     form.elements.expiryDate.value = productDraft.expiryDate || '';
-    form.elements.quantity.value = productDraft.quantity == null ? '' : productDraft.quantity;
+    form.elements.quantity.value = productDraft.quantity == null ? '1' : productDraft.quantity;
     form.elements.price.value = productDraft.price == null ? '' : productDraft.price;
     updateProductExpiry();
-    form.hidden = false;
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    find('sheet-title').textContent = product ? 'Editar producto' : 'A\u00f1adir producto';
+    openSheet('product-form');
   }
 
   function selectCatalog(selected, locked) {
     const select = find('form').elements.catalogId;
-    select.replaceChildren();
-    const add = (value, label) => {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      select.append(option);
-    };
-    add('', 'Selecciona una opci\u00f3n...');
-    add('new', 'Registrar medicamento nuevo');
-    for (const item of state.meds) add(item.id, `${item.nombre_comercial}${item.concentracion ? ` · ${item.concentracion}` : ''}`);
+    select.replaceChildren(new Option('Selecciona una opci\u00f3n', ''), new Option('Registrar medicamento nuevo', 'new'));
+    for (const item of state.meds) select.add(new Option(catalogLabel(item), item.id));
     select.value = selected || '';
     select.disabled = Boolean(locked);
     if (locked && !select.value) {
-      add(selected, 'Medicamento ya registrado');
+      select.add(new Option(selected, selected));
       select.value = selected;
+    }
+  }
+
+  function updateScannedMedicineFields() {
+    const form = find('form');
+    const selectedId = form.elements.catalogId.value;
+    const medicine = state.meds.find((item) => item.id === selectedId);
+    const isExisting = Boolean(medicine || (draft && draft.cataloged));
+    const details = find('scan-new-details');
+    details.hidden = isExisting;
+    details.open = !isExisting;
+    form.elements.name.required = !isExisting;
+    form.elements.ingredient.required = !isExisting;
+    if (medicine) {
+      form.elements.name.value = medicine.nombre_comercial || '';
+      form.elements.ingredient.value = (medicine.principio_activo || [])[0] || '';
+      form.elements.dosage.value = medicine.concentracion || '';
+      find('scan-medicine').textContent = catalogLabel(medicine);
+      find('scan-status').textContent = 'Medicamento identificado';
+    } else if (draft) {
+      find('scan-medicine').textContent = draft.medicine.label || draft.medicine.name || 'Revisar medicamento';
+      find('scan-status').textContent = isExisting ? 'Medicamento identificado' : 'Comprueba los datos del envase';
     }
   }
 
   function openForm(batch, locked, message) {
     const form = find('form');
-    find('manual-form').hidden = true;
     draft = batch;
     form.reset();
     for (const field of ['name', 'ingredient', 'dosage', 'imageUrl']) {
@@ -352,58 +437,41 @@
       form.elements[field].readOnly = Boolean(locked);
     }
     form.elements.additionalIngredients.value = (batch.medicine.additionalIngredients || [])
-      .map((item) => `${item.name}${item.dosage ? ` | ${item.dosage}` : ''}`).join('\n');
+      .map((item) => item.name + (item.dosage ? ' | ' + item.dosage : '')).join('\n');
     form.elements.additionalIngredients.readOnly = Boolean(locked);
     form.elements.batchNumber.value = batch.batchNumber || '';
     form.elements.expiryDate.value = batch.expiryDate || '';
-    form.elements.quantity.value = batch.quantity == null ? '' : batch.quantity;
+    form.elements.quantity.value = batch.quantity == null ? '1' : batch.quantity;
     form.elements.price.value = batch.price == null ? '' : batch.price;
     selectCatalog(batch.catalogId || '', Boolean(batch.cataloged));
     find('source').textContent = message;
-    form.hidden = false;
+    find('sheet-title').textContent = 'Confirmar medicamento';
+    updateScannedMedicineFields();
+    openSheet('form');
     if (!batch.expiryDate) form.elements.expiryDate.focus();
   }
 
-  function manualOptions(selected, locked) {
-    const select = find('manual-form').elements.catalogId;
-    const query = find('manual-search').value.trim();
-    let matches = state.meds;
-    if (query && window.FarmaSearch) matches = window.FarmaSearch.searchMedications(state.meds, query);
-    else if (query) {
-      const normalized = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      matches = state.meds.filter((item) => [catalogLabel(item), ...(item.principio_activo || []), ...(item.sinonimos || [])]
-        .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(normalized));
-    }
-    const suggestionPanel = find('suggestion-panel');
-    const canSuggest = query.length >= 2 && matches.length === 0;
-    suggestionPanel.hidden = query.length < 2;
-    suggestionPanel.open = canSuggest;
-    if (query.length >= 2) find('suggestion-name').value = query;
-    select.replaceChildren(new Option('Selecciona un medicamento', ''));
-    for (const item of matches) select.add(new Option(catalogLabel(item), item.id));
-    select.value = selected || '';
-    if (locked && !select.value) {
-      select.add(new Option(manualDraft.medicine.label || manualDraft.medicine.name, selected));
-      select.value = selected;
-    }
-    select.disabled = Boolean(locked);
-  }
-
-  function openManualForm(batch) {
+  function openManualForm(batch, medication) {
     const form = find('manual-form');
-    find('form').hidden = true;
     manualDraft = batch || { kind: 'manual-medicine', id: crypto.randomUUID(), pharmacyId: state.pharmacyId, code: null };
     form.reset();
-    find('manual-search').value = '';
-    find('manual-search-label').hidden = Boolean(batch);
-    manualOptions(batch ? batch.catalogId : '', Boolean(batch));
+    const selected = medication || state.meds.find((item) => item.id === manualDraft.catalogId);
+    const select = form.elements.catalogId;
+    select.replaceChildren(new Option('Selecciona un medicamento', ''));
+    for (const item of state.meds) select.add(new Option(catalogLabel(item), item.id));
+    if (selected) select.value = selected.id;
+    else if (manualDraft.catalogId) {
+      select.add(new Option(manualDraft.medicine.label || manualDraft.medicine.name || 'Medicamento guardado', manualDraft.catalogId));
+      select.value = manualDraft.catalogId;
+    }
+    find('manual-medicine').textContent = selected ? catalogLabel(selected) : (manualDraft.medicine && (manualDraft.medicine.label || manualDraft.medicine.name)) || 'Medicamento';
     form.elements.batchNumber.value = manualDraft.batchNumber || '';
     form.elements.expiryDate.value = manualDraft.expiryDate || '';
-    form.elements.quantity.value = manualDraft.quantity == null ? '' : manualDraft.quantity;
+    form.elements.quantity.value = manualDraft.quantity == null ? '1' : manualDraft.quantity;
     form.elements.price.value = manualDraft.price == null ? '' : manualDraft.price;
-    form.hidden = false;
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (!batch) find('manual-search').focus();
+    find('sheet-title').textContent = batch ? 'Editar medicamento' : 'A\u00f1adir medicamento';
+    openSheet('manual-form');
+    if (!batch) form.elements.quantity.focus();
   }
 
   function editBatch(batch) {
@@ -536,10 +604,52 @@
     if (recovered && !accessRevoked) await synchronize();
   }
 
+  function renderSearchResults() {
+    const input = find('code');
+    const query = input.value.trim();
+    const results = find('search-results');
+    const suggestionPanel = find('suggestion-panel');
+    results.replaceChildren();
+    if (query.length < 2 || /^\d{8,14}$/.test(query)) {
+      results.hidden = true;
+      suggestionPanel.hidden = true;
+      return;
+    }
+    const matches = window.FarmaSearch ? window.FarmaSearch.searchMedications(state.meds, query) : [];
+    results.hidden = false;
+    if (!matches.length) {
+      results.append(makeEmpty('No aparece en el inventario. Puedes proponer el nombre comercial.'));
+      suggestionPanel.hidden = false;
+      suggestionPanel.open = true;
+      find('suggestion-name').value = query;
+      return;
+    }
+    suggestionPanel.hidden = false;
+    suggestionPanel.open = false;
+    find('suggestion-name').value = query;
+    for (const medicine of matches.slice(0, 8)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'inventory-search-result';
+      const title = document.createElement('strong');
+      title.textContent = catalogLabel(medicine);
+      const ingredient = document.createElement('small');
+      ingredient.textContent = (medicine.principio_activo || []).join(' \u00b7 ');
+      button.append(title);
+      if (ingredient.textContent) button.append(ingredient);
+      button.addEventListener('click', () => {
+        results.hidden = true;
+        input.value = '';
+        openManualForm(null, medicine);
+      });
+      results.append(button);
+    }
+  }
+
   async function startCamera() {
     if (!window.Html5Qrcode || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      show('La cámara no está disponible. Escribe el código manualmente o usa HTTPS.');
-      find('code-fallback').open = true;
+      show('La cámara no está disponible. Puedes escribir el código en la búsqueda.');
+      find('code').focus();
       return;
     }
     if (scanner) {
@@ -575,7 +685,7 @@
       scanner = null;
       find('reader').hidden = true;
       find('camera').textContent = 'Escanear código';
-      find('code-fallback').open = true;
+      find('code').focus();
       show(`No se pudo abrir la cámara: ${error.message || error}. Comprueba los permisos o escribe el código.`);
     }
   }
@@ -612,26 +722,26 @@
       find('content').hidden = false;
       find('legacy-recover').addEventListener('click', recoverLegacy);
       find('camera').addEventListener('click', startCamera);
-      find('add-manual').addEventListener('click', async () => {
-        if (scanner) await startCamera();
-        if (scanner) return;
-        if (!state.meds.length) { show('No hay medicamentos para buscar. Con\u00e9ctate y vuelve a intentarlo.'); return; }
-        openManualForm(null);
+      find('add-manual').addEventListener('click', () => find('code').focus());
+      find('lookup').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const value = find('code').value.trim();
+        if (/^\d{8,14}$/.test(value)) {
+          find('search-results').hidden = true;
+          find('suggestion-panel').hidden = true;
+          lookup(value);
+        } else renderSearchResults();
       });
-      find('manual-search').addEventListener('input', () => manualOptions('', false));
-      find('cancel-manual').addEventListener('click', () => { find('manual-form').hidden = true; });
+      find('code').addEventListener('input', renderSearchResults);
       find('suggestion-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
         const fields = form.elements;
         const payload = {
-          proposedName: fields.proposedName.value.trim(),
-          activeIngredients: fields.activeIngredients.value.trim(),
-          concentration: fields.concentration.value.trim(),
-          form: fields.dosageForm.value.trim(),
-          presentation: fields.presentation.value.trim(),
-          manufacturer: fields.manufacturer.value.trim(),
+          proposedName: fields.proposedName.value.trim(), activeIngredients: fields.activeIngredients.value.trim(),
+          concentration: fields.concentration.value.trim(), form: fields.dosageForm.value.trim(),
+          presentation: fields.presentation.value.trim(), manufacturer: fields.manufacturer.value.trim(),
         };
         try {
           await responseJson(await fetch('/api/panel/medicine-suggestions', {
@@ -642,12 +752,36 @@
           form.reset();
           find('suggestion-panel').open = false;
           find('suggestion-panel').hidden = true;
-          show('Sugerencia enviada. Se activar\u00e1 en la b\u00fasqueda global si el equipo la aprueba.');
+          show('Sugerencia enviada para revisi\u00f3n.');
         } catch (error) { show(error.message || 'No se pudo enviar la sugerencia.'); }
+      });
+      find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
+      find('show-medicines').addEventListener('click', () => showType('medicines'));
+      find('show-products').addEventListener('click', () => showType('products'));
+      find('add-product').addEventListener('click', () => openProductForm(null));
+      find('cancel-product').addEventListener('click', closeSheet);
+      find('cancel-manual').addEventListener('click', closeSheet);
+      find('cancel').addEventListener('click', closeSheet);
+      find('close-sheet').addEventListener('click', closeSheet);
+      find('sheet').addEventListener('click', (event) => { if (event.target === find('sheet')) closeSheet(); });
+      find('form').elements.catalogId.addEventListener('change', updateScannedMedicineFields);
+      root.querySelectorAll('[data-inventory-quantity-adjust]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const input = button.parentElement.querySelector('input[name="quantity"]');
+          input.value = String(Math.max(0, Number(input.value || 0) + Number(button.dataset.inventoryQuantityAdjust || 0)));
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      });
+      const alertNav = document.querySelector('[data-inventory-go-alerts]');
+      if (alertNav) alertNav.addEventListener('click', (event) => {
+        event.preventDefault();
+        showType('medicines');
+        find('alerts').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       find('manual-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         if (busy) return;
+        const scanAnother = Boolean(event.submitter && event.submitter.hasAttribute('data-inventory-scan-another'));
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
         const catalogId = manualDraft.catalogId || form.elements.catalogId.value;
@@ -674,27 +808,24 @@
           await persist();
           blocked = false;
           form.hidden = true;
+          closeSheet();
           draw();
           show('Lote guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
+          if (scanAnother) startCamera();
         } catch (error) {
           state = JSON.parse(previous);
           show(`No se guardó el lote: ${error.message}`);
         }
       });
-      find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
       function showType(type) {
         const medicines = type === 'medicines';
         find('medicines').hidden = !medicines;
         find('goods').hidden = medicines;
-        find('show-medicines').setAttribute('aria-pressed', String(medicines));
-        find('show-products').setAttribute('aria-pressed', String(!medicines));
+        find('show-medicines').setAttribute('aria-selected', String(medicines));
+        find('show-products').setAttribute('aria-selected', String(!medicines));
         if (!medicines && scanner) startCamera();
       }
-      find('show-medicines').addEventListener('click', () => showType('medicines'));
-      find('show-products').addEventListener('click', () => showType('products'));
-      find('add-product').addEventListener('click', () => openProductForm(null));
-      find('cancel-product').addEventListener('click', () => { find('product-form').hidden = true; });
       find('product-form').elements.category.addEventListener('change', updateProductExpiry);
       find('product-form').elements.hasExpiry.addEventListener('change', updateProductExpiry);
       find('product-form').addEventListener('submit', async (event) => {
@@ -728,6 +859,7 @@
           await persist();
           blocked = false;
           form.hidden = true;
+          closeSheet();
           draw();
           show('Producto guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
@@ -735,11 +867,6 @@
           state = JSON.parse(previous);
           show(`No se guardó el producto: ${error.message}`);
         }
-      });
-      find('cancel').addEventListener('click', () => { find('form').hidden = true; });
-      find('lookup').addEventListener('submit', (event) => {
-        event.preventDefault();
-        lookup(find('code').value);
       });
       find('form').addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -777,6 +904,7 @@
           await persist();
           blocked = false;
           form.hidden = true;
+          closeSheet();
           draw();
           show('Lote guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
