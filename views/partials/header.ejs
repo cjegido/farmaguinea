@@ -14,6 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FarmaGuinea">
   <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
+  <% if (typeof extraCss !== 'undefined' && Array.isArray(extraCss)) { extraCss.forEach(function(href){ %><link rel="stylesheet" href="<%= href %>"><% }); } %>
 </head>
 <body data-offline-city="<%= typeof location !== 'undefined' && location ? location.city : '' %>">
 <div class="app">

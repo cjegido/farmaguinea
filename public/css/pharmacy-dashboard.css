@@ -1,0 +1,197 @@
+/* === Panel de Gestión de Farmacias === */
+.panel-hero {
+  background: linear-gradient(135deg, #0a7553 0%, #065f46 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 8px 20px rgba(10, 117, 83, 0.18);
+}
+
+.panel-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.panel-role-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.panel-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.panel-status-pill.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.panel-status-pill.is-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.panel-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.panel-status-pill.is-pending .panel-status-dot {
+  background: #f59e0b;
+}
+
+.panel-hero-title {
+  margin: 0.55rem 0 0.25rem;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.panel-hero-location {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.9;
+}
+
+.panel-hero-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  flex-wrap: wrap;
+}
+
+.panel-greeting {
+  font-size: 0.9rem;
+  opacity: 0.95;
+}
+
+.panel-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  color: #065f46;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.panel-action-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+@media (min-width: 680px) {
+  .panel-action-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.panel-action-card {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.panel-action-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.panel-action-card.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
+.panel-action-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.panel-action-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+}
+
+.panel-action-copy strong {
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.panel-action-copy small {
+  font-size: 0.83rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.panel-action-arrow {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.panel-logout-form {
+  margin-top: 1.75rem;
+  display: flex;
+  justify-content: center;
+}
+
+.panel-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel-logout-btn:hover {
+  background: #fee2e2;
+}

@@ -1,192 +1,65 @@
-/* === Panel de Gestión de Farmacias === */
-.panel-hero {
-  background: linear-gradient(135deg, #0a7553 0%, #065f46 100%);
-  color: #ffffff;
-  border-radius: 16px;
-  padding: 1.25rem;
-  box-shadow: 0 8px 20px rgba(10, 117, 83, 0.18);
-}
+<%- include('../partials/header', { title, active: 'cuenta', extraCss: ['/css/pharmacy-dashboard.css'] }) %>
 
-.panel-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
+<main class="wrap pharmacy-panel" style="padding-top:18px;padding-bottom:32px">
+  <% var status = String((currentUser && currentUser.estado) || '').toLowerCase(); %>
+  <% var activeAccount = status === 'activa'; %>
+  <% var statusLabel = activeAccount ? 'Cuenta activa' : status === 'pendiente' ? 'Pendiente de aprobación' : status === 'suspendida' ? 'Cuenta suspendida' : status === 'rechazada' ? 'Solicitud rechazada' : 'Cuenta de farmacia'; %>
 
-.panel-role-pill {
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.85;
-}
+  <section class="panel-hero" aria-labelledby="panel-title">
+    <div class="panel-hero-top">
+      <span class="panel-role-pill">Panel de farmacia</span>
+      <span class="panel-status-pill <%= activeAccount ? 'is-active' : 'is-pending' %>">
+        <span class="panel-status-dot" aria-hidden="true"></span><%= statusLabel %>
+      </span>
+    </div>
+    <h1 class="panel-hero-title" id="panel-title"><%= pharmacy && pharmacy.name ? pharmacy.name : 'Bienvenido a tu panel' %></h1>
+    <p class="panel-hero-location">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <%= pharmacy && pharmacy.city ? pharmacy.city : 'Completa los datos de tu farmacia' %>
+      <% if (pharmacy && (pharmacy.street || pharmacy.address)) { %> · <%= pharmacy.street || pharmacy.address %><% } %>
+    </p>
+    <div class="panel-hero-footer">
+      <span class="panel-greeting">Hola, <%= currentUser && currentUser.nombre ? currentUser.nombre : 'equipo de farmacia' %>.</span>
+      <% if (pharmacy && pharmacy.id) { %><a class="panel-preview-btn" href="/farmacias/<%= encodeURIComponent(String(pharmacy.id)) %>">Ver ficha pública <span aria-hidden="true">↗</span></a><% } %>
+    </div>
+  </section>
 
-.panel-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
+  <% if (!pharmacy) { %>
+    <div class="note" role="status" style="margin-top:16px">Tu cuenta todavía no tiene una farmacia vinculada. Contacta con el equipo de FarmaGuinea para completar el alta.</div>
+  <% } else if (!activeAccount) { %>
+    <div class="note" role="status" style="margin-top:16px">La cuenta debe estar activa para publicar cambios de stock. Puedes revisar y completar los datos del perfil mientras se gestiona la solicitud.</div>
+  <% } %>
 
-.panel-status-pill.is-active {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
+  <h2 class="section-title" style="margin:22px 0 12px">Gestiona tu farmacia</h2>
+  <div class="panel-action-grid">
+    <% if (activeAccount) { %>
+      <a class="panel-action-card" href="/panel/stock">
+        <span class="panel-action-ico" style="background:#e4f5ee;color:#087f5b"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 16v6m-3-3h6"/></svg></span>
+        <span class="panel-action-copy"><strong>Stock y precios</strong><small>Publica medicamentos, productos y actualiza sus precios.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+      </a>
+    <% } else { %>
+      <div class="panel-action-card is-disabled" aria-disabled="true">
+        <span class="panel-action-ico" style="background:#f1f5f9;color:#94a3b8"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 16v6m-3-3h6"/></svg></span>
+        <span class="panel-action-copy"><strong>Stock y precios</strong><small>Disponible cuando la cuenta esté activa.</small></span>
+      </div>
+    <% } %>
+    <a class="panel-action-card" href="/panel/perfil">
+      <span class="panel-action-ico" style="background:#eef2ff;color:#4f46e5"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+      <span class="panel-action-copy"><strong>Perfil y horarios</strong><small>Revisa dirección, contactos, horario y guardias.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="panel-action-card" href="/panel/servicios">
+      <span class="panel-action-ico" style="background:#fff7e8;color:#b7791f"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span>
+      <span class="panel-action-copy"><strong>Servicios y precios</strong><small>Gestiona los servicios que aparecen en tu ficha.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="panel-action-card" href="/panel/estadisticas">
+      <span class="panel-action-ico" style="background:#eaf3fb;color:#2563a6"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/></svg></span>
+      <span class="panel-action-copy"><strong>Estadísticas</strong><small>Consulta visitas y actividad de tu farmacia.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
 
-.panel-status-pill.is-pending {
-  background: #fef3c7;
-  color: #92400e;
-}
+  <form class="panel-logout-form" method="post" action="/salir">
+    <button class="panel-logout-btn" type="submit">Cerrar sesión</button>
+  </form>
+</main>
 
-.panel-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #4ade80;
-}
-
-.panel-status-pill.is-pending .panel-status-dot {
-  background: #f59e0b;
-}
-
-.panel-hero-title {
-  margin: 0.55rem 0 0.25rem;
-  font-size: 1.45rem;
-  line-height: 1.2;
-  color: #ffffff;
-}
-
-.panel-hero-location {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  font-size: 0.88rem;
-  opacity: 0.9;
-}
-
-.panel-hero-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  flex-wrap: wrap;
-}
-
-.panel-greeting {
-  font-size: 0.9rem;
-  opacity: 0.95;
-}
-
-.panel-preview-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: #ffffff;
-  color: #065f46;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-.panel-action-grid {
-  display: grid;
-  gap: 0.85rem;
-}
-
-@media (min-width: 680px) {
-  .panel-action-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.panel-action-card {
-  display: flex;
-  align-items: center;
-  gap: 0.95rem;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 1rem;
-  text-decoration: none;
-  color: inherit;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.panel-action-card:hover {
-  transform: translateY(-2px);
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
-}
-
-.panel-action-ico {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.panel-action-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  flex: 1;
-}
-
-.panel-action-copy strong {
-  font-size: 1rem;
-  color: #0f172a;
-}
-
-.panel-action-copy small {
-  font-size: 0.83rem;
-  color: #64748b;
-  line-height: 1.35;
-}
-
-.panel-action-arrow {
-  color: #94a3b8;
-  flex-shrink: 0;
-}
-
-.panel-logout-form {
-  margin-top: 1.75rem;
-  display: flex;
-  justify-content: center;
-}
-
-.panel-logout-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: #f8fafc;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.panel-logout-btn:hover {
-  background: #fee2e2;
-}
+<%- include('../partials/footer', { active: 'cuenta' }) %>
