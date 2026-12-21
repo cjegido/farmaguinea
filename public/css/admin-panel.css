@@ -12,13 +12,13 @@
 .fg-main{min-width:0}
 .fg-topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:2px 0 18px}
 .fg-topbar h1{margin:0 0 4px;font-size:1.8rem}.fg-topbar p{margin:0}
-.fg-topbar-actions{display:flex;align-items:center;gap:8px;min-width:260px}
-.fg-search{min-width:0}.fg-topbar-actions .btn{flex:0 0 auto;white-space:nowrap}
+.fg-topbar-actions{display:flex;align-items:center;gap:8px;width:min(100%,460px);min-width:0}
+.fg-search{flex:1 1 220px;width:auto;min-width:100px}.fg-topbar-actions .btn{flex:0 0 auto;width:auto;white-space:nowrap}
 .fg-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}
 .fg-kpi{display:grid;gap:4px;padding:14px 10px;border:1px solid var(--border);border-radius:13px;background:#fff;box-shadow:var(--shadow);text-align:center;cursor:pointer}
 .fg-kpi b{font-size:1.5rem;color:var(--primary)}.fg-kpi span{font-size:.78rem;color:var(--muted)}
 .fg-shortcuts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.fg-shortcuts .btn{padding:8px 11px;font-size:.82rem}
+.fg-shortcuts .btn{display:inline-flex;width:auto;padding:8px 11px;font-size:.82rem}
 .fg-panel{display:none;min-width:0}
 #fg-tab-resumen:checked~.fg-main #fg-panel-resumen,
 #fg-tab-aprobaciones:checked~.fg-main #fg-panel-aprobaciones,
