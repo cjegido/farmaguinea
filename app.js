@@ -700,6 +700,9 @@ app.post('/acceder', async (req, res, next) => {
     if (user.estado === 'suspendida') {
       return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta está suspendida. Contacta con el administrador.', next: '' });
     }
+    if (user.estado === 'rechazada') {
+      return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'La solicitud de tu farmacia fue rechazada. Contacta con FarmaGuinea si necesitas revisar el caso.', next: '' });
+    }
     if (user.estado === 'pendiente') {
       return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta aún está pendiente de aprobación.', next: '' });
     }
@@ -1402,21 +1405,23 @@ app.get('/selema', async (req, res, next) => {
               p.id AS ph_id, p.name AS ph_name, p.city AS ph_city, p.address AS ph_address,
               p.owner_name, p.tipo_establecimiento, p.license_number, p.license_doc
        FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
-       WHERE u.estado = 'pendiente' ORDER BY u.created_date DESC`
+       WHERE u.rol = 'farmacia' AND u.estado = 'pendiente' ORDER BY u.created_date DESC`
     );
     const usuarios = await query(
       `SELECT u.id, u.nombre, u.email, u.rol, u.estado, p.name AS ph_name
        FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
        ORDER BY (u.estado='pendiente') DESC, u.created_date DESC LIMIT 200`
     );
-    const c1 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='activa'"))[0];
-    const c2 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE estado='pendiente'"))[0];
+    const c1 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE rol='farmacia' AND estado='activa'"))[0];
+    const c2 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE rol='farmacia' AND estado='pendiente'"))[0];
     const c3 = (await query('SELECT COUNT(*) AS n FROM pharmacies'))[0];
+    const c4 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE rol='farmacia' AND estado='rechazada'"))[0];
     const farmacias = await query(
       `SELECT p.id, p.name, p.tipo_establecimiento, p.owner_name, p.legal_representative,
               p.city, p.address, p.street, p.reference_point, p.latitude, p.longitude,
               p.phone, p.whatsapp, p.email, p.license_number, p.license_doc,
               p.estado, p.verified,
+              (SELECT u.id FROM pharmacy_users u WHERE u.pharmacy_id = p.id AND u.rol = 'farmacia' ORDER BY u.id LIMIT 1) AS account_id,
               (SELECT u.nombre FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_name,
               (SELECT u.email FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_email,
               (SELECT u.telefono FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_phone,
@@ -1428,6 +1433,7 @@ app.get('/selema', async (req, res, next) => {
       `SELECT p.id, p.name, COUNT(s.id) AS follower_count
        FROM pharmacies p
        LEFT JOIN pharmacy_push_subscriptions s ON s.pharmacy_id = p.id
+       WHERE ${publicPharmacyWhere('p')}
        GROUP BY p.id, p.name
        ORDER BY p.name`
     );
@@ -1438,7 +1444,7 @@ app.get('/selema', async (req, res, next) => {
     res.render('admin/index', {
       title: 'Administración · FarmaGuinea',
       pendientes, usuarios,
-      stats: { activas: c1.n, pendientes: c2.n, farmacias: c3.n },
+      stats: { activas: c1.n, pendientes: c2.n, farmacias: c3.n, rechazadas: c4.n },
       farmacias,
       pharmaciesForPushTest,
       pushTestToken,
@@ -1524,9 +1530,9 @@ app.get('/selema/doc/:phId', requireAdminArea, async (req, res, next) => {
 
 app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next) => {
   try {
-    const u = await query('SELECT * FROM pharmacy_users WHERE id = ?', [req.params.id]);
+    const u = await query("SELECT * FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado IN ('pendiente','rechazada')", [req.params.id]);
     if (u.length) {
-      await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [u[0].id]);
+      await query("UPDATE pharmacy_users SET estado='activa', session_version=session_version+1 WHERE id = ?", [u[0].id]);
       let ph = null;
       if (u[0].pharmacy_id) {
         await query("UPDATE pharmacies SET estado='activa', verified=1 WHERE id = ?", [u[0].pharmacy_id]);
@@ -1541,16 +1547,51 @@ app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next
 
 app.post('/selema/usuarios/:id/suspender', requireAdminArea, async (req, res, next) => {
   try {
-    await query("UPDATE pharmacy_users SET estado='suspendida' WHERE id = ? AND rol <> 'admin'", [req.params.id]);
+    await query("UPDATE pharmacy_users SET estado='suspendida', session_version=session_version+1 WHERE id = ? AND rol = 'farmacia' AND estado = 'activa'", [req.params.id]);
     res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
 });
 
 app.post('/selema/usuarios/:id/reactivar', requireAdminArea, async (req, res, next) => {
   try {
-    await query("UPDATE pharmacy_users SET estado='activa' WHERE id = ?", [req.params.id]);
-    res.redirect('/selema?ok=1');
+    await query("UPDATE pharmacy_users SET estado='activa', session_version=session_version+1 WHERE id = ? AND rol = 'farmacia' AND estado = 'suspendida'", [req.params.id]);
+    res.redirect('/selema?ok=reactivada');
   } catch (e) { next(e); }
+});
+
+app.post('/selema/usuarios/:id/rechazar', requireAdminArea, async (req, res, next) => {
+  try {
+    const users = await query("SELECT id, pharmacy_id FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado = 'pendiente' LIMIT 1", [req.params.id]);
+    if (users.length) {
+      const user = users[0];
+      await query("UPDATE pharmacy_users SET estado='rechazada', session_version=session_version+1 WHERE id = ? AND estado='pendiente'", [user.id]);
+      if (user.pharmacy_id) {
+        await query(
+          `UPDATE pharmacies SET estado='rechazada', verified=0 WHERE id = ?
+           AND NOT EXISTS (SELECT 1 FROM pharmacy_users active_user WHERE active_user.pharmacy_id = pharmacies.id AND active_user.rol = 'farmacia' AND active_user.estado = 'activa')`,
+          [user.pharmacy_id]
+        );
+      }
+    }
+    return res.redirect('/selema?ok=rechazada');
+  } catch (error) { next(error); }
+});
+
+app.post('/selema/usuarios/:id/reabrir', requireAdminArea, async (req, res, next) => {
+  try {
+    const users = await query("SELECT id, pharmacy_id FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado = 'rechazada' LIMIT 1", [req.params.id]);
+    if (users.length) {
+      await query("UPDATE pharmacy_users SET estado='pendiente', session_version=session_version+1 WHERE id = ?", [users[0].id]);
+      if (users[0].pharmacy_id) {
+        await query(
+          `UPDATE pharmacies SET estado='pendiente', verified=0 WHERE id = ?
+           AND NOT EXISTS (SELECT 1 FROM pharmacy_users active_user WHERE active_user.pharmacy_id = pharmacies.id AND active_user.rol = 'farmacia' AND active_user.estado = 'activa')`,
+          [users[0].pharmacy_id]
+        );
+      }
+    }
+    return res.redirect('/selema?ok=reabierta');
+  } catch (error) { next(error); }
 });
 
 // ---------- Cuenta / listas (público) ----------

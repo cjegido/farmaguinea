@@ -8,6 +8,7 @@
   <title><%= typeof title !== 'undefined' ? title : 'Admin · FarmaGuinea' %></title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
+  <% if (typeof adminLayout !== 'undefined' && adminLayout) { %><link rel="stylesheet" href="/css/admin-panel.css"><% } %>
 </head>
 <body>
 <div class="app">
@@ -17,7 +18,7 @@
       <span class="brand-txt" style="color:#fff">Farma<span class="g" style="color:#5fd0a6">Guinea</span></span>
       <span style="font-weight:600;opacity:.6;font-size:.78rem;margin-left:6px">Admin</span>
     </span>
-    <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+    <% if (typeof isAdmin !== 'undefined' && isAdmin && !(typeof adminLayout !== 'undefined' && adminLayout)) { %>
       <a href="/selema/codigos-qr" class="admin-nav-link">Distintivos QR</a>
       <a href="/selema/estadisticas" class="admin-nav-link">Estadísticas</a>
       <form method="post" action="/selema/salir" style="margin:0">

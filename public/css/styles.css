@@ -460,6 +460,57 @@ textarea.inp{font-family:inherit;resize:vertical}
 .plain{list-style:none;padding:0;margin:0}
 .plain li{padding:7px 0;border-bottom:1px solid var(--border)}
 .admin-nav-link{color:#cbd5e1;font-size:.86rem;font-weight:650;text-decoration:none}
+.admin-dashboard{max-width:1280px;margin:0 auto}
+.admin-dashboard-heading h1{margin:4px 0;font-size:1.8rem}
+.admin-dashboard-heading p{margin:0 0 16px}
+.admin-dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.admin-dashboard-stats .stat-tile{min-width:0;padding:14px 8px}
+.admin-dashboard-stats .stat-tile b{font-size:1.45rem}
+.admin-dashboard-stats .stat-tile span{font-size:.78rem}
+.admin-dashboard-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:24px}
+.admin-dashboard-shortcuts .admin-analytics-link{margin:0}
+.admin-list-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 12px}
+.admin-list-heading h2{margin:0;font-size:1.25rem}
+.admin-list-heading p{margin:4px 0 0}
+.admin-pharmacy-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(2,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.admin-pharmacy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.admin-pharmacy-card{min-width:0;padding:15px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.admin-pharmacy-card[hidden]{display:none}
+.admin-pharmacy-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.admin-pharmacy-title{min-width:0}
+.admin-pharmacy-title h3{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.admin-pharmacy-title p{margin:4px 0 0;color:var(--muted);font-size:.8rem}
+.admin-pharmacy-badges{display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.admin-pharmacy-badges .badge{font-size:.68rem;white-space:normal;text-align:center}
+.admin-pharmacy-contact{display:grid;gap:3px;margin:0;font-size:.84rem;overflow-wrap:anywhere}
+.admin-pharmacy-contact span{color:var(--muted)}
+.admin-pharmacy-details{border-top:1px solid var(--border);padding-top:9px}
+.admin-pharmacy-details summary{cursor:pointer;color:var(--primary);font-size:.82rem;font-weight:700}
+.admin-pharmacy-details-body{padding-top:7px;color:var(--muted);font-size:.78rem;overflow-wrap:anywhere}
+.admin-pharmacy-details-body p{margin:5px 0}
+.admin-pharmacy-details-body strong{color:var(--fg)}
+.admin-pharmacy-details-body a{color:var(--primary);font-weight:650}
+.admin-pharmacy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.admin-pharmacy-actions form{flex:1 1 130px}
+.admin-pharmacy-actions .btn{width:100%;padding:9px 10px;font-size:.82rem}
+.admin-btn-danger{background:#fff;color:#b42318;border:1px solid #f1b4ae}
+.admin-btn-danger:hover{background:#fff4f2}
+.admin-btn-secondary{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+.admin-btn-secondary:hover{background:#e2e8f0}
+.admin-push-test{margin-top:28px}
+.admin-push-test .section-title{margin:0 0 5px}
+.admin-push-test>p{margin:0 0 12px}
+.admin-push-form{display:grid;grid-template-columns:minmax(220px,1fr) auto;align-items:end;gap:10px}
+.admin-push-form .btn{white-space:nowrap}
+@media(max-width:1050px){.admin-pharmacy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+  .admin-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-dashboard-shortcuts{grid-template-columns:1fr}
+  .admin-pharmacy-grid{grid-template-columns:1fr}
+  .admin-pharmacy-filters{grid-template-columns:1fr 1fr}
+  .admin-pharmacy-filters .fld:first-child{grid-column:1/-1}
+  .admin-push-form{grid-template-columns:1fr}
+}
 .admin-analytics-link{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;color:var(--fg)}
 .admin-analytics-link>span:first-child{display:grid;gap:3px}
 .admin-analytics-link small{color:var(--muted);font-size:.8rem}

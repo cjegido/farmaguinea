@@ -1,5 +1,4 @@
-<%- include('../partials/admin-header', { title: (typeof title !== 'undefined' ? title : 'Administración'), isAdmin:true }) %>
-<link rel="stylesheet" href="/css/admin-panel.css">
+<%- include('../partials/admin-header', { title: (typeof title !== 'undefined' ? title : 'Administración'), isAdmin:true, adminLayout:true }) %>
 
 <%
   const listaUsuarios = (typeof usuarios !== 'undefined' && Array.isArray(usuarios)) ? usuarios : [];
@@ -31,14 +30,6 @@
   <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-push"        <%= initialTab === 'push'         ? 'checked' : '' %>>
 
   <aside class="fg-sidebar" aria-label="Navegación de administración">
-    <div class="fg-brand">
-      <span class="fg-brand-mark">+</span>
-      <div>
-        <strong>FarmaGuinea</strong>
-        <small>Admin</small>
-      </div>
-    </div>
-
     <nav class="fg-nav">
       <label for="fg-tab-resumen" class="fg-nav-item" id="fg-nav-resumen">• Resumen</label>
       <label for="fg-tab-aprobaciones" class="fg-nav-item" id="fg-nav-aprobaciones">
@@ -57,11 +48,11 @@
       <hr class="fg-nav-sep">
 
       <label for="fg-tab-push" class="fg-nav-item" id="fg-nav-push">• Push Test</label>
-      <a class="fg-nav-item fg-nav-exit" href="/logout">• Salir</a>
+      <form method="post" action="/selema/salir" class="fg-nav-logout"><button class="fg-nav-item fg-nav-exit" type="submit">• Salir</button></form>
     </nav>
   </aside>
 
-  <main class="fg-main">
+  <div class="fg-main">
     <header class="fg-topbar">
       <div>
         <h1>Administración</h1>
@@ -74,7 +65,12 @@
     </header>
 
     <% if (flashMsg) { %>
-      <div class="note" role="status" style="margin-bottom:14px">✓ Cambios guardados.</div>
+      <div class="note" role="status" style="margin-bottom:14px">
+        <% if (flashMsg === 'rechazada') { %>Solicitud rechazada; la farmacia ya no aparece en el sitio público.
+        <% } else if (flashMsg === 'reabierta') { %>Solicitud reabierta y devuelta a revisión.
+        <% } else if (flashMsg === 'reactivada') { %>Cuenta reactivada.
+        <% } else { %>Cambios guardados.<% } %>
+      </div>
     <% } %>
 
     <section class="fg-kpis" aria-label="Indicadores">
@@ -106,6 +102,8 @@
           <option value="pendiente">Pendiente</option>
           <option value="activa">Activa</option>
           <option value="suspendida">Suspendida</option>
+          <option value="rechazada">Rechazada</option>
+          <option value="sin-cuenta">Sin cuenta</option>
         </select>
       </div>
 
@@ -125,15 +123,15 @@
             </thead>
             <tbody>
               <% listaFarmacias.forEach(function(ph){ %>
-                <% const est = ((ph && ph.estado) || 'pendiente').toLowerCase(); %>
-                <% const isActiva = est === 'activa' || est === 'aprobada'; %>
+                <% const est = ((ph && ph.account_status) || 'sin-cuenta').toLowerCase(); %>
+                <% const isActiva = est === 'activa'; %>
                 <% const ciudad = (ph && (ph.city || ph.address)) || '—'; %>
                 <tr
                   data-search="<%= [ph.name, ph.city, ph.address, ph.owner_name, ph.license_number, ph.email, ph.account_email].filter(Boolean).join(' ').toLowerCase() %>"
-                  data-estado="<%= isActiva ? 'activa' : est %>"
+                  data-estado="<%= est %>"
                   data-csv-name="<%= ph.name || '' %>"
                   data-csv-city="<%= ciudad %>"
-                  data-csv-estado="<%= ph.estado || 'pendiente' %>"
+                  data-csv-estado="<%= est %>"
                   data-csv-license="<%= ph.license_number || '' %>"
                 >
                   <td>
@@ -150,8 +148,8 @@
                   </td>
                   <td><%= ciudad %></td>
                   <td>
-                    <span class="badge <%= isActiva ? 'open' : (est === 'pendiente' ? 'unknown' : 'closed') %>">
-                      <%= isActiva ? 'Activa' : (est === 'pendiente' ? 'Pend.' : (ph.estado || 'Sin estado')) %>
+                    <span class="badge <%= est === 'activa' ? 'open' : est === 'pendiente' || est === 'sin-cuenta' ? 'unknown' : 'closed' %>">
+                      <%= est === 'activa' ? 'Activa' : est === 'pendiente' ? 'Pendiente' : est === 'suspendida' ? 'Suspendida' : est === 'rechazada' ? 'Rechazada' : 'Sin cuenta' %>
                     </span>
                   </td>
                   <td>
@@ -162,10 +160,15 @@
                     <% } %>
                   </td>
                   <td class="fg-actions-cell">
-                    <% if (!isActiva && ph.user_id) { %>
-                      <form method="post" action="/selema/usuarios/<%= ph.user_id %>/activar">
-                        <button class="btn wa fg-btn-sm" type="submit">Aprobar</button>
-                      </form>
+                    <% if (est === 'pendiente' && ph.account_id) { %>
+                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/activar"><button class="btn wa fg-btn-sm" type="submit">Aprobar</button></form>
+                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud y ocultar su ficha pública?')"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Rechazar</button></form>
+                    <% } else if (est === 'activa' && ph.account_id) { %>
+                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/suspender" onsubmit="return confirm('¿Suspender la cuenta de esta farmacia?')"><button class="btn fg-btn-sm" type="submit">Suspender</button></form>
+                    <% } else if (est === 'suspendida' && ph.account_id) { %>
+                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reactivar"><button class="btn wa fg-btn-sm" type="submit">Reactivar</button></form>
+                    <% } else if (est === 'rechazada' && ph.account_id) { %>
+                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reabrir"><button class="btn fg-btn-sm" type="submit">Reabrir</button></form>
                     <% } %>
                     <% if (ph.latitude != null && ph.longitude != null) { %>
                       <a class="btn fg-btn-sm" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
@@ -214,9 +217,10 @@
                     <% } %>
                   </td>
                   <td>
-                    <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
-                      <button class="btn wa fg-btn-sm" type="submit">Aprobar</button>
-                    </form>
+                    <div class="fg-actions-cell">
+                      <form method="post" action="/selema/usuarios/<%= u.id %>/activar"><button class="btn wa fg-btn-sm" type="submit">Aprobar</button></form>
+                      <form method="post" action="/selema/usuarios/<%= u.id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud? Su ficha dejará de aparecer públicamente.')"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Rechazar</button></form>
+                    </div>
                   </td>
                 </tr>
               <% }) %>
@@ -231,21 +235,31 @@
       <% if (!listaFarmacias.length) { %>
         <div class="empty">Todavía no hay farmacias registradas.</div>
       <% } else { %>
-        <div class="list">
+        <div class="list fg-gallery">
           <% listaFarmacias.forEach(function(ph){ %>
-            <% const est = ((ph && ph.estado) || '').toLowerCase(); %>
-            <% const isActiva = est === 'activa' || est === 'aprobada'; %>
+            <% const est = ((ph && ph.account_status) || 'sin-cuenta').toLowerCase(); %>
+            <% const isActiva = est === 'activa'; %>
             <article class="row-item fg-card" data-search="<%= [ph.name, ph.city, ph.address, ph.owner_name, ph.license_number, ph.email].filter(Boolean).join(' ').toLowerCase() %>" data-estado="<%= isActiva ? 'activa' : est %>">
               <div>
                 <strong><%= ph.name %></strong>
                 <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
-                <span class="badge <%= isActiva ? 'open' : 'unknown' %>"><%= ph.estado || 'Sin estado' %></span>
+                <span class="badge <%= isActiva ? 'open' : est === 'suspendida' ? 'closed' : 'unknown' %>"><%= est === 'sin-cuenta' ? 'Sin cuenta' : est %></span>
                 <div class="muted small">
                   <%= [ph.city, ph.address].filter(Boolean).join(' · ') || 'Sin dirección' %>
                   <% if (ph.license_number) { %> · Permiso: <%= ph.license_number %><% } %>
                 </div>
               </div>
               <div class="fg-actions-cell">
+                <% if (est === 'pendiente' && ph.account_id) { %>
+                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/activar"><button class="btn wa fg-btn-sm" type="submit">Aprobar</button></form>
+                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud?')"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Rechazar</button></form>
+                <% } else if (est === 'activa' && ph.account_id) { %>
+                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/suspender" onsubmit="return confirm('¿Suspender esta cuenta?')"><button class="btn fg-btn-sm" type="submit">Suspender</button></form>
+                <% } else if (est === 'suspendida' && ph.account_id) { %>
+                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reactivar"><button class="btn wa fg-btn-sm" type="submit">Reactivar</button></form>
+                <% } else if (est === 'rechazada' && ph.account_id) { %>
+                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reabrir"><button class="btn fg-btn-sm" type="submit">Reabrir</button></form>
+                <% } %>
                 <% if (ph.license_doc) { %><a class="btn fg-btn-sm" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">Ver PDF</a><% } %>
                 <% if (ph.latitude != null && ph.longitude != null) { %>
                   <a class="btn fg-btn-sm" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
@@ -281,6 +295,9 @@
                   <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
                     <button class="btn wa fg-btn-sm" type="submit">Activar</button>
                   </form>
+                <% } else if (est === 'rechazada') { %>
+                  <span class="badge closed">Rechazada</span>
+                  <form method="post" action="/selema/usuarios/<%= u.id %>/reabrir"><button class="btn wa fg-btn-sm" type="submit">Reabrir</button></form>
                 <% } else { %>
                   <span class="badge closed">Suspendida</span>
                   <form method="post" action="/selema/usuarios/<%= u.id %>/reactivar">
@@ -335,7 +352,7 @@
         <% } %>
 
         <% if (pushPharmacies.length) { %>
-          <form method="post" action="/selema/notificaciones/test" class="fg-push-form">
+          <form method="post" action="/selema/notificaciones/test" class="fg-push-form" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia seleccionada. ¿Continuar?')">
             <input type="hidden" name="push_test_token" value="<%= pushToken %>">
             <label class="fld" style="flex:1">Farmacia
               <select class="inp" name="pharmacy_id" required>
@@ -352,7 +369,7 @@
         <% } %>
       </div>
     </section>
-  </main>
+  </div>
 </div>
 
 <script src="/js/admin-toolbar.js" defer></script>

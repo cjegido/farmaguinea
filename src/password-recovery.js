@@ -37,7 +37,7 @@ function createRequestLimiter({ now = Date.now, windowMs = 15 * 60 * 1000, maxEn
 
 async function requestPasswordReset(email, pool, sendReset) {
   const [users] = await pool.query(
-    "SELECT id, email, nombre, session_version FROM pharmacy_users WHERE email = ? AND estado <> 'suspendida' LIMIT 1",
+    "SELECT id, email, nombre, session_version FROM pharmacy_users WHERE email = ? AND estado NOT IN ('suspendida', 'rechazada') LIMIT 1",
     [email]
   );
   if (!users.length) return;
@@ -70,7 +70,7 @@ async function resetPassword(token, password, pool) {
   const [candidates] = await pool.query(
     `SELECT t.user_id FROM password_reset_tokens t JOIN pharmacy_users u ON u.id = t.user_id
      WHERE t.token_hash = ? AND t.expires_at > UTC_TIMESTAMP()
-       AND t.session_version = u.session_version AND u.estado <> 'suspendida'`,
+       AND t.session_version = u.session_version AND u.estado NOT IN ('suspendida', 'rechazada')`,
     [hash]
   );
   if (!candidates.length) return null;
@@ -81,7 +81,7 @@ async function resetPassword(token, password, pool) {
     const [users] = await conn.query(
       `SELECT u.id, u.rol FROM pharmacy_users u JOIN password_reset_tokens t ON t.user_id = u.id
        WHERE t.token_hash = ? AND t.expires_at > UTC_TIMESTAMP()
-         AND t.session_version = u.session_version AND u.estado <> 'suspendida' FOR UPDATE`,
+         AND t.session_version = u.session_version AND u.estado NOT IN ('suspendida', 'rechazada') FOR UPDATE`,
       [hash]
     );
     if (!users.length) {

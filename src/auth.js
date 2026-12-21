@@ -108,11 +108,11 @@ function loadCurrentUser() {
       if (req.session && req.session.userId) {
         const u = await findUserById(req.session.userId);
         const sessionVersion = Number(req.session.authVersion || 0);
-        if (u && u.estado !== 'suspendida' && sessionVersion === Number(u.session_version || 0)) {
+        if (u && !['suspendida', 'rechazada'].includes(u.estado) && sessionVersion === Number(u.session_version || 0)) {
           req.currentUser = u;
           res.locals.currentUser = publicUser(u);
         } else {
-          // usuario borrado o suspendido: limpiar sesión
+          // usuario borrado, suspendido o rechazado: limpiar sesión
           req.session.userId = null;
         }
       }
