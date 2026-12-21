@@ -194,7 +194,11 @@
       const days = Math.floor((Date.parse(item.expiryDate + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 86400000);
       return days >= 0 && days <= 30;
     });
-    find('stock-count').textContent = String(refs.size);
+    const viewingProducts = find('show-products').getAttribute('aria-selected') === 'true';
+    const visibleStockCount = viewingProducts
+      ? state.goods.filter((item) => Number(item.quantity) > 0).length
+      : refs.size;
+    find('stock-count').textContent = String(visibleStockCount);
     find('expiry-count').textContent = String(expiring.length);
     find('alert-count').textContent = expiring.length ? String(expiring.length) : '';
     const list = find('list');
@@ -824,6 +828,7 @@
         find('goods').hidden = medicines;
         find('show-medicines').setAttribute('aria-selected', String(medicines));
         find('show-products').setAttribute('aria-selected', String(!medicines));
+        draw();
         if (!medicines && scanner) startCamera();
       }
       find('product-form').elements.category.addEventListener('change', updateProductExpiry);

@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v28';
+const CACHE = 'fg-cache-v29';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -13,6 +13,7 @@ const REQUIRED_SHELL = [
   '/js/barcode-parser.js',
   '/vendor/html5-qrcode/html5-qrcode.min.js',
   '/css/styles.css',
+  '/css/pharmacy-stock-ux-v1.css',
   '/css/offline.css',
 ];
 const OPTIONAL_SHELL = [
