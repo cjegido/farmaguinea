@@ -18,6 +18,44 @@ function asArray(v) {
   return [v];
 }
 
+function editDistance(a, b, stopAfter) {
+  if (Math.abs(a.length - b.length) > stopAfter) return stopAfter + 1;
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+      rowMin = Math.min(rowMin, current[j]);
+    }
+    if (rowMin > stopAfter) return stopAfter + 1;
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+function fuzzyScore(haystacks, query) {
+  const terms = query.split(' ').filter(Boolean);
+  let totalDistance = 0;
+  for (const term of terms) {
+    const maxDistance = term.length >= 4 ? 2 : 1;
+    let best = maxDistance + 1;
+    for (const haystack of haystacks) {
+      for (const word of haystack.split(/[^a-z0-9]+/).filter(Boolean)) {
+        if (Math.abs(word.length - term.length) > maxDistance) continue;
+        best = Math.min(best, editDistance(term, word, maxDistance));
+      }
+    }
+    if (best > maxDistance) return 0;
+    totalDistance += best;
+  }
+  return terms.length ? Math.max(1, 20 - totalDistance) : 0;
+}
+
 // Busca medicamentos por nombre comercial, principio activo, sinónimos o concentración.
 function searchMedications(meds, q) {
   const nq = normalize(q);
@@ -28,7 +66,7 @@ function searchMedications(meds, q) {
       `${/^\d/.test(term) ? '(?:^|[^\\d.,])' : ''}${escaped}${/\d$/.test(term) ? '(?![\\d.,])' : ''}`
     );
   });
-  return meds
+  const scored = meds
     .filter((m) => m.activo)
     .map((m) => {
       const haystacks = [
@@ -47,11 +85,15 @@ function searchMedications(meds, q) {
       if (terms.length > 1 && terms.every((term) => haystacks.some((h) => term.test(h)))) {
         score = Math.max(score, 30);
       }
-      return { m, score };
-    })
-    .filter((x) => x.score > 0)
+      return { m, score, haystacks };
+    });
+  const exact = scored.filter((item) => item.score > 0);
+  const results = exact.length
+    ? exact
+    : scored.map((item) => ({ ...item, score: fuzzyScore(item.haystacks, nq) })).filter((item) => item.score > 0);
+  return results
     .sort((a, b) => b.score - a.score || a.m.nombre_comercial.localeCompare(b.m.nombre_comercial))
-    .map((x) => x.m);
+    .map((item) => item.m);
 }
 
 function searchMedicationSuggestions(meds, q, limit = 6) {

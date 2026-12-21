@@ -366,14 +366,16 @@
 
   function manualOptions(selected, locked) {
     const select = find('manual-form').elements.catalogId;
-    const query = find('manual-search').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    select.replaceChildren(new Option('Selecciona un medicamento', ''));
-    for (const item of state.meds) {
-      const label = catalogLabel(item);
-      const text = [label, ...(item.principio_activo || []), ...(item.sinonimos || [])]
-        .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      if (!query || query.split(/\s+/).every((part) => text.includes(part))) select.add(new Option(label, item.id));
+    const query = find('manual-search').value.trim();
+    let matches = state.meds;
+    if (query && window.FarmaSearch) matches = window.FarmaSearch.searchMedications(state.meds, query);
+    else if (query) {
+      const normalized = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      matches = state.meds.filter((item) => [catalogLabel(item), ...(item.principio_activo || []), ...(item.sinonimos || [])]
+        .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(normalized));
     }
+    select.replaceChildren(new Option('Selecciona un medicamento', ''));
+    for (const item of matches) select.add(new Option(catalogLabel(item), item.id));
     select.value = selected || '';
     if (locked && !select.value) {
       select.add(new Option(manualDraft.medicine.label || manualDraft.medicine.name, selected));
