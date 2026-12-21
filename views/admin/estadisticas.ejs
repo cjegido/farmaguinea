@@ -80,6 +80,16 @@
   </section>
 
   <section class="detail-card admin-analytics-card">
+    <h2 class="section-title">Dispositivos, sistemas y navegadores</h2>
+    <div class="admin-analytics-summary">
+      <div><h3>Tipo de dispositivo</h3><ul class="analytics-list"><% devices.forEach(function(item){ %><li><span><%= item.label %></span><strong><%= item.count %></strong></li><% }) %></ul></div>
+      <div><h3>Sistema operativo</h3><ul class="analytics-list"><% platforms.forEach(function(item){ %><li><span><%= item.label %></span><strong><%= item.count %></strong></li><% }) %></ul></div>
+      <div><h3>Navegador</h3><ul class="analytics-list"><% browsers.forEach(function(item){ %><li><span><%= item.label %></span><strong><%= item.count %></strong></li><% }) %></ul></div>
+    </div>
+    <p class="muted small admin-analytics-note">Conteos agregados de páginas vistas durante los últimos 30 días. El servidor clasifica la petición al recibirla y no conserva el agente de usuario original.</p>
+  </section>
+
+  <section class="detail-card admin-analytics-card">
     <h2 class="section-title">Uso y contactos</h2>
     <ul class="analytics-list">
       <li><span>Prompts de instalación mostrados</span><strong><%= totals.installPrompts %></strong></li>

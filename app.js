@@ -5,14 +5,14 @@
 //  Entrada de la aplicación (Application startup file en cPanel).
 // ============================================================
 
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const crypto = require('crypto');
 const configuredSessionSecret = process.env.SESSION_SECRET || '';
 if (process.env.NODE_ENV === 'production' && Buffer.byteLength(configuredSessionSecret, 'utf8') < 32) {
   throw new Error('SESSION_SECRET debe estar configurado en producción con al menos 32 bytes aleatorios.');
 }
 const sessionSecret = configuredSessionSecret || crypto.randomBytes(48).toString('hex');
-const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
@@ -337,6 +337,19 @@ app.use((req, res, next) => {
           console.error('[analytics] No se pudo registrar el país agregado:', error.message);
         });
       }
+      const userAgent = req.get('user-agent') || '';
+      const device = analytics.deviceCategory(userAgent, req.get('sec-ch-ua-mobile'), req.get('sec-ch-ua-platform'));
+      const platform = analytics.platformName(req.get('sec-ch-ua-platform'), userAgent);
+      const browser = analytics.browserName(userAgent);
+      incrementAnalytics('page_view_device', device).catch((error) => {
+        console.error('[analytics] No se pudo registrar el dispositivo agregado:', error.message);
+      });
+      incrementAnalytics('page_view_platform', platform).catch((error) => {
+        console.error('[analytics] No se pudo registrar la plataforma agregada:', error.message);
+      });
+      incrementAnalytics('page_view_browser', browser).catch((error) => {
+        console.error('[analytics] No se pudo registrar el navegador agregado:', error.message);
+      });
     }
   });
   next();
@@ -1277,6 +1290,14 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
       .map((row) => ({ code: analytics.countryCode(row.dimension), label: analytics.countryLabel(row.dimension), count: Number(row.total) || 0 }))
       .filter((row) => row.code && row.count > 0)
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
+    const dimensionTotals = (eventName, labels) => eventRows
+      .filter((row) => row.event_name === eventName)
+      .map((row) => ({ key: String(row.dimension || 'unknown'), label: labels[String(row.dimension || 'unknown')] || String(row.dimension || 'Desconocido'), count: Number(row.total) || 0 }))
+      .filter((row) => row.count > 0)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
+    const devices = dimensionTotals('page_view_device', { mobile: 'Móvil', tablet: 'Tableta', desktop: 'Ordenador', unknown: 'Desconocido' });
+    const platforms = dimensionTotals('page_view_platform', { android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS', chromeos: 'ChromeOS', linux: 'Linux', unknown: 'Desconocido' });
+    const browsers = dimensionTotals('page_view_browser', { chrome: 'Chrome', safari: 'Safari', edge: 'Edge', firefox: 'Firefox', samsung: 'Samsung Internet', opera: 'Opera', unknown: 'Desconocido' });
     pages.sort((a, b) => b.count - a.count);
 
     const byDate = Object.create(null);
@@ -1305,6 +1326,9 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
       totals,
       pages,
       countries: countryTotals,
+      devices,
+      platforms,
+      browsers,
       days,
     });
   } catch (error) { next(error); }

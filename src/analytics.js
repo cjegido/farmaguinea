@@ -54,4 +54,36 @@ function countryLabel(code) {
   catch (error) { return validCode; }
 }
 
-module.exports = { PAGE_LABELS, publicPageKey, clientEvent, countryCode, countryLabel };
+function deviceCategory(userAgent, mobileHint, platformHint) {
+  const ua = String(userAgent || '');
+  const platform = String(platformHint || '').replace(/^"|"$/g, '').toLowerCase();
+  if (/ipad|tablet|playbook|silk/i.test(ua) || (/(android|linux)/i.test(platform) && !/mobile/i.test(ua))) return 'tablet';
+  if (platform === 'ios' && /macintosh/i.test(ua)) return 'tablet';
+  if (mobileHint === '?1' || mobileHint === '1' || /iphone|ipod|android.*mobile|windows phone|mobile/i.test(ua)) return 'mobile';
+  if (/windows nt|macintosh|x11|cros|linux x86_64|ubuntu/i.test(ua)) return 'desktop';
+  return 'unknown';
+}
+
+function platformName(platformHint, userAgent) {
+  const source = `${String(platformHint || '').replace(/^"|"$/g, '')} ${String(userAgent || '')}`.toLowerCase();
+  if (/android/.test(source)) return 'android';
+  if (/iphone|ipad|ipod|ios/.test(source)) return 'ios';
+  if (/windows/.test(source)) return 'windows';
+  if (/macintosh|mac os|macos/.test(source)) return 'macos';
+  if (/cros/.test(source)) return 'chromeos';
+  if (/linux/.test(source)) return 'linux';
+  return 'unknown';
+}
+
+function browserName(userAgent) {
+  const ua = String(userAgent || '');
+  if (/edg(e|a|ios)?\//i.test(ua)) return 'edge';
+  if (/opr\//i.test(ua) || /opera/i.test(ua)) return 'opera';
+  if (/samsungbrowser\//i.test(ua)) return 'samsung';
+  if (/firefox|fxios/i.test(ua)) return 'firefox';
+  if (/chrome|crios|chromium/i.test(ua)) return 'chrome';
+  if (/safari/i.test(ua)) return 'safari';
+  return 'unknown';
+}
+
+module.exports = { PAGE_LABELS, publicPageKey, clientEvent, countryCode, countryLabel, deviceCategory, platformName, browserName };
