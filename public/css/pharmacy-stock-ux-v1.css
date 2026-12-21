@@ -131,7 +131,7 @@
 .inventory-scan-form [data-inventory-scan-new-details] { padding:.2rem 0; }
 .inventory-scan-form [data-inventory-scan-new-details] summary { padding:.45rem 0; color:#087f5b; font-weight:650; }
 .inventory-product-form { gap:.75rem; }
-.pharmacy-bottom-nav { position:fixed; z-index:30; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); max-width:620px; margin:0 auto; padding:.45rem .5rem calc(.45rem + env(safe-area-inset-bottom)); border-top:1px solid #e4e9e6; background:rgba(255,255,255,.97); box-shadow:0 -8px 25px rgba(10,65,46,.08); backdrop-filter:blur(14px); }
+.pharmacy-bottom-nav { position:fixed; z-index:30; left:50%; right:auto; bottom:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,var(--max)); max-width:var(--max); box-sizing:border-box; margin:0; padding:.45rem .5rem calc(.45rem + env(safe-area-inset-bottom)); border-top:1px solid #e4e9e6; background:rgba(255,255,255,.97); box-shadow:0 -8px 25px rgba(10,65,46,.08); backdrop-filter:blur(14px); transform:translateX(-50%); }
 .pharmacy-bottom-nav a { display:grid; justify-items:center; gap:.15rem; padding:.35rem .15rem; border-radius:12px; color:#8896a6; font-size:.72rem; font-weight:650; text-decoration:none; }
 .pharmacy-bottom-nav a span { font-size:1.25rem; line-height:1.1; }
 .pharmacy-bottom-nav a[aria-current="page"] { background:#e6f5ed; color:#087f5b; }
