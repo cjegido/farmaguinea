@@ -1,8 +1,8 @@
-<%- include('../partials/header', { title, active: 'cuenta', extraCss: ['/css/pharmacy-dashboard.css'] }) %>
+<%- include('../partials/header', { title, active: 'cuenta', extraCss: ['/css/pharmacy-dashboard-v2.css'] }) %>
 
 <main class="wrap pharmacy-panel" style="padding-top:18px;padding-bottom:32px">
   <% var status = String((currentUser && currentUser.estado) || '').toLowerCase(); %>
-  <% var activeAccount = status === 'activa'; %>
+  <% var activeAccount = status === 'activa' && !!pharmacy; %>
   <% var statusLabel = activeAccount ? 'Cuenta activa' : status === 'pendiente' ? 'Pendiente de aprobación' : status === 'suspendida' ? 'Cuenta suspendida' : status === 'rechazada' ? 'Solicitud rechazada' : 'Cuenta de farmacia'; %>
 
   <section class="panel-hero" aria-labelledby="panel-title">
@@ -35,7 +35,7 @@
     <% if (activeAccount) { %>
       <a class="panel-action-card" href="/panel/stock">
         <span class="panel-action-ico" style="background:#e4f5ee;color:#087f5b"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 16v6m-3-3h6"/></svg></span>
-        <span class="panel-action-copy"><strong>Stock y precios</strong><small>Publica medicamentos, productos y actualiza sus precios.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+        <span class="panel-action-copy"><strong>Stock y precios</strong><small>Añade medicamentos y productos; actualiza sus precios.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
       </a>
     <% } else { %>
       <div class="panel-action-card is-disabled" aria-disabled="true">
@@ -45,7 +45,7 @@
     <% } %>
     <a class="panel-action-card" href="/panel/perfil">
       <span class="panel-action-ico" style="background:#eef2ff;color:#4f46e5"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-      <span class="panel-action-copy"><strong>Perfil y horarios</strong><small>Revisa dirección, contactos, horario y guardias.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+      <span class="panel-action-copy"><strong>Perfil y horarios</strong><small>Dirección, contactos, horarios y guardias.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
     </a>
     <a class="panel-action-card" href="/panel/servicios">
       <span class="panel-action-ico" style="background:#fff7e8;color:#b7791f"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span>
@@ -53,7 +53,7 @@
     </a>
     <a class="panel-action-card" href="/panel/estadisticas">
       <span class="panel-action-ico" style="background:#eaf3fb;color:#2563a6"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/></svg></span>
-      <span class="panel-action-copy"><strong>Estadísticas</strong><small>Consulta visitas y actividad de tu farmacia.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
+      <span class="panel-action-copy"><strong>Estadísticas</strong><small>Visitas y contactos de tu farmacia.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
     </a>
   </div>
 

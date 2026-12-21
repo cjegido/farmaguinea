@@ -893,6 +893,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
 // ---------- Panel de la farmacia (protegido) ----------
 app.get('/panel', auth.requireAuth, async (req, res, next) => {
   try {
+    if (req.currentUser.rol === 'admin') return res.redirect('/selema');
     let pharmacy = null;
     if (req.currentUser.pharmacy_id) {
       const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
