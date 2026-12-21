@@ -39,4 +39,19 @@ function clientEvent(value) {
   return typeof value === 'string' && CLIENT_EVENTS.has(value) ? value : null;
 }
 
-module.exports = { PAGE_LABELS, publicPageKey, clientEvent };
+function countryCode(value) {
+  if (typeof value !== 'string') return null;
+  const code = value.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code) || ['XX', 'T1', 'A1', 'A2', 'O1'].includes(code)) return null;
+  return code;
+}
+
+const regionNames = new Intl.DisplayNames(['es'], { type: 'region' });
+function countryLabel(code) {
+  const validCode = countryCode(code);
+  if (!validCode) return '';
+  try { return regionNames.of(validCode) || validCode; }
+  catch (error) { return validCode; }
+}
+
+module.exports = { PAGE_LABELS, publicPageKey, clientEvent, countryCode, countryLabel };

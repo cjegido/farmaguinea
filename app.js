@@ -330,6 +330,13 @@ app.use((req, res, next) => {
       incrementAnalytics('page_view', page).catch((error) => {
         console.error('[analytics] No se pudo registrar una visita agregada:', error.message);
       });
+      // Cloudflare suministra el país; se guarda solo el código agregado, nunca la IP.
+      const country = analytics.countryCode(req.get('cf-ipcountry'));
+      if (country) {
+        incrementAnalytics('page_view_country', country).catch((error) => {
+          console.error('[analytics] No se pudo registrar el país agregado:', error.message);
+        });
+      }
     }
   });
   next();
@@ -1265,6 +1272,11 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
         if (row.dimension === 'telefono') totals.phone += count;
       }
     });
+    const countryTotals = eventRows
+      .filter((row) => row.event_name === 'page_view_country')
+      .map((row) => ({ code: analytics.countryCode(row.dimension), label: analytics.countryLabel(row.dimension), count: Number(row.total) || 0 }))
+      .filter((row) => row.code && row.count > 0)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
     pages.sort((a, b) => b.count - a.count);
 
     const byDate = Object.create(null);
@@ -1292,6 +1304,7 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
       title: 'Estadísticas del sitio · Admin',
       totals,
       pages,
+      countries: countryTotals,
       days,
     });
   } catch (error) { next(error); }

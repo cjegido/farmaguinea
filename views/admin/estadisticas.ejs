@@ -66,6 +66,20 @@
   </section>
 
   <section class="detail-card admin-analytics-card">
+    <h2 class="section-title">Visitas por país</h2>
+    <% if (countries.length) { %>
+      <ul class="analytics-list">
+        <% countries.forEach(function(country){ %>
+          <li><span><%= country.label %></span><strong><%= country.count %></strong></li>
+        <% }) %>
+      </ul>
+      <p class="muted small admin-analytics-note">Conteo agregado de páginas vistas en los últimos 30 días. El país se estima desde la red; no se guarda la IP ni se cuentan personas únicas.</p>
+    <% } else { %>
+      <p class="muted small">Todavía no hay datos de país. Comprueba que el tráfico pase por Cloudflare y que envíe CF-IPCountry.</p>
+    <% } %>
+  </section>
+
+  <section class="detail-card admin-analytics-card">
     <h2 class="section-title">Uso y contactos</h2>
     <ul class="analytics-list">
       <li><span>Prompts de instalación mostrados</span><strong><%= totals.installPrompts %></strong></li>
@@ -77,7 +91,7 @@
     </ul>
   </section>
 
-  <p class="admin-analytics-privacy">Privacidad: estas estadísticas solo recopilan contadores diarios agregados; no recogen IP, identificadores de usuario, ubicación exacta ni el texto buscado. Las visitas son vistas de página, no visitantes únicos.</p>
+  <p class="admin-analytics-privacy">Privacidad: estas estadísticas solo recopilan contadores diarios agregados y un país aproximado facilitado por la red; no guardan IP, identificadores de usuario, ubicación exacta ni el texto buscado. Las visitas son vistas de página, no visitantes únicos.</p>
 </div>
 
 <%- include('../partials/admin-footer') %>
