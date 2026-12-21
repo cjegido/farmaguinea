@@ -14,7 +14,7 @@ function validPassword(password) {
   return typeof password === 'string' && Array.from(password).length >= 8 && Buffer.byteLength(password, 'utf8') <= 72;
 }
 
-function createRequestLimiter({ now = Date.now, windowMs = 15 * 60 * 1000, maxEntries = 10000 } = {}) {
+function createRequestLimiter({ now = Date.now, windowMs = 15 * 60 * 1000, maxEntries = 10000, maxPerIp = 10, maxPerEmail = 3 } = {}) {
   const entries = new Map();
   return (ip, email) => {
     const time = now();
@@ -24,7 +24,7 @@ function createRequestLimiter({ now = Date.now, windowMs = 15 * 60 * 1000, maxEn
     if (keys.some((key) => !entries.has(key)) && entries.size + 2 > maxEntries) return false;
     if (keys.some((key, index) => {
       const record = entries.get(key);
-      return record && record.count >= (index === 0 ? 10 : 3);
+      return record && record.count >= (index === 0 ? maxPerIp : maxPerEmail);
     })) return false;
     for (const key of keys) {
       const record = entries.get(key) || { count: 0, until: time + windowMs };

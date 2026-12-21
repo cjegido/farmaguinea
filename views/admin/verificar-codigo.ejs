@@ -1,0 +1,19 @@
+<%- include('../partials/admin-header', { title }) %>
+
+<div class="wrap" style="padding-top:48px;max-width:420px">
+  <h1 style="text-align:center;margin:6px 0 4px">Verifica tu acceso</h1>
+  <p class="muted small" style="text-align:center;margin:0 0 22px">Enviamos un código de 7 dígitos a <strong><%= email %></strong>. Caduca en 10 minutos.</p>
+
+  <% if (error) { %><div class="alert urgente" style="margin:0 0 16px"><%= error %></div><% } %>
+
+  <form class="detail-card" method="post" action="/selema/verificar" style="display:flex;flex-direction:column;gap:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="fld">Código de verificación
+      <input class="inp" name="code" type="text" inputmode="numeric" pattern="[0-9]{7}" minlength="7" maxlength="7" autocomplete="one-time-code" required autofocus>
+    </label>
+    <button class="btn wa" type="submit">Verificar y entrar</button>
+    <a href="/selema" style="text-align:center;font-weight:600">Volver al acceso</a>
+  </form>
+</div>
+
+<%- include('../partials/admin-footer') %>

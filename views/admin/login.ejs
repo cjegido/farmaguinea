@@ -9,6 +9,7 @@
   <% } %>
 
   <form class="detail-card" method="post" action="/selema" style="display:flex;flex-direction:column;gap:14px">
+    <input type="hidden" name="_csrf" value="<%= typeof loginToken !== 'undefined' ? loginToken : '' %>">
     <label class="fld">Correo
       <input class="inp" name="email" type="email" required placeholder="admin@ejemplo.com" autocomplete="username">
     </label>

@@ -7,6 +7,11 @@
 
 require('dotenv').config();
 const crypto = require('crypto');
+const configuredSessionSecret = process.env.SESSION_SECRET || '';
+if (process.env.NODE_ENV === 'production' && Buffer.byteLength(configuredSessionSecret, 'utf8') < 32) {
+  throw new Error('SESSION_SECRET debe estar configurado en producción con al menos 32 bytes aleatorios.');
+}
+const sessionSecret = configuredSessionSecret || crypto.randomBytes(48).toString('hex');
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
@@ -26,6 +31,8 @@ const { scanAndResolveMedicine, BarcodeError } = require('./src/barcodeScannerSe
 const { saveBatch, InventoryError } = require('./src/inventory');
 const { PRODUCT_CATEGORIES, saveProduct } = require('./src/pharmacy-products');
 const passwordRecovery = require('./src/password-recovery');
+const allowAdminPasswordAttempt = passwordRecovery.createRequestLimiter({ maxPerIp: 20, maxPerEmail: 5 });
+const allowAdminMfaAttempt = passwordRecovery.createRequestLimiter({ maxPerIp: 20, maxPerEmail: 5 });
 const { createPharmacyBadgePdf } = require('./src/pharmacy-badge-pdf');
 
 const app = express();
@@ -145,7 +152,7 @@ const sessionStore = new MySQLStore({
 });
 app.use(session({
   name: 'fg_sid',
-  secret: process.env.SESSION_SECRET || 'farmaguinea-cambia-este-secreto',
+  secret: sessionSecret,
   store: sessionStore,
   resave: false,
   saveUninitialized: false,
@@ -157,6 +164,29 @@ app.use(session({
   },
 }));
 app.use(auth.loadCurrentUser());
+app.use((req, res, next) => {
+  if (req.currentUser && req.currentUser.rol === 'admin') {
+    if (!req.session.adminCsrfToken) req.session.adminCsrfToken = crypto.randomBytes(32).toString('hex');
+    res.locals.adminCsrfToken = req.session.adminCsrfToken;
+  }
+  next();
+});
+
+function safeTokenEqual(expected, submitted) {
+  if (typeof expected !== 'string' || typeof submitted !== 'string' || expected.length !== submitted.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(submitted));
+}
+function renderAdminLogin(req, res, status, error) {
+  const token = crypto.randomBytes(32).toString('hex');
+  req.session.adminLoginToken = token;
+  return res.status(status).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error, loginToken: token });
+}
+function requireAdminCsrf(req, res, next) {
+  if (!(req.currentUser && req.currentUser.rol === 'admin') || !safeTokenEqual(req.session.adminCsrfToken, req.body && req.body._csrf)) {
+    return res.status(403).send('La sesión ha caducado o la solicitud no es válida. Recarga la página e inténtalo de nuevo.');
+  }
+  next();
+}
 
 const cityCookieOptions = {
   path: '/',
@@ -1375,7 +1405,7 @@ app.get('/selema/cambiar-clave', (req, res) => {
   res.render('admin/cambiar-clave', { title: 'Cambiar contraseña · Admin', error: null, forced: !!req.currentUser.must_change_password });
 });
 
-app.post('/selema/cambiar-clave', async (req, res, next) => {
+app.post('/selema/cambiar-clave', requireAdminCsrf, async (req, res, next) => {
   try {
     if (!(req.currentUser && req.currentUser.rol === 'admin')) return res.redirect('/selema');
     const actual = req.body.actual || '';
@@ -1397,7 +1427,9 @@ app.post('/selema/cambiar-clave', async (req, res, next) => {
 app.get('/selema', async (req, res, next) => {
   try {
     if (!req.currentUser || req.currentUser.rol !== 'admin') {
-      return res.render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: null });
+      const token = crypto.randomBytes(32).toString('hex');
+      req.session.adminLoginToken = token;
+      return res.render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: null, loginToken: token });
     }
     if (req.currentUser.must_change_password) return res.redirect('/selema/cambiar-clave');
     const pendientes = await query(
@@ -1456,21 +1488,84 @@ app.get('/selema', async (req, res, next) => {
 
 app.post('/selema', async (req, res, next) => {
   try {
-    if (demasiadosIntentos(req)) return res.status(429).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Demasiados intentos. Espera unos minutos.' });
+    const loginToken = req.session.adminLoginToken;
+    req.session.adminLoginToken = null;
+    if (!safeTokenEqual(loginToken, req.body && req.body._csrf)) return res.status(403).send('Recarga el formulario de acceso e inténtalo de nuevo.');
+    if (demasiadosIntentos(req)) return renderAdminLogin(req, res, 429, 'Demasiados intentos. Espera unos minutos.');
     const email = (req.body.email || '').trim().toLowerCase();
     const password = req.body.password || '';
+    if (!allowAdminPasswordAttempt(req.ip || 'unknown', email)) return renderAdminLogin(req, res, 429, 'Se alcanzó el límite de intentos para esta cuenta o dirección. Espera 15 minutos.');
     const user = await auth.findUserByEmail(email);
     const ok = user && user.rol === 'admin' && await auth.verifyPassword(password, user.password_hash);
-    if (!ok) return res.status(401).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Credenciales incorrectas.' });
-    if (user.estado === 'suspendida') return res.status(403).render('admin/login', { title: 'Acceso administración · FarmaGuinea', error: 'Cuenta suspendida.' });
-    req.session.userId = user.id;
-    req.session.authVersion = Number(user.session_version || 0);
-    await auth.touchLastLogin(user.id);
-    res.redirect('/selema');
+    if (!ok) return renderAdminLogin(req, res, 401, 'Credenciales incorrectas.');
+    if (user.estado === 'suspendida') return renderAdminLogin(req, res, 403, 'Cuenta suspendida.');
+    if (user.estado && !['activa', 'aprobada'].includes(String(user.estado).toLowerCase())) return renderAdminLogin(req, res, 403, 'La cuenta no está activa.');
+    await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
+    const code = String(crypto.randomInt(0, 10000000)).padStart(7, '0');
+    req.session.adminMfa = {
+      userId: Number(user.id), email: user.email, authVersion: Number(user.session_version || 0),
+      codeHash: crypto.createHmac('sha256', sessionSecret).update(code).digest('hex'),
+      expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0, sentAt: Date.now(),
+      csrf: crypto.randomBytes(32).toString('hex'),
+    };
+    if (!await mail.sendAdminLoginCode(user, code)) {
+      req.session.adminMfa = null;
+      return renderAdminLogin(req, res, 503, 'No se pudo enviar el código al correo de administración. Inténtalo más tarde.');
+    }
+    return res.redirect('/selema/verificar');
   } catch (e) { next(e); }
 });
 
-app.post('/selema/notificaciones/test', requireAdminArea, async (req, res, next) => {
+app.get('/selema/verificar', (req, res) => {
+  const challenge = req.session && req.session.adminMfa;
+  if (!challenge || challenge.expiresAt <= Date.now()) {
+    if (req.session) req.session.adminMfa = null;
+    return res.redirect('/selema');
+  }
+  const email = String(challenge.email || '');
+  const at = email.lastIndexOf('@');
+  const masked = at > 1 ? `${email[0]}***${email.slice(at)}` : 'correo de administración';
+  res.render('admin/verificar-codigo', { title: 'Verificación · Admin', error: null, email: masked, csrf: challenge.csrf });
+});
+
+app.post('/selema/verificar', async (req, res, next) => {
+  try {
+    const challenge = req.session && req.session.adminMfa;
+    if (!challenge || challenge.expiresAt <= Date.now()) {
+      if (req.session) req.session.adminMfa = null;
+      return res.status(400).redirect('/selema');
+    }
+    if (!safeTokenEqual(challenge.csrf, req.body && req.body._csrf)) return res.status(403).send('Solicitud no válida. Vuelve al acceso de administración.');
+    if (!allowAdminMfaAttempt(req.ip || 'unknown', challenge.email)) {
+      req.session.adminMfa = null;
+      return renderAdminLogin(req, res, 429, 'Se alcanzó el límite de códigos. Inicia sesión de nuevo más tarde.');
+    }
+    if (demasiadosIntentos(req) || challenge.attempts >= 5) {
+      req.session.adminMfa = null;
+      return renderAdminLogin(req, res, 429, 'Se alcanzó el límite de intentos. Inicia sesión de nuevo más tarde.');
+    }
+    const code = typeof req.body.code === 'string' ? req.body.code.trim() : '';
+    const digest = crypto.createHmac('sha256', sessionSecret).update(code).digest('hex');
+    challenge.attempts += 1;
+    if (!/^\d{7}$/.test(code) || !safeTokenEqual(challenge.codeHash, digest)) {
+      const email = String(challenge.email || '');
+      const at = email.lastIndexOf('@');
+      return res.status(401).render('admin/verificar-codigo', { title: 'Verificación · Admin', error: 'El código no es correcto. Revisa el correo e inténtalo otra vez.', email: at > 1 ? `${email[0]}***${email.slice(at)}` : 'correo de administración', csrf: challenge.csrf });
+    }
+    const user = await auth.findUserByEmail(challenge.email);
+    if (!user || user.rol !== 'admin' || (user.estado && !['activa', 'aprobada'].includes(String(user.estado).toLowerCase())) || Number(user.session_version || 0) !== challenge.authVersion) {
+      req.session.adminMfa = null;
+      return renderAdminLogin(req, res, 403, 'La cuenta cambió o no está activa. Inicia sesión de nuevo.');
+    }
+    await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
+    req.session.userId = user.id;
+    req.session.authVersion = Number(user.session_version || 0);
+    await auth.touchLastLogin(user.id);
+    return res.redirect('/selema');
+  } catch (error) { next(error); }
+});
+
+app.post('/selema/notificaciones/test', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
     const expectedToken = req.session.adminPushTestToken;
     const submittedToken = req.body.push_test_token;
@@ -1514,7 +1609,7 @@ app.post('/selema/notificaciones/test', requireAdminArea, async (req, res, next)
   } catch (e) { next(e); }
 });
 
-app.post('/selema/salir', (req, res) => { req.session.destroy(() => res.redirect('/selema')); });
+app.post('/selema/salir', requireAdminCsrf, (req, res) => { req.session.destroy(() => res.redirect('/selema')); });
 
 // Ver el documento de autorización (solo admin)
 app.get('/selema/doc/:phId', requireAdminArea, async (req, res, next) => {
@@ -1528,7 +1623,7 @@ app.get('/selema/doc/:phId', requireAdminArea, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next) => {
+app.post('/selema/usuarios/:id/activar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
     const u = await query("SELECT * FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado IN ('pendiente','rechazada')", [req.params.id]);
     if (u.length) {
@@ -1545,21 +1640,21 @@ app.post('/selema/usuarios/:id/activar', requireAdminArea, async (req, res, next
   } catch (e) { next(e); }
 });
 
-app.post('/selema/usuarios/:id/suspender', requireAdminArea, async (req, res, next) => {
+app.post('/selema/usuarios/:id/suspender', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
     await query("UPDATE pharmacy_users SET estado='suspendida', session_version=session_version+1 WHERE id = ? AND rol = 'farmacia' AND estado = 'activa'", [req.params.id]);
     res.redirect('/selema?ok=1');
   } catch (e) { next(e); }
 });
 
-app.post('/selema/usuarios/:id/reactivar', requireAdminArea, async (req, res, next) => {
+app.post('/selema/usuarios/:id/reactivar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
     await query("UPDATE pharmacy_users SET estado='activa', session_version=session_version+1 WHERE id = ? AND rol = 'farmacia' AND estado = 'suspendida'", [req.params.id]);
     res.redirect('/selema?ok=reactivada');
   } catch (e) { next(e); }
 });
 
-app.post('/selema/usuarios/:id/rechazar', requireAdminArea, async (req, res, next) => {
+app.post('/selema/usuarios/:id/rechazar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
     const users = await query("SELECT id, pharmacy_id FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado = 'pendiente' LIMIT 1", [req.params.id]);
     if (users.length) {
@@ -1577,7 +1672,7 @@ app.post('/selema/usuarios/:id/rechazar', requireAdminArea, async (req, res, nex
   } catch (error) { next(error); }
 });
 
-app.post('/selema/usuarios/:id/reabrir', requireAdminArea, async (req, res, next) => {
+app.post('/selema/usuarios/:id/reabrir', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
     const users = await query("SELECT id, pharmacy_id FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado = 'rechazada' LIMIT 1", [req.params.id]);
     if (users.length) {

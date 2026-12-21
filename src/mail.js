@@ -110,6 +110,15 @@ async function sendPasswordReset(user, token) {
   return sendMail({ to: user.email, subject: 'Recuperar contraseña · FarmaGuinea', titulo: 'Recuperar contraseña', cuerpo, text });
 }
 
+async function sendAdminLoginCode(user, code) {
+  if (!user || !user.email || !/^\d{7}$/.test(String(code))) return false;
+  const cuerpo = `<p>Hola ${esc(user.nombre || 'administrador')},</p>
+    <p>Usa este código para completar el inicio de sesión de administrador:</p>
+    <p style="font-size:30px;font-weight:700;letter-spacing:7px;text-align:center;color:#087f5b">${esc(code)}</p>
+    <p>Caduca en 10 minutos. Si no has intentado iniciar sesión, ignora este mensaje y cambia tu contraseña.</p>`;
+  return sendMail({ to: user.email, subject: 'Código de acceso de administrador · FarmaGuinea', preheader: 'Completa tu inicio de sesión', titulo: 'Verificación de acceso', cuerpo, text: `Tu código de acceso de administrador es ${code}. Caduca en 10 minutos. Si no has intentado iniciar sesión, ignora este mensaje y cambia tu contraseña.` });
+}
+
 // Prueba simple (script test-mail)
 async function sendTest(to) {
   return sendMail({
@@ -157,6 +166,6 @@ async function notifyPharmacyApproved(user, ph) {
 }
 
 module.exports = {
-  configured, sendTest,
+  configured, sendTest, sendAdminLoginCode,
   notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyPharmacyApproved, sendPasswordReset,
 };

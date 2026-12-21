@@ -22,6 +22,7 @@
       <a href="/selema/codigos-qr" class="admin-nav-link">Distintivos QR</a>
       <a href="/selema/estadisticas" class="admin-nav-link">Estadísticas</a>
       <form method="post" action="/selema/salir" style="margin:0">
+        <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
         <button type="submit" style="background:none;border:0;cursor:pointer;color:#cbd5e1;font-size:.9rem;font-weight:600">Salir</button>
       </form>
     <% } %>
