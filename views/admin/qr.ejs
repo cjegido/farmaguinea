@@ -17,7 +17,7 @@
         var active = ['activa', 'aprobada'].includes(String(pharmacy.estado || '').toLowerCase());
         var criteria = [
           { ok: Number(pharmacy.verified) === 1 && active, label: 'Farmacia activa y autorización verificada por FarmaGuinea', detail: pharmacy.estado || 'Sin estado' },
-          { ok: Number(pharmacy.medicine_count) >= 100, label: '100 medicamentos con disponibilidad publicada', detail: Number(pharmacy.medicine_count || 0) + ' / 100' },
+          { ok: Number(pharmacy.medicine_count) >= 10, label: '10 medicamentos con disponibilidad publicada', detail: Number(pharmacy.medicine_count || 0) + ' / 10' },
           { ok: Number(pharmacy.medicine_category_count) >= 3, label: 'Medicamentos en al menos 3 categorías', detail: Number(pharmacy.medicine_category_count || 0) + ' / 3' },
           { ok: Number(pharmacy.product_count) >= 5, label: '5 productos con stock publicado', detail: Number(pharmacy.product_count || 0) + ' / 5' },
           { ok: Number(pharmacy.has_whatsapp) === 1, label: 'Número de WhatsApp en el perfil público', detail: Number(pharmacy.has_whatsapp) === 1 ? 'Añadido' : 'Pendiente' },

@@ -1353,7 +1353,7 @@ app.get('/selema/farmacias/:phId/distintivo.pdf', requireAdminArea, async (req, 
     if (!rows.length) return res.status(404).send('No se encontró la farmacia.');
     const pharmacy = rows[0];
     const eligible = Number(pharmacy.verified) === 1 && ['activa', 'aprobada'].includes(String(pharmacy.estado || '').toLowerCase()) &&
-      Number(pharmacy.medicine_count) >= 100 && Number(pharmacy.medicine_category_count) >= 3 &&
+      Number(pharmacy.medicine_count) >= 10 && Number(pharmacy.medicine_category_count) >= 3 &&
       Number(pharmacy.product_count) >= 5 && Number(pharmacy.has_whatsapp) === 1 &&
       Number(pharmacy.profile_complete) === 1 && Number(pharmacy.inventory_recent) === 1;
     if (!eligible) return res.status(409).send('El distintivo requiere cumplir todos los criterios de verificación, catálogo y perfil.');
