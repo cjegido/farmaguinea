@@ -374,6 +374,11 @@
       matches = state.meds.filter((item) => [catalogLabel(item), ...(item.principio_activo || []), ...(item.sinonimos || [])]
         .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(normalized));
     }
+    const suggestionPanel = find('suggestion-panel');
+    const canSuggest = query.length >= 2 && matches.length === 0;
+    suggestionPanel.hidden = query.length < 2;
+    suggestionPanel.open = canSuggest;
+    if (query.length >= 2) find('suggestion-name').value = query;
     select.replaceChildren(new Option('Selecciona un medicamento', ''));
     for (const item of matches) select.add(new Option(catalogLabel(item), item.id));
     select.value = selected || '';
@@ -615,6 +620,31 @@
       });
       find('manual-search').addEventListener('input', () => manualOptions('', false));
       find('cancel-manual').addEventListener('click', () => { find('manual-form').hidden = true; });
+      find('suggestion-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const fields = form.elements;
+        const payload = {
+          proposedName: fields.proposedName.value.trim(),
+          activeIngredients: fields.activeIngredients.value.trim(),
+          concentration: fields.concentration.value.trim(),
+          form: fields.dosageForm.value.trim(),
+          presentation: fields.presentation.value.trim(),
+          manufacturer: fields.manufacturer.value.trim(),
+        };
+        try {
+          await responseJson(await fetch('/api/panel/medicine-suggestions', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': token },
+            body: JSON.stringify(payload),
+          }));
+          form.reset();
+          find('suggestion-panel').open = false;
+          find('suggestion-panel').hidden = true;
+          show('Sugerencia enviada. Se activar\u00e1 en la b\u00fasqueda global si el equipo la aprueba.');
+        } catch (error) { show(error.message || 'No se pudo enviar la sugerencia.'); }
+      });
       find('manual-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         if (busy) return;

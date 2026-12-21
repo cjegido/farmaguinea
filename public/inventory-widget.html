@@ -71,6 +71,31 @@
       <button class="btn wa" type="submit">Guardar lote</button>
       <button class="btn ghost" type="button" data-inventory-cancel-manual>Cancelar</button>
     </form>
+    <details class="inventory-suggest-panel" data-inventory-suggestion-panel hidden>
+      <summary>&iquest;No aparece el nombre comercial? Proponerlo para revisi&oacute;n</summary>
+      <p class="muted small">Una persona del equipo revisar&aacute; la marca y su composici&oacute;n antes de a&ntilde;adirla a la b&uacute;squeda global.</p>
+      <form data-inventory-suggestion-form class="inventory-form">
+        <label>Nombre comercial del envase
+          <input class="inp" name="proposedName" data-inventory-suggestion-name maxlength="120" required>
+        </label>
+        <label>Principio o principios activos
+          <input class="inp" name="activeIngredients" maxlength="500" placeholder="Ej. hierro, vitamina B12 y &aacute;cido f&oacute;lico" required>
+        </label>
+        <label>Concentraci&oacute;n (opcional)
+          <input class="inp" name="concentration" maxlength="120">
+        </label>
+        <label>Forma (opcional)
+          <input class="inp" name="dosageForm" maxlength="120" placeholder="Jarabe, comprimido...">
+        </label>
+        <label>Presentaci&oacute;n (opcional)
+          <input class="inp" name="presentation" maxlength="255" placeholder="Frasco de 100 ml">
+        </label>
+        <label>Fabricante (opcional)
+          <input class="inp" name="manufacturer" maxlength="255">
+        </label>
+        <button class="btn" type="submit">Enviar a revisi&oacute;n</button>
+      </form>
+    </details>
     <form data-inventory-form hidden class="inventory-form">
       <strong data-inventory-form-title>Confirmar medicamento y lote</strong>
       <p class="muted small" data-inventory-source></p>

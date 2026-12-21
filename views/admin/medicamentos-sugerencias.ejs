@@ -1,0 +1,104 @@
+<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+
+<div class="wrap medicine-review-page">
+  <header class="medicine-review-heading">
+    <div>
+      <p class="eyebrow">Catálogo compartido</p>
+      <h1>Nombres de medicamentos</h1>
+      <p class="muted">Revisa las propuestas de las farmacias. Solo las aprobadas aparecerán en la búsqueda global.</p>
+    </div>
+    <a class="btn ghost" href="/selema">Volver al panel</a>
+  </header>
+
+  <% if (flash === 'reviewed') { %><p class="note" role="status">Revisión guardada.</p><% } %>
+  <nav class="medicine-review-tabs" aria-label="Estado de propuestas">
+    <a class="btn <%= status === 'pending' ? '' : 'ghost' %>" href="/selema/medicamentos/sugerencias?estado=pending">Pendientes</a>
+    <a class="btn <%= status === 'approved' ? '' : 'ghost' %>" href="/selema/medicamentos/sugerencias?estado=approved">Aprobadas</a>
+    <a class="btn <%= status === 'rejected' ? '' : 'ghost' %>" href="/selema/medicamentos/sugerencias?estado=rejected">Rechazadas</a>
+  </nav>
+
+  <% if (!suggestions.length) { %>
+    <div class="empty">No hay propuestas en esta lista.</div>
+  <% } %>
+
+  <div class="medicine-review-list">
+    <% suggestions.forEach(function(item) { %>
+      <article class="detail-card medicine-review-card">
+        <header class="medicine-review-card-head">
+          <div><h2><%= item.proposed_name %></h2><p class="muted small"><%= item.pharmacy_name %><%= item.pharmacy_city ? ' · ' + item.pharmacy_city : '' %> · <%= new Date(item.created_at).toLocaleString('es-GQ') %></p></div>
+          <span class="medicine-review-status is-<%= item.status %>"><%= item.status === 'pending' ? 'Pendiente' : item.status === 'approved' ? 'Aprobada' : 'Rechazada' %></span>
+        </header>
+        <dl class="medicine-review-facts">
+          <div><dt>Principios activos indicados</dt><dd><%= item.active_ingredients %></dd></div>
+          <% if (item.concentration) { %><div><dt>Concentración</dt><dd><%= item.concentration %></dd></div><% } %>
+          <% if (item.form) { %><div><dt>Forma</dt><dd><%= item.form %></dd></div><% } %>
+          <% if (item.presentation) { %><div><dt>Presentación</dt><dd><%= item.presentation %></dd></div><% } %>
+          <% if (item.manufacturer) { %><div><dt>Fabricante</dt><dd><%= item.manufacturer %></dd></div><% } %>
+          <% if (item.approved_medicine_name) { %><div><dt>Ficha vinculada</dt><dd><%= item.approved_medicine_name %></dd></div><% } %>
+          <% if (item.review_note) { %><div><dt>Nota de revisión</dt><dd><%= item.review_note %></dd></div><% } %>
+        </dl>
+
+        <% if (item.status === 'pending') { %>
+          <form class="medicine-review-form" method="post" action="/selema/medicamentos/sugerencias/<%= encodeURIComponent(item.id) %>/revisar">
+            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
+            <label>Vincular como nombre alternativo a una ficha existente
+              <select class="inp" name="medicineId">
+                <option value="">Selecciona una ficha</option>
+                <% medications.forEach(function(medicine) { %>
+                  <option value="<%= medicine.id %>"><%= medicine.nombre_comercial %><%= medicine.concentracion ? ' · ' + medicine.concentracion : '' %> — <%= (medicine.principio_activo || []).join(', ') %></option>
+                <% }) %>
+              </select>
+            </label>
+            <div class="medicine-review-new-fields">
+              <label>Categoría de la nueva ficha
+                <select class="inp" name="category">
+                  <option value="">Elige si vas a crear una ficha</option>
+                  <% Object.keys(categories).forEach(function(key) { %><option value="<%= key %>"><%= categories[key] %></option><% }) %>
+                </select>
+              </label>
+              <label>¿Requiere receta?
+                <select class="inp" name="requiresPrescription">
+                  <option value="">Elige si vas a crear una ficha</option>
+                  <option value="1">Sí</option>
+                  <option value="0">No</option>
+                </select>
+              </label>
+            </div>
+            <label>Nota interna (opcional)<textarea class="inp" name="reviewNote" maxlength="500" rows="2"></textarea></label>
+            <div class="medicine-review-actions">
+              <button class="btn wa" name="decision" value="link" type="submit">Aprobar nombre alternativo</button>
+              <button class="btn" name="decision" value="create" type="submit">Crear ficha y activar</button>
+              <button class="btn medicine-review-reject" name="decision" value="reject" type="submit">Rechazar</button>
+            </div>
+          </form>
+        <% } %>
+      </article>
+    <% }) %>
+  </div>
+</div>
+
+<style>
+  .medicine-review-heading,.medicine-review-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
+  .medicine-review-heading { margin:1.25rem 0; }
+  .medicine-review-heading h1,.medicine-review-card h2 { margin:.15rem 0; }
+  .medicine-review-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+  .medicine-review-list { display:grid; gap:1rem; }
+  .medicine-review-card { min-width:0; }
+  .medicine-review-status { border-radius:999px; padding:.3rem .65rem; background:#eef2f6; font-size:.8rem; font-weight:700; }
+  .medicine-review-status.is-pending { color:#925900; background:#fff4d6; }
+  .medicine-review-status.is-approved { color:#087f5b; background:#e5f5ed; }
+  .medicine-review-status.is-rejected { color:#b42318; background:#fff0ef; }
+  .medicine-review-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:.65rem; margin:1rem 0; }
+  .medicine-review-facts div { min-width:0; padding:.65rem; border:1px solid #e2e8f0; border-radius:10px; }
+  .medicine-review-facts dt { color:#64748b; font-size:.78rem; }
+  .medicine-review-facts dd { margin:.2rem 0 0; overflow-wrap:anywhere; font-weight:600; }
+  .medicine-review-form { display:grid; gap:.75rem; padding-top:1rem; border-top:1px solid #e2e8f0; }
+  .medicine-review-form label { display:grid; gap:.35rem; }
+  .medicine-review-new-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+  .medicine-review-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+  .medicine-review-actions .btn { width:100%; min-width:0; }
+  .medicine-review-reject { color:#b42318; background:#fff; border:1px solid #fecaca; }
+  @media(max-width:600px) { .medicine-review-heading { display:grid; } .medicine-review-new-fields,.medicine-review-actions { grid-template-columns:1fr; } }
+</style>
+
+<%- include('../partials/admin-footer') %>

@@ -56,6 +56,10 @@
 .inventory-more-fields summary { padding: 0.55rem 0; color: #087f5b; font-weight: 650; cursor: pointer; }
 .inventory-confirm { display: flex; align-items: flex-start; gap: 0.5rem; }
 .inventory-confirm input { flex: 0 0 auto; margin-top: 0.25rem; }
+.inventory-suggest-panel { margin: 0.75rem 0; padding: 0.85rem; border: 1px solid #dce9e3; border-radius: 12px; background: #f8fcfa; }
+.inventory-suggest-panel summary { color: #087f5b; font-weight: 700; cursor: pointer; }
+.inventory-suggest-panel[open] summary { margin-bottom: 0.5rem; }
+.inventory-suggest-panel .inventory-form { display: grid; gap: 0.7rem; }
 .service-form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
 .service-form-actions .btn { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; }
 .service-form-actions .service-delete { border: 1px solid #fecaca; background: #fff; color: #b42318; }

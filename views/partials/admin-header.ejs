@@ -19,6 +19,7 @@
       <span style="font-weight:600;opacity:.6;font-size:.78rem;margin-left:6px">Admin</span>
     </span>
     <% if (typeof isAdmin !== 'undefined' && isAdmin && !(typeof adminLayout !== 'undefined' && adminLayout)) { %>
+      <a href="/selema/medicamentos/sugerencias" class="admin-nav-link">Nombres de medicamentos</a>
       <a href="/selema/codigos-qr" class="admin-nav-link">Distintivos QR</a>
       <a href="/selema/estadisticas" class="admin-nav-link">Estadísticas</a>
       <form method="post" action="/selema/salir" style="margin:0">

@@ -34,6 +34,7 @@ const passwordRecovery = require('./src/password-recovery');
 const allowAdminPasswordAttempt = passwordRecovery.createRequestLimiter({ maxPerIp: 20, maxPerEmail: 5 });
 const allowAdminMfaAttempt = passwordRecovery.createRequestLimiter({ maxPerIp: 20, maxPerEmail: 5 });
 const { createPharmacyBadgePdf } = require('./src/pharmacy-badge-pdf');
+const medicineAliases = require('./src/medicine-alias-suggestions');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -1012,6 +1013,16 @@ app.post('/api/panel/inventory/products', requireInventoryApi, requireInventoryT
   }
 });
 
+app.post('/api/panel/medicine-suggestions', requireInventoryApi, requireInventoryToken, async (req, res, next) => {
+  try {
+    await medicineAliases.submit(req.currentUser.pharmacy_id, req.body);
+    res.status(201).json({ submitted: true });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
+    next(error);
+  }
+});
+
 // ----- Mi stock -----
 app.get('/panel/stock', auth.requireAuth, requirePharmacy, requireActiveInventoryPage, async (req, res, next) => {
   try {
@@ -1228,6 +1239,31 @@ function requireAdminArea(req, res, next) {
   if (req.currentUser.must_change_password && req.path !== '/selema/cambiar-clave') return res.redirect('/selema/cambiar-clave');
   return next();
 }
+
+app.get('/selema/medicamentos/sugerencias', requireAdminArea, async (req, res, next) => {
+  try {
+    const allowed = ['pending', 'approved', 'rejected'];
+    const status = allowed.includes(req.query.estado) ? req.query.estado : 'pending';
+    const [suggestions, medications] = await Promise.all([
+      medicineAliases.list(status),
+      query('SELECT id, nombre_comercial, principio_activo, concentracion FROM medications WHERE activo=1 ORDER BY nombre_comercial'),
+    ]);
+    res.render('admin/medicamentos-sugerencias', {
+      title: 'Nombres de medicamentos · Administración', suggestions,
+      medications: hydrate('medications', medications), status, categories: CATEGORIAS, flash: req.query.ok || null,
+    });
+  } catch (error) { next(error); }
+});
+
+app.post('/selema/medicamentos/sugerencias/:id/revisar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
+  try {
+    await medicineAliases.review(req.params.id, req.currentUser.id, req.body, CATEGORIAS);
+    return res.redirect('/selema/medicamentos/sugerencias?estado=pending&ok=reviewed');
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).send(error.message);
+    next(error);
+  }
+});
 
 app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
   try {

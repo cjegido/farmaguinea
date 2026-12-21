@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS medicine_alias_suggestions (
+  id                  VARCHAR(32) NOT NULL PRIMARY KEY,
+  pharmacy_id         VARCHAR(32) NOT NULL,
+  proposed_name       VARCHAR(120) NOT NULL,
+  normalized_name     VARCHAR(120) NOT NULL,
+  active_ingredients  VARCHAR(500) NOT NULL,
+  concentration       VARCHAR(120) NULL,
+  form                VARCHAR(120) NULL,
+  presentation        VARCHAR(255) NULL,
+  manufacturer        VARCHAR(255) NULL,
+  status              ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  approved_medicine_id VARCHAR(32) NULL,
+  reviewed_by         VARCHAR(32) NULL,
+  review_note         VARCHAR(500) NULL,
+  created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at         TIMESTAMP NULL,
+  KEY idx_mas_status_created (status, created_at),
+  KEY idx_mas_name_status (normalized_name, status),
+  KEY idx_mas_pharmacy (pharmacy_id),
+  CONSTRAINT fk_mas_pharmacy FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id),
+  CONSTRAINT fk_mas_medicine FOREIGN KEY (approved_medicine_id) REFERENCES medications(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
