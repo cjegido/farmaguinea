@@ -42,7 +42,7 @@ async function createPharmacyBadgePdf(pharmacy) {
   doc.rect(0, 0, 419.53, 595.28).fill('#ffffff');
   doc.roundedRect(12, 12, 395.53, 571.28, 18).lineWidth(2).stroke(GREEN);
 
-  doc.image(path.join(__dirname, '..', 'public', 'brand-wordmark.png'), 98, 27, { width: 224 });
+  doc.image(path.join(__dirname, '..', 'public', 'brand-wordmark.jpg'), 98, 27, { width: 224 });
 
   doc.font('Helvetica-Bold').fontSize(15).fillColor(GREEN)
     .text('FARMACIA VERIFICADA', 30, 95, { align: 'center', characterSpacing: 1.1 });

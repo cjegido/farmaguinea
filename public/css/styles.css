@@ -33,7 +33,7 @@ main{padding-bottom:88px}
 .hdr{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   padding:14px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:6px;min-width:0}
-.brand-logo{display:block;width:180px !important;height:46px !important;flex:0 0 180px;max-width:min(180px,58vw) !important;object-fit:contain;object-position:left center}
+.brand-logo{display:block;width:180px;height:auto;min-width:0;flex:0 1 180px;max-width:min(180px,58vw);object-fit:contain;object-position:left center}
 .site-foot-logo{display:block;width:min(100%,260px);height:auto}
 .admin-brand{gap:8px}
 .admin-brand-logo{display:block;width:190px;height:auto;padding:2px;border-radius:6px;background:#fff}
@@ -952,4 +952,4 @@ body{-webkit-tap-highlight-color:transparent}
 }
 
 /* FarmaGuinea brand assets */
-@media (min-width:880px){.hdr .brand-logo{width:220px !important;max-width:220px !important;flex-basis:220px;height:56px !important}}
+@media (min-width:880px){.hdr .brand-logo{width:220px;max-width:220px;flex-basis:220px}}

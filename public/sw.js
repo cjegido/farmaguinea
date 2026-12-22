@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v38';
+const CACHE = 'fg-cache-v39';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -14,7 +14,7 @@ const REQUIRED_SHELL = [
   '/vendor/html5-qrcode/html5-qrcode.min.js',
   '/css/styles.css',
   '/css/pharmacy-stock-ux-v1.css',
-  '/brand-wordmark.png',
+  '/brand-wordmark.jpg',
   '/css/offline.css',
 ];
 const OPTIONAL_SHELL = [
@@ -26,7 +26,6 @@ const OPTIONAL_SHELL = [
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
   '/favicon-32.png',
-  '/brand-full.png',
 ];
 
 self.addEventListener('install', (event) => {
