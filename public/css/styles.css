@@ -34,9 +34,6 @@ main{padding-bottom:88px}
   padding:14px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand-logo{display:block;width:180px;height:auto;max-width:100%;object-fit:contain}
-.brand-emblem{display:block;width:40px;height:40px;flex:0 0 40px;object-fit:contain;border-radius:11px}
-.brand-name{display:inline-flex;align-items:baseline;color:var(--fg);font-size:1.18rem;font-weight:800;letter-spacing:-.035em;line-height:1;white-space:nowrap}
-.brand-name span{color:var(--primary)}
 .site-foot-logo{display:block;width:min(100%,260px);height:auto}
 .admin-brand{gap:8px}
 .admin-brand-logo{display:block;width:190px;height:auto;padding:2px;border-radius:6px;background:#fff}
@@ -956,5 +953,4 @@ body{-webkit-tap-highlight-color:transparent}
 
 /* FarmaGuinea brand assets */
 @media (min-width:880px){.hdr .brand-logo{width:220px}}
-/* Header brand stays compact even when image styles are cached or delayed. */
-.hdr .brand-emblem{width:40px;height:40px;max-width:40px;flex:0 0 40px}
+.hdr .brand .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(145deg,#11a473,#087454);box-shadow:0 5px 12px rgba(8,122,87,.2);font-size:1.7rem;font-weight:600;line-height:1}
