@@ -2,6 +2,7 @@
 
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
+const path = require('path');
 
 const GREEN = '#07865f';
 const NAVY = '#0f1729';
@@ -41,12 +42,7 @@ async function createPharmacyBadgePdf(pharmacy) {
   doc.rect(0, 0, 419.53, 595.28).fill('#ffffff');
   doc.roundedRect(12, 12, 395.53, 571.28, 18).lineWidth(2).stroke(GREEN);
 
-  // FarmaGuinea brand mark, drawn as vector shapes for crisp print output.
-  doc.roundedRect(45, 34, 38, 38, 10).fill(GREEN);
-  doc.rect(61, 42, 6, 22).fill('#ffffff');
-  doc.rect(53, 50, 22, 6).fill('#ffffff');
-  doc.font('Helvetica-Bold').fontSize(22).fillColor(NAVY).text('Farma', 94, 41, { continued: true });
-  doc.fillColor(GREEN).text('Guinea');
+  doc.image(path.join(__dirname, '..', 'public', 'brand-wordmark.png'), 98, 27, { width: 224 });
 
   doc.font('Helvetica-Bold').fontSize(15).fillColor(GREEN)
     .text('FARMACIA VERIFICADA', 30, 95, { align: 'center', characterSpacing: 1.1 });

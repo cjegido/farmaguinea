@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#0a7553">
   <meta name="description" content="Encuentra medicamentos en farmacias de Malabo, Bata y toda Guinea Ecuatorial. Compara precios y contacta por WhatsApp.">
   <title><%= typeof title !== 'undefined' ? title : 'FarmaGuinea' %></title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="manifest" href="/manifest.json">
-  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,8 +21,7 @@
   <% var headerHasLocation = (typeof active !== 'undefined' && active === 'home') || (typeof showLocation !== 'undefined' && showLocation); %>
   <header class="hdr<%= headerHasLocation ? ' hdr--location' : '' %>">
     <a class="brand" href="<%= typeof privatePanel !== 'undefined' && privatePanel ? '/panel' : '/' %>">
-      <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" fill="currentColor"/></svg></span>
-      <span class="brand-txt">Farma<span class="g">Guinea</span></span>
+      <img class="brand-logo" src="/brand-wordmark.png" alt="FarmaGuinea">
     </a>
     <% if (!(typeof privatePanel !== 'undefined' && privatePanel)) { %><nav class="main-nav" aria-label="Principal">
       <a href="/" class="<%= (typeof active!=='undefined'&&(active==='home'||active==='buscar'))?'on':'' %>">Inicio</a>
