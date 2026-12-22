@@ -1,4 +1,4 @@
-<%- include('../partials/header', { title, active:'cuenta', privatePanel:true, extraCss:['/css/pharmacy-stock-ux-v1.css?v=4'] }) %>
+<%- include('../partials/header', { title, active:'cuenta', privatePanel:true, extraCss:['/css/pharmacy-stock-ux-v1.css?v=5'] }) %>
 <% var ws = (pharmacy && pharmacy.weekly_schedule) || {}; var duty = (typeof dutyMonthShifts !== 'undefined' && dutyMonthShifts) || []; %>
 
 <div class="wrap" style="padding-top:12px">
@@ -8,11 +8,12 @@
   <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
   <% if (typeof error !== 'undefined' && error) { %><div class="alert urgente" role="alert" style="margin-bottom:14px"><%= error %></div><% } %>
 
-  <form method="post" action="/panel/perfil">
+  <form method="post" action="/panel/perfil" class="profile-form">
 
     <!-- Datos esenciales -->
-    <div class="detail-card profile-card">
-      <strong>Datos de la farmacia</strong>
+    <details class="detail-card profile-card profile-section" open>
+      <summary>Datos de la farmacia <span>Identidad y ubicación</span></summary>
+      <div class="profile-section-body">
       <label class="fld">Nombre de la farmacia
         <input class="inp" name="name" required maxlength="255" value="<%= pharmacy.name || '' %>">
       </label>
@@ -39,11 +40,13 @@
       <label class="fld">Punto de referencia
         <input class="inp" name="reference_point" maxlength="255" value="<%= pharmacy.reference_point || '' %>">
       </label>
-    </div>
+      </div>
+    </details>
 
     <!-- Contacto -->
-    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
-      <strong>Contacto</strong>
+    <details class="detail-card profile-card profile-section">
+      <summary>Contacto <span>Teléfono, WhatsApp y correo</span></summary>
+      <div class="profile-section-body">
       <label class="fld">Teléfono
         <input class="inp" name="phone" value="<%= pharmacy.phone || '' %>">
       </label>
@@ -53,11 +56,13 @@
       <label class="fld">Correo electrónico
         <input class="inp" name="email" type="email" value="<%= pharmacy.email || '' %>">
       </label>
-    </div>
+      </div>
+    </details>
 
     <!-- Horario semanal -->
-    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
-      <strong>Horario semanal</strong>
+    <details class="detail-card profile-card profile-section">
+      <summary>Horario semanal <span>Horario habitual de apertura</span></summary>
+      <div class="profile-section-body">
       <% if (pharmacy.demo_weekly_schedule) { %>
         <p class="note">La web muestra horarios y guardias simulados para pruebas. Marca esta opción solo cuando los horarios y guardias siguientes sean reales.</p>
         <label style="display:flex;align-items:center;gap:8px;font-size:.92rem">
@@ -85,11 +90,13 @@
           </div>
         </div>
       <% }) %>
-    </div>
+      </div>
+    </details>
 
     <!-- Guardias -->
-    <div class="detail-card profile-card">
-      <strong>Guardias del Ministerio</strong>
+    <details class="detail-card profile-card profile-section" id="guardias-section">
+      <summary>Guardias del Ministerio <span>Confirmación mensual</span></summary>
+      <div class="profile-section-body">
       <p class="muted small" style="margin:0">Confirma las fechas del planning oficial para cada mes. Los otros meses guardados se mantienen.</p>
       <label class="fld">Mes del planning
         <input class="inp" type="month" name="duty_month" data-duty-month value="<%= dutyMonth %>">
@@ -97,23 +104,25 @@
       <p class="muted small" style="margin:0"><%= dutyMonthConfirmed ? 'Planning de este mes confirmado.' : 'Planning de este mes pendiente de confirmar.' %> Guarda primero cualquier otro cambio del perfil.</p>
       <div id="guardias">
         <% duty.forEach(function(g){ %>
-          <div class="guardia-row" style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div class="guardia-row">
             <input class="inp" type="date" name="duty_start[]" min="<%= dutyMonth %>-01" max="<%= dutyMonthEnd %>" value="<%= g.start || '' %>" style="flex:1">
             <span class="muted">&mdash;</span>
             <input class="inp" type="date" name="duty_end[]" min="<%= dutyMonth %>-01" max="<%= dutyMonthEnd %>" value="<%= g.end || '' %>" style="flex:1">
-            <button type="button" class="btn g-del" aria-label="Eliminar fecha" style="flex:0 0 auto;padding:10px 12px">&times;</button>
+            <button type="button" class="btn g-del" aria-label="Eliminar fecha">&times;</button>
           </div>
         <% }) %>
       </div>
-      <button type="button" id="add-guardia" class="btn" style="align-self:flex-start">+ A&ntilde;adir guardia</button>
+      <button type="button" id="add-guardia" class="btn profile-add-duty">+ A&ntilde;adir guardia</button>
       <label class="profile-duty-confirm"><input type="checkbox" name="confirm_duty_month"> He revisado el planning del Ministerio y quiero guardar las guardias de este mes.</label>
-    </div>
+      </div>
+    </details>
 
     <button class="btn wa" type="submit" style="width:100%">Guardar cambios</button>
   </form>
 
-  <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
-    <strong>Acceso a tu cuenta</strong>
+  <details class="detail-card profile-card profile-section profile-account-section">
+    <summary>Acceso a tu cuenta <span>Datos privados de inicio de sesión</span></summary>
+    <div class="profile-section-body">
     <p class="muted small" style="margin:0">Puedes iniciar sesión con tu correo o con el teléfono asociado a tu cuenta.</p>
     <p class="small" style="margin:0"><strong>Correo de acceso:</strong> <%= accountUser.email %></p>
     <% if (accountPhoneFlash === 'updated') { %>
@@ -129,22 +138,25 @@
       </label>
       <button class="btn" type="submit">Guardar teléfono de acceso</button>
     </form>
-  </div>
+    </div>
+  </details>
 </div>
 
 <script>
 (function(){
+  var dutySection = document.getElementById('guardias-section');
+  if (window.location.hash === '#guardias' && dutySection) dutySection.open = true;
   var cont = document.getElementById('guardias');
   var monthInput = document.querySelector('[data-duty-month]');
   function row(){
     var div = document.createElement('div');
     div.className = 'guardia-row';
-    div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
+    div.style.cssText = '';
     var month = monthInput.value;
     var lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
     var min = month + '-01';
     var max = month + '-' + String(lastDay).padStart(2, '0');
-    div.innerHTML = '<input class="inp" type="date" name="duty_start[]" min="' + min + '" max="' + max + '" style="flex:1"><span class="muted">&mdash;</span><input class="inp" type="date" name="duty_end[]" min="' + min + '" max="' + max + '" style="flex:1"><button type="button" class="btn g-del" aria-label="Eliminar fecha" style="flex:0 0 auto;padding:10px 12px">&times;</button>';
+    div.innerHTML = '<input class="inp" type="date" name="duty_start[]" min="' + min + '" max="' + max + '"><span class="muted">&mdash;</span><input class="inp" type="date" name="duty_end[]" min="' + min + '" max="' + max + '"><button type="button" class="btn g-del" aria-label="Eliminar fecha">&times;</button>';
     return div;
   }
   document.getElementById('add-guardia').addEventListener('click', function(){ cont.appendChild(row()); });
@@ -159,7 +171,7 @@
 <nav class="pharmacy-bottom-nav" aria-label="Navegaci&oacute;n del panel">
   <a href="/panel"><span aria-hidden="true">&#8962;</span>Inicio</a>
   <a href="/panel/stock"><span aria-hidden="true">&#9638;</span>Stock</a>
-  <a href="#guardias"><span aria-hidden="true">&#9888;</span>Guardias</a>
+  <a href="#guardias-section"><span aria-hidden="true">&#9888;</span>Guardias</a>
   <a href="/panel/perfil" aria-current="page"><span aria-hidden="true">&#9786;</span>Perfil</a>
 </nav>
 <%- include('../partials/footer', { active:'cuenta', privatePanel:true }) %>
