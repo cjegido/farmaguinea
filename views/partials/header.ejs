@@ -21,7 +21,8 @@
   <% var headerHasLocation = (typeof active !== 'undefined' && active === 'home') || (typeof showLocation !== 'undefined' && showLocation); %>
   <header class="hdr<%= headerHasLocation ? ' hdr--location' : '' %>">
     <a class="brand" href="<%= typeof privatePanel !== 'undefined' && privatePanel ? '/panel' : '/' %>">
-      <img class="brand-logo" src="/brand-wordmark.png" alt="FarmaGuinea">
+      <img class="brand-emblem" src="/brand-emblem.png" alt="">
+      <span class="brand-name">Farma<span>Guinea</span></span>
     </a>
     <% if (!(typeof privatePanel !== 'undefined' && privatePanel)) { %><nav class="main-nav" aria-label="Principal">
       <a href="/" class="<%= (typeof active!=='undefined'&&(active==='home'||active==='buscar'))?'on':'' %>">Inicio</a>
