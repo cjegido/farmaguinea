@@ -1,48 +1,43 @@
-<%- include('../partials/header', { title, active:'cuenta', back:{ href:'/panel', label:'Panel' } }) %>
-<% var ws = (pharmacy && pharmacy.weekly_schedule) || {}; var duty = (pharmacy && pharmacy.duty_shifts) || []; %>
+<%- include('../partials/header', { title, active:'cuenta', privatePanel:true, extraCss:['/css/pharmacy-stock-ux-v1.css?v=4'] }) %>
+<% var ws = (pharmacy && pharmacy.weekly_schedule) || {}; var duty = (typeof dutyMonthShifts !== 'undefined' && dutyMonthShifts) || []; %>
 
 <div class="wrap" style="padding-top:12px">
-  <h1 style="margin:6px 0 2px">Perfil y horarios</h1>
-  <p class="muted small" style="margin:0 0 16px">Los datos de contacto y ubicación aparecen en tu ficha pública. El representante legal se usa para la revisión administrativa.</p>
+  <h1 style="margin:6px 0 2px">Perfil de la farmacia</h1>
+  <p class="muted small" style="margin:0 0 16px">Mant&eacute;n al d&iacute;a los datos que ayudan a identificar y encontrar tu farmacia.</p>
 
   <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
   <% if (typeof error !== 'undefined' && error) { %><div class="alert urgente" role="alert" style="margin-bottom:14px"><%= error %></div><% } %>
 
   <form method="post" action="/panel/perfil">
 
-    <!-- Datos -->
-    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
+    <!-- Datos esenciales -->
+    <div class="detail-card profile-card">
       <strong>Datos de la farmacia</strong>
-      <label class="fld">Nombre
-        <input class="inp" name="name" required value="<%= pharmacy.name || '' %>">
+      <label class="fld">Nombre de la farmacia
+        <input class="inp" name="name" required maxlength="255" value="<%= pharmacy.name || '' %>">
       </label>
-      <p class="fld">Tipo de establecimiento <strong>Farmacia</strong></p>
-      <label class="fld">Responsable
-        <input class="inp" name="owner_name" value="<%= pharmacy.owner_name || '' %>">
-      </label>
-      <label class="fld">Representante legal
-        <input class="inp" name="legal_representative" value="<%= pharmacy.legal_representative || '' %>">
+      <label class="fld">Nombre del responsable
+        <input class="inp" name="owner_name" required maxlength="255" autocomplete="name" value="<%= pharmacy.owner_name || '' %>">
       </label>
       <label class="fld">Ciudad
         <select class="inp" name="city" required>
-          <option value="">Selecciona…</option>
+          <option value="">Selecciona una ciudad</option>
           <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= pharmacy.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
         </select>
       </label>
       <% if (pharmacy.city && !cities.some(function(c){ return c.name === pharmacy.city; })) { %>
         <p class="muted small" style="margin:0">La ciudad guardada no figura en la lista. Selecciona una ciudad disponible para guardar los cambios.</p>
       <% } %>
-      <label class="fld">Dirección
-        <input class="inp" name="address" value="<%= pharmacy.address || '' %>">
-      </label>
-      <label class="fld">Calle / barrio
-        <input class="inp" name="street" value="<%= pharmacy.street || '' %>">
+      <div class="profile-permit-card">
+        <span>Permiso del Ministerio de Sanidad</span>
+        <strong><%= pharmacy.license_number || 'N\u00famero no registrado' %></strong>
+        <small><%= Number(pharmacy.verified) === 1 ? 'Permiso verificado por administraci\u00f3n.' : 'Pendiente de revisi\u00f3n administrativa.' %> <%= pharmacy.license_doc ? 'Documento recibido.' : 'No consta un documento adjunto.' %></small>
+      </div>
+      <label class="fld">Barrio <span class="muted small">(opcional)</span>
+        <input class="inp" name="street" maxlength="255" value="<%= pharmacy.street || '' %>">
       </label>
       <label class="fld">Punto de referencia
-        <input class="inp" name="reference_point" value="<%= pharmacy.reference_point || '' %>">
-      </label>
-      <label class="fld">Descripción
-        <textarea class="inp" name="description" rows="2"><%= pharmacy.description || '' %></textarea>
+        <input class="inp" name="reference_point" maxlength="255" value="<%= pharmacy.reference_point || '' %>">
       </label>
     </div>
 
@@ -93,20 +88,25 @@
     </div>
 
     <!-- Guardias -->
-    <div class="detail-card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
-      <strong>Guardias</strong>
-      <p class="muted small" style="margin:0">Fechas en las que estás de guardia (24 h).</p>
+    <div class="detail-card profile-card">
+      <strong>Guardias del Ministerio</strong>
+      <p class="muted small" style="margin:0">Confirma las fechas del planning oficial para cada mes. Los otros meses guardados se mantienen.</p>
+      <label class="fld">Mes del planning
+        <input class="inp" type="month" name="duty_month" data-duty-month value="<%= dutyMonth %>">
+      </label>
+      <p class="muted small" style="margin:0"><%= dutyMonthConfirmed ? 'Planning de este mes confirmado.' : 'Planning de este mes pendiente de confirmar.' %> Guarda primero cualquier otro cambio del perfil.</p>
       <div id="guardias">
         <% duty.forEach(function(g){ %>
           <div class="guardia-row" style="display:flex;align-items:center;gap:8px;margin-top:6px">
-            <input class="inp" type="date" name="duty_start[]" value="<%= g.start || '' %>" style="flex:1">
-            <span class="muted">—</span>
-            <input class="inp" type="date" name="duty_end[]" value="<%= g.end || '' %>" style="flex:1">
-            <button type="button" class="btn g-del" style="flex:0 0 auto;padding:10px 12px">✕</button>
+            <input class="inp" type="date" name="duty_start[]" min="<%= dutyMonth %>-01" max="<%= dutyMonthEnd %>" value="<%= g.start || '' %>" style="flex:1">
+            <span class="muted">&mdash;</span>
+            <input class="inp" type="date" name="duty_end[]" min="<%= dutyMonth %>-01" max="<%= dutyMonthEnd %>" value="<%= g.end || '' %>" style="flex:1">
+            <button type="button" class="btn g-del" aria-label="Eliminar fecha" style="flex:0 0 auto;padding:10px 12px">&times;</button>
           </div>
         <% }) %>
       </div>
-      <button type="button" id="add-guardia" class="btn" style="align-self:flex-start">+ Añadir guardia</button>
+      <button type="button" id="add-guardia" class="btn" style="align-self:flex-start">+ A&ntilde;adir guardia</button>
+      <label class="profile-duty-confirm"><input type="checkbox" name="confirm_duty_month"> He revisado el planning del Ministerio y quiero guardar las guardias de este mes.</label>
     </div>
 
     <button class="btn wa" type="submit" style="width:100%">Guardar cambios</button>
@@ -135,16 +135,31 @@
 <script>
 (function(){
   var cont = document.getElementById('guardias');
+  var monthInput = document.querySelector('[data-duty-month]');
   function row(){
     var div = document.createElement('div');
     div.className = 'guardia-row';
     div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
-    div.innerHTML = '<input class="inp" type="date" name="duty_start[]" style="flex:1"><span class="muted">—</span><input class="inp" type="date" name="duty_end[]" style="flex:1"><button type="button" class="btn g-del" style="flex:0 0 auto;padding:10px 12px">✕</button>';
+    var month = monthInput.value;
+    var lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+    var min = month + '-01';
+    var max = month + '-' + String(lastDay).padStart(2, '0');
+    div.innerHTML = '<input class="inp" type="date" name="duty_start[]" min="' + min + '" max="' + max + '" style="flex:1"><span class="muted">&mdash;</span><input class="inp" type="date" name="duty_end[]" min="' + min + '" max="' + max + '" style="flex:1"><button type="button" class="btn g-del" aria-label="Eliminar fecha" style="flex:0 0 auto;padding:10px 12px">&times;</button>';
     return div;
   }
   document.getElementById('add-guardia').addEventListener('click', function(){ cont.appendChild(row()); });
+  monthInput.addEventListener('change', function(){
+    if (!window.confirm('Al cambiar de mes se descartarán los cambios no guardados del perfil. ¿Continuar?')) { window.location.reload(); return; }
+    window.location.href = '/panel/perfil?dutyMonth=' + encodeURIComponent(monthInput.value);
+  });
   cont.addEventListener('click', function(e){ var b=e.target.closest('.g-del'); if(b) b.parentNode.remove(); });
 })();
 </script>
 
-<%- include('../partials/footer', { active:'cuenta' }) %>
+<nav class="pharmacy-bottom-nav" aria-label="Navegaci&oacute;n del panel">
+  <a href="/panel"><span aria-hidden="true">&#8962;</span>Inicio</a>
+  <a href="/panel/stock"><span aria-hidden="true">&#9638;</span>Stock</a>
+  <a href="#guardias"><span aria-hidden="true">&#9888;</span>Guardias</a>
+  <a href="/panel/perfil" aria-current="page"><span aria-hidden="true">&#9786;</span>Perfil</a>
+</nav>
+<%- include('../partials/footer', { active:'cuenta', privatePanel:true }) %>

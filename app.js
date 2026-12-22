@@ -860,7 +860,7 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
          phone, whatsapp, email, license_number, license_doc, description,
          latitude, longitude, is_24h, weekly_schedule, estado, verified, created_date)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
-      [phId, form.farmacia, 'farmacia', form.owner_name || null, form.legal_representative || null,
+      [phId, form.farmacia, 'farmacia', form.owner_name || form.nombre || null, form.legal_representative || null,
        form.city || null,
        form.address || null, form.street || null, form.reference_point || null,
        tel240(form.ph_phone), tel240(form.ph_whatsapp), form.email,
@@ -1061,20 +1061,49 @@ app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, (req, res) => {
 });
 
 // ----- Perfil y horarios -----
+function profileDutyMonth(value) {
+  const fallback = oh.nowParts().isoDate.slice(0, 7);
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')) ? String(value) : fallback;
+  const [year, number] = month.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return { month, start: `${month}-01`, end: `${month}-${String(lastDay).padStart(2, '0')}` };
+}
+
+function dutyShiftsForMonth(shifts, month) {
+  const { start, end } = profileDutyMonth(month);
+  return (Array.isArray(shifts) ? shifts : []).filter((shift) => {
+    const from = String(shift.start || '');
+    const to = String(shift.end || shift.start || '');
+    return from <= end && to >= start;
+  }).map((shift) => ({
+    start: String(shift.start || '') < start ? start : shift.start,
+    end: String(shift.end || shift.start || '') > end ? end : (shift.end || shift.start),
+  }));
+}
+
 app.get('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, next) => {
   try {
     const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
-    const pharmacy = rows[0] || null;
+    const pharmacy = rows[0] ? { ...rows[0], owner_name: rows[0].owner_name || req.currentUser.nombre || '' } : null;
     const cities = await query('SELECT * FROM cities ORDER BY orden');
+    const selectedMonth = profileDutyMonth(req.query.dutyMonth);
+    const confirmation = pharmacy ? await query('SELECT confirmed_at FROM pharmacy_duty_confirmations WHERE pharmacy_id = ? AND duty_month = ? LIMIT 1', [pharmacy.id, selectedMonth.month]) : [];
     res.render('panel/perfil', {
       title: 'Perfil y horarios · Panel',
       pharmacy,
+      dutyMonth: selectedMonth.month,
+      dutyMonthEnd: selectedMonth.end,
+      dutyMonthShifts: dutyShiftsForMonth(pharmacy && pharmacy.duty_shifts, req.query.dutyMonth),
+      dutyMonthConfirmed: Boolean(confirmation.length),
       accountUser: { email: req.currentUser.email, telefono: req.currentUser.telefono },
       accountPhoneFlash: req.query.accountPhone || null,
       cities,
       dias: oh.DAYS,
       active: 'cuenta',
       flash: req.query.ok || null,
+      error: req.query.error === 'duty'
+        ? 'Revisa las fechas: deben pertenecer al mes seleccionado y el final no puede ser anterior al inicio.'
+        : req.query.error === 'profile' ? 'Indica el nombre de la farmacia y el de la persona responsable.' : null,
     });
   } catch (e) { next(e); }
 });
@@ -1082,23 +1111,53 @@ app.get('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, nex
 app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, next) => {
   try {
     const b = req.body;
+    if (!String(b.name || '').trim() || !String(b.owner_name || '').trim()) return res.redirect('/panel/perfil?error=profile');
     const weekly = oh.scheduleFromForm(b);
     // Guardias: pares start/end
-    const starts = [].concat(b.duty_start || []);
-    const ends = [].concat(b.duty_end || []);
-    const duty = [];
+    const selectedDutyMonth = profileDutyMonth(b.duty_month);
+    const confirmDutyMonth = b.confirm_duty_month === 'on';
+    const starts = confirmDutyMonth ? [].concat(b.duty_start || []) : [];
+    const ends = confirmDutyMonth ? [].concat(b.duty_end || []) : [];
+    const dutyForMonth = [];
     for (let i = 0; i < starts.length; i++) {
       const start = (starts[i] || '').trim();
       const end = (ends[i] || '').trim() || start;
-      if (start) duty.push({ start, end });
+      if (!start && !end) continue;
+      const validDate = (value) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+      };
+      if (!validDate(start) || !validDate(end) || start < selectedDutyMonth.start || start > selectedDutyMonth.end || end < selectedDutyMonth.start || end > selectedDutyMonth.end || end < start) {
+        return res.redirect('/panel/perfil?error=duty&dutyMonth=' + encodeURIComponent(selectedDutyMonth.month));
+      }
+      dutyForMonth.push({ start, end });
     }
+    const existingRows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
+    if (!existingRows.length) throw new Error('No se encontró la farmacia vinculada a la cuenta.');
+    const previousDuty = existingRows[0].duty_shifts || [];
+    const duty = confirmDutyMonth ? [...previousDuty.flatMap((shift) => {
+      const from = String(shift.start || '');
+      const to = String(shift.end || shift.start || '');
+      if (from > selectedDutyMonth.end || to < selectedDutyMonth.start) return [shift];
+      const preserved = [];
+      if (from < selectedDutyMonth.start) {
+        const dayBefore = new Date(Date.parse(selectedDutyMonth.start + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+        preserved.push({ start: from, end: dayBefore });
+      }
+      if (to > selectedDutyMonth.end) {
+        const dayAfter = new Date(Date.parse(selectedDutyMonth.end + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+        preserved.push({ start: dayAfter, end: to });
+      }
+      return preserved;
+    }), ...dutyForMonth].sort((a, b) => a.start.localeCompare(b.start)) : previousDuty;
     const city = typeof b.city === 'string' ? b.city.trim() : '';
     const cities = await getCities();
     if (!locations.findCity(city, cities)) {
-      const rows = hydrate('pharmacies', await query('SELECT * FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]));
-      if (!rows.length) throw new Error('No se encontró la farmacia vinculada a la cuenta.');
-      const pharmacy = { ...rows[0] };
-      for (const field of ['name', 'owner_name', 'legal_representative', 'address', 'street', 'city', 'reference_point', 'phone', 'whatsapp', 'email', 'description']) {
+      if (!existingRows.length) throw new Error('No se encontró la farmacia vinculada a la cuenta.');
+      const pharmacy = { ...existingRows[0] };
+      for (const field of ['name', 'owner_name', 'street', 'city', 'reference_point', 'phone', 'whatsapp', 'email']) {
         pharmacy[field] = typeof b[field] === 'string' ? b[field] : '';
       }
       pharmacy.weekly_schedule = weekly;
@@ -1106,6 +1165,10 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
       pharmacy.is_24h = b.is_24h === 'on';
       return res.status(400).render('panel/perfil', {
         title: 'Perfil y horarios · Panel', pharmacy,
+        dutyMonth: selectedDutyMonth.month,
+        dutyMonthEnd: selectedDutyMonth.end,
+        dutyMonthShifts: dutyShiftsForMonth(duty, selectedDutyMonth.month),
+        dutyMonthConfirmed: false,
         accountUser: { email: req.currentUser.email, telefono: req.currentUser.telefono },
         accountPhoneFlash: null, cities, dias: oh.DAYS, active: 'cuenta', flash: null,
         error: 'Selecciona una ciudad disponible para tu farmacia.',
@@ -1113,8 +1176,8 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
     }
     await query(
       `UPDATE pharmacies SET
-        name=?, tipo_establecimiento=?, owner_name=?, legal_representative=?, address=?, street=?, city=?,
-        reference_point=?, phone=?, whatsapp=?, email=?, description=?, is_24h=?,
+        name=?, tipo_establecimiento=?, owner_name=?, street=?, city=?,
+        reference_point=?, phone=?, whatsapp=?, email=?, is_24h=?,
         weekly_schedule=?, duty_shifts=?,
         demo_weekly_schedule=CASE WHEN ?=1 THEN NULL ELSE demo_weekly_schedule END,
         demo_on_duty=CASE WHEN ?=1 THEN 0 ELSE demo_on_duty END, updated_date=NOW()
@@ -1123,15 +1186,12 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         (b.name || '').trim() || 'Mi farmacia',
         'farmacia',
         (b.owner_name || '').trim() || null,
-        (b.legal_representative || '').trim() || null,
-        (b.address || '').trim() || null,
         (b.street || '').trim() || null,
         city,
         (b.reference_point || '').trim() || null,
         (b.phone || '').trim() || null,
         (b.whatsapp || '').trim() || null,
         (b.email || '').trim() || null,
-        (b.description || '').trim() || null,
         b.is_24h === 'on' ? 1 : 0,
         JSON.stringify(weekly),
         JSON.stringify(duty),
@@ -1140,6 +1200,13 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         req.currentUser.pharmacy_id,
       ]
     );
+    if (confirmDutyMonth) {
+      await query(
+        `INSERT INTO pharmacy_duty_confirmations (pharmacy_id, duty_month, confirmed_at) VALUES (?, ?, NOW())
+         ON DUPLICATE KEY UPDATE confirmed_at=NOW()`,
+        [req.currentUser.pharmacy_id, selectedDutyMonth.month]
+      );
+    }
     res.redirect('/panel/perfil?ok=1');
   } catch (e) { next(e); }
 });

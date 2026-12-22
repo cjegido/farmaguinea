@@ -135,6 +135,16 @@
 .pharmacy-bottom-nav a { display:grid; justify-items:center; gap:.15rem; padding:.35rem .15rem; border-radius:12px; color:#8896a6; font-size:.72rem; font-weight:650; text-decoration:none; }
 .pharmacy-bottom-nav a span { font-size:1.25rem; line-height:1.1; }
 .pharmacy-bottom-nav a[aria-current="page"] { background:#e6f5ed; color:#087f5b; }
+.profile-card { display:grid; gap:.75rem; margin-bottom:1rem; padding:1rem; }
+.profile-card > strong { color:#142238; font-size:1.05rem; }
+.profile-card .fld { display:grid; gap:.35rem; }
+.profile-permit-card { display:grid; gap:.18rem; padding:.8rem .9rem; border:1px solid #dce9e3; border-radius:12px; background:#f7fbf9; }
+.profile-permit-card span,.profile-permit-card small { color:#64748b; font-size:.82rem; }
+.profile-permit-card strong { color:#142238; overflow-wrap:anywhere; }
+.profile-card .guardia-row { display:grid !important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 42px; gap:.4rem !important; }
+.profile-card .guardia-row > .inp { width:100%; min-width:0; padding:.65rem .4rem; }
+.profile-duty-confirm { display:flex; align-items:flex-start; gap:.55rem; padding:.75rem; border-radius:12px; background:#f1f8f4; color:#334155; font-size:.86rem; line-height:1.45; }
+.profile-duty-confirm input { flex:0 0 auto; margin-top:.2rem; }
 @media (min-width:700px) { .inventory-sheet { inset:50% auto auto; margin:auto; border-bottom:1px solid #dfe7e2; border-radius:22px; transform:translateY(-50%); } .inventory-sheet[open] { display:block; } }
 @media (max-width:420px) { .inventory-overview article { padding:.7rem; } .inventory-overview article span { font-size:.77rem; } .inventory-stock-main strong { font-size:.92rem; } }
 .service-form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
