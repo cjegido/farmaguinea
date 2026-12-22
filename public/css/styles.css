@@ -39,7 +39,7 @@ main{padding-bottom:88px}
 .admin-brand-logo{display:block;width:190px;height:auto;padding:2px;border-radius:6px;background:#fff}
 .onb-brand-logo{display:block;width:176px;height:auto;max-width:65vw}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#fff}
-.brand-txt{font-weight:800;font-size:1.15rem;letter-spacing:-.2px}
+.brand-txt{font-weight:900;font-size:1.15rem;letter-spacing:-.2px}
 .brand-txt .g{color:var(--primary)}
 .hdr-link{color:var(--muted);font-weight:600;font-size:.95rem}
 .hdr .location-picker{flex:1 1 0;min-width:0;max-width:176px;margin-left:auto}
