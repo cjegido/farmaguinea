@@ -32,8 +32,8 @@ main{padding-bottom:88px}
 /* ---------- Header ---------- */
 .hdr{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   padding:14px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
-.brand{display:flex;align-items:center;gap:6px}
-.brand-logo{display:block;width:180px;height:auto;max-width:100%;object-fit:contain}
+.brand{display:flex;align-items:center;gap:6px;min-width:0}
+.brand-logo{display:block;width:180px !important;height:46px !important;flex:0 0 180px;max-width:min(180px,58vw) !important;object-fit:contain;object-position:left center}
 .site-foot-logo{display:block;width:min(100%,260px);height:auto}
 .admin-brand{gap:8px}
 .admin-brand-logo{display:block;width:190px;height:auto;padding:2px;border-radius:6px;background:#fff}
@@ -43,7 +43,7 @@ main{padding-bottom:88px}
 .brand-txt .g{color:var(--primary)}
 .hdr-link{color:var(--muted);font-weight:600;font-size:.95rem}
 .hdr .location-picker{flex:1 1 0;min-width:0;max-width:176px;margin-left:auto}
-.hdr .brand{flex-shrink:0}
+.hdr .brand{flex:0 1 auto;flex-shrink:1}
 .hdr .location-trigger{width:100%;justify-content:flex-end}
 .hdr .location-trigger-copy{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:.9rem;padding:14px 18px 2px}
@@ -952,5 +952,4 @@ body{-webkit-tap-highlight-color:transparent}
 }
 
 /* FarmaGuinea brand assets */
-@media (min-width:880px){.hdr .brand-logo{width:220px}}
-.hdr .brand .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(145deg,#11a473,#087454);box-shadow:0 5px 12px rgba(8,122,87,.2);font-size:1.7rem;font-weight:600;line-height:1}
+@media (min-width:880px){.hdr .brand-logo{width:220px !important;max-width:220px !important;flex-basis:220px;height:56px !important}}
