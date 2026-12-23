@@ -13,14 +13,16 @@
 
   function openSheet(formName) {
     const sheet = find('sheet');
-    for (const name of ['manual-form', 'form', 'product-form']) find(name).hidden = name !== formName;
+    find('add-choices').hidden = formName !== 'add-choices';
+    for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = name !== formName;
     if (!sheet.open) sheet.showModal();
   }
 
   function closeSheet() {
     const sheet = find('sheet');
     if (sheet.open) sheet.close();
-    for (const name of ['manual-form', 'form', 'product-form']) find(name).hidden = true;
+    find('add-choices').hidden = true;
+    for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = true;
   }
 
   async function responseJson(response) {
@@ -34,6 +36,14 @@
       throw error;
     }
     return result;
+  }
+
+  async function submitMedicineSuggestion(payload) {
+    return responseJson(await fetch('/api/panel/medicine-suggestions', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': token },
+      body: JSON.stringify(payload),
+    }));
   }
 
   function requireSameScope(info) {
@@ -413,6 +423,7 @@
   function updateScannedMedicineFields() {
     const form = find('form');
     const selectedId = form.elements.catalogId.value;
+    const newMedicine = selectedId === 'new';
     const medicine = state.meds.find((item) => item.id === selectedId);
     const isExisting = Boolean(medicine || (draft && draft.cataloged));
     const details = find('scan-new-details');
@@ -420,6 +431,13 @@
     details.open = !isExisting;
     form.elements.name.required = !isExisting;
     form.elements.ingredient.required = !isExisting;
+    form.elements.dosage.required = !isExisting;
+    form.elements.presentation.required = !isExisting;
+    find('scan-stock-fields').hidden = newMedicine;
+    form.elements.quantity.required = !newMedicine;
+    form.elements.expiryDate.required = !newMedicine;
+    form.elements.confirm.required = !newMedicine;
+    find('scan-submit').textContent = newMedicine ? 'Enviar para validaci\u00f3n' : 'Guardar medicamento';
     if (medicine) {
       form.elements.name.value = medicine.nombre_comercial || '';
       form.elements.ingredient.value = (medicine.principio_activo || [])[0] || '';
@@ -436,9 +454,11 @@
     const form = find('form');
     draft = batch;
     form.reset();
-    for (const field of ['name', 'ingredient', 'dosage', 'imageUrl']) {
-      form.elements[field].value = batch.medicine[field] || '';
-      form.elements[field].readOnly = Boolean(locked);
+    for (const field of ['name', 'ingredient', 'dosage', 'presentation', 'imageUrl']) {
+      if (form.elements[field]) {
+        form.elements[field].value = batch.medicine[field] || '';
+        form.elements[field].readOnly = Boolean(locked);
+      }
     }
     form.elements.additionalIngredients.value = (batch.medicine.additionalIngredients || [])
       .map((item) => item.name + (item.dosage ? ' | ' + item.dosage : '')).join('\n');
@@ -495,7 +515,7 @@
       if (result.status === 'FOUND') {
         const ingredient = result.medicine.active_ingredients[0] || {};
         product = {
-          name: result.medicine.commercial_name, ingredient: ingredient.name || '', dosage: ingredient.dosage || '', imageUrl: result.medicine.image_url || '',
+          name: result.medicine.commercial_name, ingredient: ingredient.name || '', dosage: ingredient.dosage || '', presentation: result.medicine.presentation || '', imageUrl: result.medicine.image_url || '',
           additionalIngredients: result.medicine.active_ingredients.slice(1).map((item) => ({ name: item.name, dosage: item.dosage || '' })),
           catalogId: result.catalogId, ingredients: result.medicine.active_ingredients.map((item) => [item.name, item.dosage].filter(Boolean).join(' · ')).join(', '),
         };
@@ -726,7 +746,36 @@
       find('content').hidden = false;
       find('legacy-recover').addEventListener('click', recoverLegacy);
       find('camera').addEventListener('click', startCamera);
-      find('add-manual').addEventListener('click', () => find('code').focus());
+      find('add-manual').addEventListener('click', () => {
+        find('sheet-title').textContent = 'A\u00f1adir medicamento';
+        openSheet('add-choices');
+      });
+      find('choose-manual').addEventListener('click', () => {
+        const form = find('new-medicine-form');
+        form.reset();
+        find('sheet-title').textContent = 'Datos del medicamento';
+        openSheet('new-medicine-form');
+        form.elements.proposedName.focus();
+      });
+      find('choose-scan').addEventListener('click', () => {
+        closeSheet();
+        startCamera();
+      });
+      find('new-medicine-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        try {
+          await submitMedicineSuggestion({
+            proposedName: form.elements.proposedName.value.trim(),
+            activeIngredients: form.elements.activeIngredients.value.trim(),
+            presentation: form.elements.presentation.value.trim(),
+            concentration: form.elements.concentration.value.trim(),
+          });
+          closeSheet();
+          show('Medicamento enviado. Estar\u00e1 disponible en el cat\u00e1logo cuando administraci\u00f3n lo valide.');
+        } catch (error) { show(error.message || 'No se pudo enviar el medicamento a validaci\u00f3n.'); }
+      });
       find('lookup').addEventListener('submit', (event) => {
         event.preventDefault();
         const value = find('code').value.trim();
@@ -748,11 +797,7 @@
           presentation: fields.presentation.value.trim(), manufacturer: fields.manufacturer.value.trim(),
         };
         try {
-          await responseJson(await fetch('/api/panel/medicine-suggestions', {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': token },
-            body: JSON.stringify(payload),
-          }));
+          await submitMedicineSuggestion(payload);
           form.reset();
           find('suggestion-panel').open = false;
           find('suggestion-panel').hidden = true;
@@ -890,9 +935,25 @@
           show('Revisa los principios activos adicionales: usa una línea por cada nombre y dosis.');
           return;
         }
+        if (selected === 'new') {
+          const activeIngredients = [
+            [form.elements.ingredient.value.trim(), form.elements.dosage.value.trim()].filter(Boolean).join(' '),
+            ...additional.map((item) => [item.name, item.dosage].filter(Boolean).join(' ')),
+          ].filter(Boolean).join('; ');
+          try {
+            await submitMedicineSuggestion({
+              proposedName: form.elements.name.value.trim(), activeIngredients,
+              concentration: form.elements.dosage.value.trim(),
+              presentation: form.elements.presentation.value.trim(),
+            });
+            closeSheet();
+            show('Medicamento enviado. Estar\u00e1 disponible en el cat\u00e1logo cuando administraci\u00f3n lo valide.');
+          } catch (error) { show(error.message || 'No se pudo enviar el medicamento a validaci\u00f3n.'); }
+          return;
+        }
         const item = {
           ...draft, medicine: {
-            name: form.elements.name.value.trim(), ingredient: form.elements.ingredient.value.trim(), dosage: form.elements.dosage.value.trim(), imageUrl: form.elements.imageUrl.value.trim(),
+            name: form.elements.name.value.trim(), ingredient: form.elements.ingredient.value.trim(), dosage: form.elements.dosage.value.trim(), presentation: form.elements.presentation.value.trim(), imageUrl: form.elements.imageUrl.value.trim(),
             additionalIngredients: additional.map(({ name, dosage }) => ({ name, dosage })),
           },
           catalogId: selected === 'new' ? null : selected,

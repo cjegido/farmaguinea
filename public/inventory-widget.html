@@ -24,7 +24,7 @@
     <div data-inventory-medicines>
       <form class="inventory-unified-search" data-inventory-lookup role="search">
         <input class="inp" data-inventory-code name="query" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Buscar nombre o c&oacute;digo..." aria-label="Buscar medicamento por nombre o c&oacute;digo">
-        <button class="inventory-camera-button" type="button" data-inventory-camera aria-label="Escanear c&oacute;digo con la c&aacute;mara" title="Escanear c&oacute;digo">
+        <button class="inventory-camera-button" type="button" data-inventory-camera hidden aria-label="Escanear c&oacute;digo con la c&aacute;mara" title="Escanear c&oacute;digo">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9v6m4-7v8m4-7v6"/></svg>
         </button>
       </form>
@@ -60,7 +60,19 @@
     </section>
     <dialog class="inventory-sheet" data-inventory-sheet aria-labelledby="inventory-sheet-title">
       <div class="inventory-sheet-grab" aria-hidden="true"></div>
-      <header class="inventory-sheet-header"><h2 id="inventory-sheet-title">A&ntilde;adir medicamento</h2><button type="button" class="inventory-sheet-close" data-inventory-close-sheet aria-label="Cerrar">&times;</button></header>
+      <header class="inventory-sheet-header"><h2 id="inventory-sheet-title" data-inventory-sheet-title>A&ntilde;adir medicamento</h2><button type="button" class="inventory-sheet-close" data-inventory-close-sheet aria-label="Cerrar">&times;</button></header>
+      <div class="inventory-add-choices" data-inventory-add-choices>
+        <button class="inventory-choice" type="button" data-inventory-choose-manual><span class="inventory-choice-icon" aria-hidden="true">✎</span><span><strong>Introducir manualmente</strong><small>Nombre, principio activo, presentaci&oacute;n y dosis</small></span><span class="inventory-choice-arrow" aria-hidden="true">&rsaquo;</span></button>
+        <button class="inventory-choice" type="button" data-inventory-choose-scan><span class="inventory-choice-icon" aria-hidden="true">▦</span><span><strong>Escanear c&oacute;digo</strong><small>Completa los datos reconocidos por el c&oacute;digo</small></span><span class="inventory-choice-arrow" aria-hidden="true">&rsaquo;</span></button>
+      </div>
+      <form data-inventory-new-medicine-form hidden class="inventory-form inventory-manual-form">
+        <label>Nombre comercial<input class="inp" name="proposedName" maxlength="120" required></label>
+        <label>Principio activo<input class="inp" name="activeIngredients" maxlength="500" required></label>
+        <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos" required></label>
+        <label>Dosis / concentraci&oacute;n<input class="inp" name="concentration" maxlength="120" placeholder="Ej. 500 mg" required></label>
+        <p class="muted small">La administraci&oacute;n validar&aacute; la ficha antes de incorporarla al cat&aacute;logo.</p>
+        <button class="btn wa inventory-sheet-primary" type="submit">Enviar para validaci&oacute;n</button>
+      </form>
       <form data-inventory-manual-form hidden class="inventory-form inventory-manual-form">
         <select class="inp" name="catalogId" required hidden></select>
         <div class="inventory-identified"><span class="inventory-identified-icon" aria-hidden="true">&#9671;</span><div><strong data-inventory-manual-medicine>Medicamento seleccionado</strong><small>Medicamento identificado</small></div></div>
@@ -79,16 +91,19 @@
           <label>Nombre comercial<input class="inp" name="name" maxlength="255" required></label>
           <label>Principio activo<input class="inp" name="ingredient" maxlength="255" required></label>
           <label>Dosis del principio activo<input class="inp" name="dosage" maxlength="255"></label>
+          <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos"></label>
           <label>Otros principios activos (nombre | dosis)<textarea class="inp" name="additionalIngredients" rows="2"></textarea></label>
           <label>Foto del envase (enlace HTTPS opcional)<input class="inp" name="imageUrl" type="url" pattern="https://.+" maxlength="2048"></label>
         </details>
         <label>Coincidencia del medicamento<select class="inp" name="catalogId" required></select></label>
-        <label class="inventory-sheet-label">Cantidad disponible</label>
-        <div class="inventory-quantity-stepper"><button type="button" data-inventory-quantity-adjust="-1" aria-label="Restar una unidad">&minus;</button><input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required aria-label="Cantidad disponible"><button type="button" data-inventory-quantity-adjust="1" aria-label="Sumar una unidad">+</button></div>
-        <label>Fecha de caducidad<input class="inp" name="expiryDate" type="date" required></label>
-        <details class="inventory-more-fields"><summary>Precio y n&uacute;mero de lote (opcionales)</summary><label>N&uacute;mero de lote<input class="inp" name="batchNumber" maxlength="100"></label><label>Precio por unidad en XAF<input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
-        <label class="inventory-confirm"><input name="confirm" type="checkbox" required> He comprobado los datos del envase.</label>
-        <button class="btn wa inventory-sheet-primary" type="submit">Guardar medicamento</button>
+        <div data-inventory-scan-stock-fields>
+          <label class="inventory-sheet-label">Cantidad disponible</label>
+          <div class="inventory-quantity-stepper"><button type="button" data-inventory-quantity-adjust="-1" aria-label="Restar una unidad">&minus;</button><input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required aria-label="Cantidad disponible"><button type="button" data-inventory-quantity-adjust="1" aria-label="Sumar una unidad">+</button></div>
+          <label>Fecha de caducidad<input class="inp" name="expiryDate" type="date" required></label>
+          <details class="inventory-more-fields"><summary>Precio y n&uacute;mero de lote (opcionales)</summary><label>N&uacute;mero de lote<input class="inp" name="batchNumber" maxlength="100"></label><label>Precio por unidad en XAF<input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
+          <label class="inventory-confirm"><input name="confirm" type="checkbox" required> He comprobado los datos del envase.</label>
+        </div>
+        <button class="btn wa inventory-sheet-primary" data-inventory-scan-submit type="submit">Guardar medicamento</button>
         <button class="btn ghost" type="button" data-inventory-cancel>Cancelar</button>
       </form>
       <form data-inventory-product-form hidden class="inventory-form inventory-product-form">

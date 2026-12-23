@@ -1,5 +1,5 @@
 <%- include('../partials/header', { title, active:'cuenta', privatePanel:true, extraCss:['/css/pharmacy-stock-ux-v1.css?v=5'] }) %>
-<% var ws = (pharmacy && pharmacy.weekly_schedule) || {}; var duty = (typeof dutyMonthShifts !== 'undefined' && dutyMonthShifts) || []; %>
+<% var ws = (pharmacy && pharmacy.weekly_schedule) || {}; var duty = (typeof dutyMonthShifts !== 'undefined' && dutyMonthShifts) || []; var now = new Date(); var fallbackDutyMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); var profileDutyMonth = typeof dutyMonth === 'string' && /^\d{4}-\d{2}$/.test(dutyMonth) ? dutyMonth : fallbackDutyMonth; var profileDutyMonthEnd = typeof dutyMonthEnd === 'string' ? dutyMonthEnd : profileDutyMonth + '-' + String(new Date(Number(profileDutyMonth.slice(0, 4)), Number(profileDutyMonth.slice(5, 7)), 0).getDate()).padStart(2, '0'); var profileDutyMonthConfirmed = typeof dutyMonthConfirmed !== 'undefined' && Boolean(dutyMonthConfirmed); %>
 
 <div class="wrap" style="padding-top:12px">
   <h1 style="margin:6px 0 2px">Perfil de la farmacia</h1>
@@ -99,15 +99,15 @@
       <div class="profile-section-body">
       <p class="muted small" style="margin:0">Confirma las fechas del planning oficial para cada mes. Los otros meses guardados se mantienen.</p>
       <label class="fld">Mes del planning
-        <input class="inp" type="month" name="duty_month" data-duty-month value="<%= dutyMonth %>">
+        <input class="inp" type="month" name="duty_month" data-duty-month value="<%= profileDutyMonth %>">
       </label>
-      <p class="muted small" style="margin:0"><%= dutyMonthConfirmed ? 'Planning de este mes confirmado.' : 'Planning de este mes pendiente de confirmar.' %> Guarda primero cualquier otro cambio del perfil.</p>
+      <p class="muted small" style="margin:0"><%= profileDutyMonthConfirmed ? 'Planning de este mes confirmado.' : 'Planning de este mes pendiente de confirmar.' %> Guarda primero cualquier otro cambio del perfil.</p>
       <div id="guardias">
         <% duty.forEach(function(g){ %>
           <div class="guardia-row">
-            <input class="inp" type="date" name="duty_start[]" min="<%= dutyMonth %>-01" max="<%= dutyMonthEnd %>" value="<%= g.start || '' %>" style="flex:1">
+            <input class="inp" type="date" name="duty_start[]" min="<%= profileDutyMonth %>-01" max="<%= profileDutyMonthEnd %>" value="<%= g.start || '' %>" style="flex:1">
             <span class="muted">&mdash;</span>
-            <input class="inp" type="date" name="duty_end[]" min="<%= dutyMonth %>-01" max="<%= dutyMonthEnd %>" value="<%= g.end || '' %>" style="flex:1">
+            <input class="inp" type="date" name="duty_end[]" min="<%= profileDutyMonth %>-01" max="<%= profileDutyMonthEnd %>" value="<%= g.end || '' %>" style="flex:1">
             <button type="button" class="btn g-del" aria-label="Eliminar fecha">&times;</button>
           </div>
         <% }) %>
