@@ -22,31 +22,13 @@
       <article class="is-expiring"><span>Pr&oacute;ximos a caducar</span><strong data-inventory-expiry-count>0</strong></article>
     </section>
     <div data-inventory-medicines>
-      <form class="inventory-unified-search" data-inventory-lookup role="search">
-        <input class="inp" data-inventory-code name="query" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Buscar nombre o c&oacute;digo..." aria-label="Buscar medicamento por nombre o c&oacute;digo">
-        <button class="inventory-camera-button" type="button" data-inventory-camera hidden aria-label="Escanear c&oacute;digo con la c&aacute;mara" title="Escanear c&oacute;digo">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9v6m4-7v8m4-7v6"/></svg>
-        </button>
-      </form>
-      <div class="inventory-search-results" data-inventory-search-results hidden></div>
-      <details class="inventory-suggest-panel" data-inventory-suggestion-panel hidden>
-        <summary>&iquest;No encuentras el medicamento? Proponer nombre comercial</summary>
-        <p class="muted small">El equipo lo revisar&aacute; antes de a&ntilde;adirlo a la b&uacute;squeda.</p>
-        <form data-inventory-suggestion-form class="inventory-form">
-          <label>Nombre comercial<input class="inp" name="proposedName" data-inventory-suggestion-name maxlength="120" required></label>
-          <label>Principio o principios activos<input class="inp" name="activeIngredients" maxlength="500" placeholder="Ej. hierro, vitamina B12 y &aacute;cido f&oacute;lico" required></label>
-          <label>Concentraci&oacute;n (opcional)<input class="inp" name="concentration" maxlength="120"></label>
-          <label>Forma (opcional)<input class="inp" name="dosageForm" maxlength="120" placeholder="Jarabe, comprimido..."></label>
-          <label>Presentaci&oacute;n (opcional)<input class="inp" name="presentation" maxlength="255" placeholder="Frasco de 100 ml"></label>
-          <label>Fabricante (opcional)<input class="inp" name="manufacturer" maxlength="255"></label>
-          <button class="btn" type="submit">Enviar a revisi&oacute;n</button>
-        </form>
-      </details>
-      <div data-inventory-reader class="inventory-reader" hidden></div>
       <section class="inventory-section" aria-labelledby="inventory-medicines-heading">
         <div class="inventory-section-heading"><h2 id="inventory-medicines-heading">Medicamentos</h2></div>
         <div class="inventory-list" data-inventory-list></div>
-        <button class="inventory-add-button" type="button" data-inventory-add-manual><span aria-hidden="true">+</span> A&ntilde;adir medicamento</button>
+        <div class="inventory-actions">
+          <button class="inventory-add-button" type="button" data-inventory-add-manual>A&ntilde;adir medicamento</button>
+          <button class="inventory-modify-button" type="button" data-inventory-modify-medicines>Modificar medicamento</button>
+        </div>
       </section>
       <section class="inventory-alerts" id="stock-alerts" data-inventory-alerts aria-labelledby="inventory-alerts-heading">
         <div class="inventory-section-heading"><h2 id="inventory-alerts-heading">Pr&oacute;ximos a caducar</h2><span data-inventory-alert-count></span></div>
@@ -56,13 +38,16 @@
     <section data-inventory-goods hidden class="inventory-section">
       <div class="inventory-section-heading"><h2>Productos</h2></div>
       <div class="inventory-list" data-inventory-product-list></div>
-      <button class="inventory-add-button" type="button" data-inventory-add-product><span aria-hidden="true">+</span> A&ntilde;adir producto</button>
+      <div class="inventory-actions">
+        <button class="inventory-add-button" type="button" data-inventory-add-product>A&ntilde;adir producto</button>
+        <button class="inventory-modify-button" type="button" data-inventory-modify-products>Modificar producto</button>
+      </div>
     </section>
     <dialog class="inventory-sheet" data-inventory-sheet aria-labelledby="inventory-sheet-title">
       <div class="inventory-sheet-grab" aria-hidden="true"></div>
       <header class="inventory-sheet-header"><h2 id="inventory-sheet-title" data-inventory-sheet-title>A&ntilde;adir medicamento</h2><button type="button" class="inventory-sheet-close" data-inventory-close-sheet aria-label="Cerrar">&times;</button></header>
+      <div data-inventory-modify-chooser hidden class="inventory-modify-list"></div>
       <form data-inventory-new-medicine-form hidden class="inventory-form inventory-manual-form">
-        <button class="inventory-sheet-secondary" data-inventory-scan-from-form type="button">Escanear c&oacute;digo del envase</button>
         <label>Nombre comercial<input class="inp" name="proposedName" maxlength="120" required></label>
         <label>Principio activo<input class="inp" name="activeIngredients" maxlength="500" required></label>
         <label>Dosis / concentraci&oacute;n<input class="inp" name="concentration" maxlength="120" placeholder="Ej. 500 mg" required></label>

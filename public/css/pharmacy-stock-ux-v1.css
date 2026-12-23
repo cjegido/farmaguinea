@@ -41,6 +41,11 @@
   font-weight: 700;
 }
 .inventory-choice-arrow { margin-left: auto; color: #087f5b; font-size: 1.25rem; }
+.inventory-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; margin:1rem 0 .3rem; }
+.inventory-actions > button { box-sizing:border-box; width:100%; min-width:0; min-height:48px; margin:0; padding:.65rem .45rem; font-size:.88rem; line-height:1.2; white-space:normal; }
+.inventory-modify-button { border:1px solid #cddbd4; border-radius:12px; background:#fff; color:#087f5b; font-weight:700; box-shadow:none; }
+.inventory-modify-list { display:grid; gap:.55rem; }
+.inventory-modify-option { width:100%; min-width:0; padding:.8rem; border:1px solid #dce9e3; border-radius:12px; background:#fff; color:#142238; text-align:left; overflow-wrap:anywhere; }
 .inventory-sync-button { width: 100%; margin: 0.25rem 0 0.85rem; }
 .inventory-reader:not([hidden]) { width: 100%; max-width: 460px; margin: 1rem auto; overflow: hidden; }
 .inventory-reader video { display: block; width: 100% !important; max-width: 100%; border-radius: 12px; }

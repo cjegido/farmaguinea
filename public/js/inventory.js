@@ -13,6 +13,7 @@
 
   function openSheet(formName) {
     const sheet = find('sheet');
+    find('modify-chooser').hidden = formName !== 'modify-chooser';
     for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = name !== formName;
     if (!sheet.open) sheet.showModal();
   }
@@ -20,6 +21,7 @@
   function closeSheet() {
     const sheet = find('sheet');
     if (sheet.open) sheet.close();
+    find('modify-chooser').hidden = true;
     for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = true;
   }
 
@@ -42,6 +44,34 @@
       headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': token },
       body: JSON.stringify(payload),
     }));
+  }
+
+  function openModifyChooser(type) {
+    const list = find('modify-chooser');
+    list.replaceChildren();
+    find('sheet-title').textContent = type === 'medicine' ? 'Modificar medicamento' : 'Modificar producto';
+    const items = type === 'medicine' ? state.batches.filter((item) => Number(item.quantity) > 0) : state.goods;
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'inventory-empty';
+      empty.textContent = type === 'medicine' ? 'No hay medicamentos para modificar.' : 'No hay productos para modificar.';
+      list.append(empty);
+    } else {
+      for (const item of items) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'inventory-modify-option';
+        button.textContent = type === 'medicine'
+          ? `${item.medicine.label || item.medicine.name} · ${item.quantity} unid. · Caduca ${item.expiryDate}`
+          : `${item.brand} · ${item.presentation}`;
+        button.addEventListener('click', () => {
+          if (type === 'medicine') item.kind === 'manual-medicine' ? openManualForm(item) : editBatch(item);
+          else openProductForm(item);
+        });
+        list.append(button);
+      }
+    }
+    openSheet('modify-chooser');
   }
 
   function requireSameScope(info) {
@@ -203,12 +233,18 @@
       return days >= 0 && days <= 30;
     });
     const viewingProducts = find('show-products').getAttribute('aria-selected') === 'true';
+    const productExpiring = state.goods.filter((item) => {
+      if (!item.expiryDate) return false;
+      const days = Math.floor((Date.parse(item.expiryDate + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 86400000);
+      return days >= 0 && days <= 30;
+    });
     const visibleStockCount = viewingProducts
       ? state.goods.filter((item) => Number(item.quantity) > 0).length
       : refs.size;
+    const visibleExpiringCount = viewingProducts ? productExpiring.length : expiring.length;
     find('stock-count').textContent = String(visibleStockCount);
-    find('expiry-count').textContent = String(expiring.length);
-    find('alert-count').textContent = expiring.length ? String(expiring.length) : '';
+    find('expiry-count').textContent = String(visibleExpiringCount);
+    find('alert-count').textContent = visibleExpiringCount ? String(visibleExpiringCount) : '';
     const list = find('list');
     list.replaceChildren();
     drawBatches(list);
@@ -497,7 +533,6 @@
   }
 
   function editBatch(batch) {
-    find('code').value = batch.code;
     openForm({ ...batch, medicine: { ...batch.medicine } }, Boolean(batch.resolved), 'Comprueba los datos antes de guardar. Para retirar el stock, indica cero unidades.');
     find('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -743,7 +778,6 @@
       find('legacy').hidden = !legacyEnvelope;
       find('content').hidden = false;
       find('legacy-recover').addEventListener('click', recoverLegacy);
-      find('camera').addEventListener('click', startCamera);
       find('add-manual').addEventListener('click', () => {
         const form = find('new-medicine-form');
         form.reset();
@@ -751,10 +785,8 @@
         openSheet('new-medicine-form');
         form.elements.proposedName.focus();
       });
-      find('scan-from-form').addEventListener('click', () => {
-        closeSheet();
-        startCamera();
-      });
+      find('modify-medicines').addEventListener('click', () => openModifyChooser('medicine'));
+      find('modify-products').addEventListener('click', () => openModifyChooser('product'));
       find('new-medicine-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -778,34 +810,6 @@
           closeSheet();
           show('Ficha enviada a validaci\u00f3n. Tras su aprobaci\u00f3n podr\u00e1s registrar el stock y su caducidad.');
         } catch (error) { show(error.message || 'No se pudo enviar el medicamento a validaci\u00f3n.'); }
-      });
-      find('lookup').addEventListener('submit', (event) => {
-        event.preventDefault();
-        const value = find('code').value.trim();
-        if (/^\d{8,14}$/.test(value)) {
-          find('search-results').hidden = true;
-          find('suggestion-panel').hidden = true;
-          lookup(value);
-        } else renderSearchResults();
-      });
-      find('code').addEventListener('input', renderSearchResults);
-      find('suggestion-form').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        if (!form.reportValidity()) return;
-        const fields = form.elements;
-        const payload = {
-          proposedName: fields.proposedName.value.trim(), activeIngredients: fields.activeIngredients.value.trim(),
-          concentration: fields.concentration.value.trim(), form: fields.dosageForm.value.trim(),
-          presentation: fields.presentation.value.trim(), manufacturer: fields.manufacturer.value.trim(),
-        };
-        try {
-          await submitMedicineSuggestion(payload);
-          form.reset();
-          find('suggestion-panel').open = false;
-          find('suggestion-panel').hidden = true;
-          show('Sugerencia enviada para revisi\u00f3n.');
-        } catch (error) { show(error.message || 'No se pudo enviar la sugerencia.'); }
       });
       find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
       find('show-medicines').addEventListener('click', () => showType('medicines'));
