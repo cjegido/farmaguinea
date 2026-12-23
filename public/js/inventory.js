@@ -13,7 +13,6 @@
 
   function openSheet(formName) {
     const sheet = find('sheet');
-    find('add-choices').hidden = formName !== 'add-choices';
     for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = name !== formName;
     if (!sheet.open) sheet.showModal();
   }
@@ -21,7 +20,6 @@
   function closeSheet() {
     const sheet = find('sheet');
     if (sheet.open) sheet.close();
-    find('add-choices').hidden = true;
     for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = true;
   }
 
@@ -747,17 +745,13 @@
       find('legacy-recover').addEventListener('click', recoverLegacy);
       find('camera').addEventListener('click', startCamera);
       find('add-manual').addEventListener('click', () => {
-        find('sheet-title').textContent = 'A\u00f1adir medicamento';
-        openSheet('add-choices');
-      });
-      find('choose-manual').addEventListener('click', () => {
         const form = find('new-medicine-form');
         form.reset();
-        find('sheet-title').textContent = 'Datos del medicamento';
+        find('sheet-title').textContent = 'A\u00f1adir medicamento';
         openSheet('new-medicine-form');
         form.elements.proposedName.focus();
       });
-      find('choose-scan').addEventListener('click', () => {
+      find('scan-from-form').addEventListener('click', () => {
         closeSheet();
         startCamera();
       });
@@ -765,6 +759,15 @@
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
+        const normalizeName = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const nameKey = normalizeName(form.elements.proposedName.value);
+        const existing = state.meds.find((medicine) => normalizeName(medicine.nombre_comercial) === nameKey);
+        if (existing) {
+          openManualForm(null, existing);
+          find('manual-form').elements.expiryDate.value = form.elements.expiryDate.value;
+          show('Medicamento encontrado en el cat\u00e1logo. Indica la cantidad disponible y guarda el lote.');
+          return;
+        }
         try {
           await submitMedicineSuggestion({
             proposedName: form.elements.proposedName.value.trim(),
@@ -773,7 +776,7 @@
             concentration: form.elements.concentration.value.trim(),
           });
           closeSheet();
-          show('Medicamento enviado. Estar\u00e1 disponible en el cat\u00e1logo cuando administraci\u00f3n lo valide.');
+          show('Ficha enviada a validaci\u00f3n. Tras su aprobaci\u00f3n podr\u00e1s registrar el stock y su caducidad.');
         } catch (error) { show(error.message || 'No se pudo enviar el medicamento a validaci\u00f3n.'); }
       });
       find('lookup').addEventListener('submit', (event) => {
@@ -947,7 +950,7 @@
               presentation: form.elements.presentation.value.trim(),
             });
             closeSheet();
-            show('Medicamento enviado. Estar\u00e1 disponible en el cat\u00e1logo cuando administraci\u00f3n lo valide.');
+            show('Ficha enviada a validaci\u00f3n. Tras su aprobaci\u00f3n podr\u00e1s registrar el stock y su caducidad.');
           } catch (error) { show(error.message || 'No se pudo enviar el medicamento a validaci\u00f3n.'); }
           return;
         }

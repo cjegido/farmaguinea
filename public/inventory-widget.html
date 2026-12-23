@@ -61,17 +61,15 @@
     <dialog class="inventory-sheet" data-inventory-sheet aria-labelledby="inventory-sheet-title">
       <div class="inventory-sheet-grab" aria-hidden="true"></div>
       <header class="inventory-sheet-header"><h2 id="inventory-sheet-title" data-inventory-sheet-title>A&ntilde;adir medicamento</h2><button type="button" class="inventory-sheet-close" data-inventory-close-sheet aria-label="Cerrar">&times;</button></header>
-      <div class="inventory-add-choices" data-inventory-add-choices>
-        <button class="inventory-choice" type="button" data-inventory-choose-manual><span class="inventory-choice-icon" aria-hidden="true">✎</span><span><strong>Introducir manualmente</strong><small>Nombre, principio activo, presentaci&oacute;n y dosis</small></span><span class="inventory-choice-arrow" aria-hidden="true">&rsaquo;</span></button>
-        <button class="inventory-choice" type="button" data-inventory-choose-scan><span class="inventory-choice-icon" aria-hidden="true">▦</span><span><strong>Escanear c&oacute;digo</strong><small>Completa los datos reconocidos por el c&oacute;digo</small></span><span class="inventory-choice-arrow" aria-hidden="true">&rsaquo;</span></button>
-      </div>
       <form data-inventory-new-medicine-form hidden class="inventory-form inventory-manual-form">
+        <button class="inventory-sheet-secondary" data-inventory-scan-from-form type="button">Escanear c&oacute;digo del envase</button>
         <label>Nombre comercial<input class="inp" name="proposedName" maxlength="120" required></label>
         <label>Principio activo<input class="inp" name="activeIngredients" maxlength="500" required></label>
-        <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos" required></label>
         <label>Dosis / concentraci&oacute;n<input class="inp" name="concentration" maxlength="120" placeholder="Ej. 500 mg" required></label>
-        <p class="muted small">La administraci&oacute;n validar&aacute; la ficha antes de incorporarla al cat&aacute;logo.</p>
-        <button class="btn wa inventory-sheet-primary" type="submit">Enviar para validaci&oacute;n</button>
+        <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos" required></label>
+        <label>Fecha de caducidad<input class="inp" name="expiryDate" type="date" required></label>
+        <p class="muted small">Si no est&aacute; en el cat&aacute;logo, se enviar&aacute; a validaci&oacute;n antes de publicarse.</p>
+        <button class="btn wa inventory-sheet-primary" type="submit">A&ntilde;adir medicamento</button>
       </form>
       <form data-inventory-manual-form hidden class="inventory-form inventory-manual-form">
         <select class="inp" name="catalogId" required hidden></select>
