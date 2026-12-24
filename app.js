@@ -979,7 +979,7 @@ app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
        FROM pharmacy_products WHERE pharmacy_id = ? ORDER BY category, brand, presentation`, [pharmacyId]
     );
     const meds = hydrate('medications', await query(
-      'SELECT m.id, m.nombre_comercial, m.concentracion, m.forma, m.presentacion, m.laboratorio, m.principio_activo, m.sinonimos FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
+      'SELECT m.id, m.nombre_comercial, m.concentracion, m.forma, m.presentacion, m.laboratorio, m.principio_activo, m.sinonimos, m.activo FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
     ));
     if (!req.session.inventoryToken) req.session.inventoryToken = crypto.randomBytes(32).toString('hex');
     res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, manualBatches, meds, products, productCategories: PRODUCT_CATEGORIES });
