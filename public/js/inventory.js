@@ -529,10 +529,21 @@
       select.value = manualDraft.catalogId;
     }
     find('manual-medicine').textContent = selected ? catalogLabel(selected) : (manualDraft.medicine && (manualDraft.medicine.label || manualDraft.medicine.name)) || 'Medicamento';
+    const snapshot = selected ? catalogSnapshot(selected) : (manualDraft.catalogSnapshot || {});
+    const ingredients = selected ? (Array.isArray(selected.principio_activo) ? selected.principio_activo : [selected.principio_activo]).filter(Boolean).join('; ') : '';
+    form.elements.verifiedName.value = snapshot.nombre_comercial || manualDraft.medicine && manualDraft.medicine.name || '';
+    form.elements.verifiedIngredients.value = ingredients || manualDraft.catalogSnapshot && manualDraft.catalogSnapshot.principio_activo || '';
+    form.elements.verifiedConcentration.value = snapshot.concentracion || '';
+    form.elements.verifiedForm.value = snapshot.form || '';
+    form.elements.verifiedPresentation.value = snapshot.presentacion || '';
+    for (const name of ['verifiedName', 'verifiedIngredients', 'verifiedConcentration', 'verifiedForm', 'verifiedPresentation']) {
+      form.elements[name].readOnly = Boolean(batch);
+    }
     form.elements.batchNumber.value = manualDraft.batchNumber || '';
     form.elements.expiryDate.value = manualDraft.expiryDate || '';
     form.elements.quantity.value = manualDraft.quantity == null ? '1' : manualDraft.quantity;
     form.elements.price.value = manualDraft.price == null ? '' : manualDraft.price;
+    form.elements.confirmCatalog.checked = false;
     find('sheet-title').textContent = batch ? 'Editar medicamento' : 'A\u00f1adir medicamento';
     openSheet('manual-form');
     if (!batch) form.elements.quantity.focus();
@@ -680,18 +691,23 @@
     return /^(?:\d{8,14}|01\d{14,})$/.test(code);
   }
 
+  function normalizeCatalogField(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
   function openSuggestionFields(prefill = {}) {
     const form = find('new-medicine-form');
     const fields = find('suggestion-fields');
     const query = form.elements.catalogQuery.value.trim();
     fields.hidden = false;
-    for (const name of ['proposedName', 'activeIngredients', 'concentration', 'presentation']) {
-      form.elements[name].required = true;
+    for (const name of ['proposedName', 'activeIngredients', 'concentration', 'form', 'presentation', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm']) {
+      form.elements[name].required = ['proposedName', 'activeIngredients', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm'].includes(name);
       if (prefill[name] != null) form.elements[name].value = prefill[name];
     }
     if (!form.elements.proposedName.value) form.elements.proposedName.value = query;
     find('propose-medicine').hidden = true;
     find('submit-suggestion').hidden = false;
+    find('suggestion-note').hidden = false;
     find('catalog-empty').hidden = true;
     find('catalog-results').hidden = true;
     find('catalog-query').setAttribute('aria-expanded', 'false');
@@ -838,8 +854,10 @@
         const form = find('new-medicine-form');
         form.reset();
         find('suggestion-fields').hidden = true;
-        for (const name of ['proposedName', 'activeIngredients', 'concentration', 'presentation']) form.elements[name].required = false;
+        for (const name of ['proposedName', 'activeIngredients', 'concentration', 'form', 'presentation', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm']) form.elements[name].required = false;
         find('submit-suggestion').hidden = true;
+        find('suggestion-note').hidden = true;
+        find('suggestion-note').hidden = true;
         find('propose-medicine').hidden = true;
         find('catalog-empty').hidden = true;
         find('catalog-results').hidden = true;
@@ -872,6 +890,11 @@
         const existing = state.meds.find((medicine) => normalizeName(medicine.nombre_comercial) === nameKey);
         if (existing) {
           openManualForm(null, existing);
+          const manualForm = find('manual-form');
+          manualForm.elements.quantity.value = form.elements.requestedQuantity.value || '1';
+          manualForm.elements.expiryDate.value = form.elements.requestedExpiryDate.value;
+          manualForm.elements.batchNumber.value = form.elements.requestedBatchNumber.value;
+          manualForm.elements.price.value = form.elements.requestedPrice.value;
           show('Medicamento encontrado en el cat\u00e1logo. Indica la cantidad disponible y guarda el lote.');
           return;
         }
@@ -881,9 +904,16 @@
             activeIngredients: form.elements.activeIngredients.value.trim(),
             presentation: form.elements.presentation.value.trim(),
             concentration: form.elements.concentration.value.trim(),
+            form: form.elements.form.value.trim(),
+            requestedStock: {
+              quantity: Number(form.elements.requestedQuantity.value),
+              expiryDate: form.elements.requestedExpiryDate.value,
+              batchNumber: form.elements.requestedBatchNumber.value.trim() || null,
+              price: form.elements.requestedPrice.value || null,
+            },
           });
           closeSheet();
-          show('Ficha enviada a validaci\u00f3n. Tras su aprobaci\u00f3n podr\u00e1s registrar el stock y su caducidad.');
+          show('Solicitud enviada. Si se aprueba, la ficha y el stock se a\u00f1adir\u00e1n a tu farmacia.');
         } catch (error) { show(error.message || 'No se pudo enviar el medicamento a validaci\u00f3n.'); }
       });
       find('sync').addEventListener('click', () => { blocked = false; synchronize(); });
@@ -918,6 +948,43 @@
         const catalogId = manualDraft.catalogId || form.elements.catalogId.value;
         const selected = state.meds.find((item) => item.id === catalogId);
         if (!selected && !manualDraft.catalogId) { show('Selecciona un medicamento de la lista.'); return; }
+        const verified = {
+          name: form.elements.verifiedName.value.trim(),
+          ingredients: form.elements.verifiedIngredients.value.trim(),
+          concentration: form.elements.verifiedConcentration.value.trim(),
+          form: form.elements.verifiedForm.value.trim(),
+          presentation: form.elements.verifiedPresentation.value.trim(),
+        };
+        const canonicalIngredients = selected
+          ? (Array.isArray(selected.principio_activo) ? selected.principio_activo : [selected.principio_activo]).filter(Boolean).join('; ')
+          : '';
+        const identityChanged = Boolean(selected && [
+          [verified.name, selected.nombre_comercial],
+          [verified.ingredients, canonicalIngredients],
+          [verified.concentration, selected.concentracion],
+          [verified.form, selected.form],
+          [verified.presentation, selected.presentacion],
+        ].some(([actual, canonical]) => normalizeCatalogField(actual) !== normalizeCatalogField(canonical)));
+        if (identityChanged && !manualDraft.updatedAt) {
+          try {
+            await submitMedicineSuggestion({
+              proposedName: verified.name,
+              activeIngredients: verified.ingredients,
+              concentration: verified.concentration,
+              form: verified.form,
+              presentation: verified.presentation,
+              requestedStock: {
+                quantity: Number(form.elements.quantity.value),
+                expiryDate: form.elements.expiryDate.value,
+                batchNumber: form.elements.batchNumber.value.trim() || null,
+                price: form.elements.price.value || null,
+              },
+            });
+            closeSheet();
+            show('Datos enviados a revisión. Si se aprueban, la ficha y el stock se añadirán a tu farmacia.');
+          } catch (error) { show(error.message || 'No se pudo enviar la ficha a revisión.'); }
+          return;
+        }
         const updated = Math.max(Date.now(), manualDraft.updatedAt ? Date.parse(manualDraft.updatedAt) + 1 : 0);
         const item = {
           ...manualDraft, catalogId,

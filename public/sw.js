@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v41';
+const CACHE = 'fg-cache-v42';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -91,7 +91,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // El inventario debe usar el código publicado cuando hay conexión y conservarlo para offline.
-  if (url.pathname === '/js/inventory.js') {
+  if (['/js/inventory.js', '/inventory-widget.html', '/css/pharmacy-stock-ux-v1.css'].includes(url.pathname)) {
     event.respondWith(
       fetch(req).then((res) => {
         if (res.ok && !res.redirected) {

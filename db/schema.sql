@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS medicine_alias_suggestions (
   form                VARCHAR(120) NULL,
   presentation        VARCHAR(255) NULL,
   manufacturer        VARCHAR(255) NULL,
+  requested_stock     JSON NULL,
   status              ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
   approved_medicine_id VARCHAR(32) NULL,
   reviewed_by         VARCHAR(32) NULL,

@@ -34,6 +34,7 @@
           <% if (item.form) { %><div><dt>Forma</dt><dd><%= item.form %></dd></div><% } %>
           <% if (item.presentation) { %><div><dt>Presentación</dt><dd><%= item.presentation %></dd></div><% } %>
           <% if (item.manufacturer) { %><div><dt>Fabricante</dt><dd><%= item.manufacturer %></dd></div><% } %>
+          <% if (item.requested_stock) { %><div><dt>Stock solicitado para esta farmacia</dt><dd><%= item.requested_stock.quantity %> unidades · caduca <%= item.requested_stock.expiryDate %><% if (item.requested_stock.batchNumber) { %> · lote <%= item.requested_stock.batchNumber %><% } %><% if (item.requested_stock.price) { %> · <%= item.requested_stock.price %> XAF/unidad<% } %></dd></div><% } %>
           <% if (item.approved_medicine_name) { %><div><dt>Ficha vinculada</dt><dd><%= item.approved_medicine_name %></dd></div><% } %>
           <% if (item.review_note) { %><div><dt>Nota de revisión</dt><dd><%= item.review_note %></dd></div><% } %>
         </dl>
@@ -41,7 +42,7 @@
         <% if (item.status === 'pending') { %>
           <form class="medicine-review-form" method="post" action="/selema/medicamentos/sugerencias/<%= encodeURIComponent(item.id) %>/revisar">
             <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-            <label>Vincular como nombre alternativo a una ficha existente
+            <label>Ficha del catálogo que se revisa
               <select class="inp" name="medicineId">
                 <option value="">Selecciona una ficha</option>
                 <% medications.forEach(function(medicine) { %>
@@ -67,6 +68,7 @@
             <label>Nota interna (opcional)<textarea class="inp" name="reviewNote" maxlength="500" rows="2"></textarea></label>
             <div class="medicine-review-actions">
               <button class="btn wa" name="decision" value="link" type="submit">Aprobar nombre alternativo</button>
+              <button class="btn ghost" name="decision" value="update" type="submit">Actualizar ficha del catálogo</button>
               <button class="btn" name="decision" value="create" type="submit">Crear ficha y activar</button>
               <button class="btn medicine-review-reject" name="decision" value="reject" type="submit">Rechazar</button>
             </div>
@@ -95,7 +97,7 @@
   .medicine-review-form { display:grid; gap:.75rem; padding-top:1rem; border-top:1px solid #e2e8f0; }
   .medicine-review-form label { display:grid; gap:.35rem; }
   .medicine-review-new-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
-  .medicine-review-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+  .medicine-review-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
   .medicine-review-actions .btn { width:100%; min-width:0; }
   .medicine-review-reject { color:#b42318; background:#fff; border:1px solid #fecaca; }
   @media(max-width:600px) { .medicine-review-heading { display:grid; } .medicine-review-new-fields,.medicine-review-actions { grid-template-columns:1fr; } }
