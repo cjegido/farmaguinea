@@ -48,13 +48,26 @@
       <header class="inventory-sheet-header"><h2 id="inventory-sheet-title" data-inventory-sheet-title>A&ntilde;adir medicamento</h2><button type="button" class="inventory-sheet-close" data-inventory-close-sheet aria-label="Cerrar">&times;</button></header>
       <div data-inventory-modify-chooser hidden class="inventory-modify-list"></div>
       <form data-inventory-new-medicine-form hidden class="inventory-form inventory-manual-form">
-        <label>Nombre comercial<input class="inp" name="proposedName" maxlength="120" required></label>
-        <label>Principio activo<input class="inp" name="activeIngredients" maxlength="500" required></label>
-        <label>Dosis / concentraci&oacute;n<input class="inp" name="concentration" maxlength="120" placeholder="Ej. 500 mg" required></label>
-        <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos" required></label>
-        <label>Fecha de caducidad<input class="inp" name="expiryDate" type="date" required></label>
-        <p class="muted small">Si no est&aacute; en el cat&aacute;logo, se enviar&aacute; a validaci&oacute;n antes de publicarse.</p>
-        <button class="btn wa inventory-sheet-primary" type="submit">A&ntilde;adir medicamento</button>
+        <label for="inventory-catalog-query">Busca por nombre, principio activo o c&oacute;digo</label>
+        <div class="inventory-unified-search">
+          <input class="inp" id="inventory-catalog-query" name="catalogQuery" type="search" role="combobox" aria-expanded="false" autocomplete="off" placeholder="Ej. Ranferon, hierro o 5281100009277" data-inventory-catalog-query aria-controls="inventory-catalog-results" aria-autocomplete="list">
+          <button class="inventory-camera-button" type="button" data-inventory-catalog-camera aria-label="Escanear c&oacute;digo de barras" title="Escanear c&oacute;digo de barras">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 9v6m3-6v6m4-6v6m3-6v6"/></svg>
+          </button>
+        </div>
+        <div class="inventory-reader" data-inventory-catalog-reader hidden></div>
+        <div class="inventory-search-results" id="inventory-catalog-results" data-inventory-catalog-results hidden role="listbox" aria-label="Medicamentos del cat&aacute;logo"></div>
+        <p class="inventory-empty" data-inventory-catalog-empty hidden>No encontramos coincidencias. Puedes proponer el medicamento para revisi&oacute;n.</p>
+        <button class="inventory-sheet-secondary" type="button" data-inventory-propose-medicine hidden>Proponer medicamento para revisi&oacute;n</button>
+        <fieldset class="inventory-suggestion-fields" data-inventory-suggestion-fields hidden>
+          <legend>Datos para la revisi&oacute;n</legend>
+          <label>Nombre comercial<input class="inp" name="proposedName" maxlength="120"></label>
+          <label>Principio activo<input class="inp" name="activeIngredients" maxlength="500"></label>
+          <label>Dosis / concentraci&oacute;n<input class="inp" name="concentration" maxlength="120" placeholder="Ej. 500 mg"></label>
+          <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos"></label>
+        </fieldset>
+        <button class="btn wa inventory-sheet-primary" data-inventory-submit-suggestion hidden type="submit">Enviar a revisi&oacute;n</button>
+        <p class="muted small">Al elegir una ficha del cat&aacute;logo, solo indicar&aacute;s cantidad y caducidad. El esc&aacute;ner tambi&eacute;n acepta c&oacute;digos escritos en el buscador.</p>
       </form>
       <form data-inventory-manual-form hidden class="inventory-form inventory-manual-form">
         <select class="inp" name="catalogId" required hidden></select>

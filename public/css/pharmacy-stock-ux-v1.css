@@ -90,6 +90,10 @@
 .inventory-search-result { display:grid; gap:.12rem; width:100%; padding:.7rem; border:0; border-radius:10px; background:#fff; color:#142238; text-align:left; }
 .inventory-search-result:hover,.inventory-search-result:focus-visible { background:#eef8f3; }
 .inventory-search-result small { color:#64748b; }
+.inventory-sheet .inventory-suggestion-fields { display:grid; gap:.7rem; min-width:0; margin:0; padding:.75rem; border:1px solid #dce9e3; border-radius:12px; }
+.inventory-suggestion-fields legend { padding:0 .25rem; color:#64748b; font-size:.82rem; font-weight:650; }
+.inventory-suggestion-fields label { display:grid; gap:.3rem; min-width:0; }
+.inventory-suggestion-fields .inp { box-sizing:border-box; width:100%; min-width:0; }
 .inventory-section { margin-top:1.1rem; }
 .inventory-section-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin:0 0 .55rem; }
 .inventory-section-heading h2 { margin:0; font-size:1.08rem; }

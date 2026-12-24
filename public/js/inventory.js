@@ -20,6 +20,12 @@
 
   function closeSheet() {
     const sheet = find('sheet');
+    if (scanner) {
+      const activeScanner = scanner;
+      scanner = null;
+      activeScanner.stop().catch(() => {});
+    }
+    find('catalog-reader').hidden = true;
     if (sheet.open) sheet.close();
     find('modify-chooser').hidden = true;
     for (const name of ['manual-form', 'new-medicine-form', 'form', 'product-form']) find(name).hidden = true;
@@ -542,9 +548,10 @@
     try { parsed = window.FarmaBarcode.parseScannedCode(code); }
     catch (error) { show(error.message); return; }
     let product = state.products[parsed.ean13];
+    let result = null;
     let message = 'Datos guardados en este dispositivo. Comprueba el envase.';
     try {
-      const result = await responseJson(await fetch(`/api/scan/${encodeURIComponent(parsed.ean13)}`, { credentials: 'same-origin', cache: 'no-store' }));
+      result = await responseJson(await fetch(`/api/scan/${encodeURIComponent(parsed.ean13)}`, { credentials: 'same-origin', cache: 'no-store' }));
       if (result.status === 'FOUND') {
         const ingredient = result.medicine.active_ingredients[0] || {};
         product = {
@@ -557,22 +564,29 @@
         message = `Fuente: ${result.foundIn}${result.medicine.is_verified ? ' (coincidencia con CIMA)' : ' · datos sin verificación independiente'}. Principios activos: ${product.ingredients}. Verifica la presentación y la prescripción.`;
       } else {
         product = null;
-        message = 'No se encontró el código. Introduce los datos del envase para crear una ficha sin verificar.';
+        message = 'El código no identifica una ficha. Elige el medicamento correcto del catálogo o envía una propuesta para revisi\u00f3n.';
       }
     } catch (error) {
       message = product
         ? `No se pudo consultar la fuente (${error.message}). Se muestran los datos guardados; comprueba el envase.`
-        : `No se pudo consultar la fuente (${error.message}). Puedes introducir el medicamento sin verificar.`;
+        : `No se pudo consultar el c\u00f3digo (${error.message}). Puedes buscar el medicamento en el cat\u00e1logo.`;
     }
+    const linkedMedicine = product && state.meds.find((item) => item.id === product.catalogId);
+    const searchCatalog = (query) => query && window.FarmaSearch
+      ? window.FarmaSearch.searchMedicationSuggestions(state.meds, query, 1)[0]
+      : null;
+    const suggestedMedicine = linkedMedicine || (product && (searchCatalog(product.name) || searchCatalog(product.ingredient)));
     openForm({
       id: crypto.randomUUID(), pharmacyId: state.pharmacyId, code: parsed.ean13,
       medicine: product ? { name: product.name, ingredient: product.ingredient, dosage: product.dosage, imageUrl: product.imageUrl || '', additionalIngredients: product.additionalIngredients || [] } : { name: '', ingredient: '', dosage: '', imageUrl: '', additionalIngredients: [] },
-      catalogId: product ? product.catalogId : null,
+      catalogId: suggestedMedicine ? suggestedMedicine.id : (product ? product.catalogId : null),
       resolved: Boolean(product),
       cataloged: Boolean(product && product.catalogId),
       expiryDate: parsed.expiryDate, batchNumber: parsed.batchNumber, quantity: null, price: null,
-    }, Boolean(product), message);
-    show('Comprueba los datos antes de guardar el lote.');
+    }, Boolean(product && product.catalogId), message);
+    show(suggestedMedicine && !linkedMedicine
+      ? `Posible coincidencia: ${catalogLabel(suggestedMedicine)}. Comprueba que corresponde al envase.`
+      : 'Comprueba el medicamento y la caducidad antes de guardar el lote.');
   }
 
   async function synchronize() {
@@ -661,33 +675,70 @@
     if (recovered && !accessRevoked) await synchronize();
   }
 
+  function isBarcodeInput(value) {
+    const code = String(value || '').trim().replace(/^\]d2/i, '').replace(/[\s-]/g, '');
+    return /^(?:\d{8,14}|01\d{14,})$/.test(code);
+  }
+
+  function openSuggestionFields(prefill = {}) {
+    const form = find('new-medicine-form');
+    const fields = find('suggestion-fields');
+    const query = form.elements.catalogQuery.value.trim();
+    fields.hidden = false;
+    for (const name of ['proposedName', 'activeIngredients', 'concentration', 'presentation']) {
+      form.elements[name].required = true;
+      if (prefill[name] != null) form.elements[name].value = prefill[name];
+    }
+    if (!form.elements.proposedName.value) form.elements.proposedName.value = query;
+    find('propose-medicine').hidden = true;
+    find('submit-suggestion').hidden = false;
+    find('catalog-empty').hidden = true;
+    find('catalog-results').hidden = true;
+    find('catalog-query').setAttribute('aria-expanded', 'false');
+    form.elements.proposedName.focus();
+  }
+
   function renderSearchResults() {
-    const input = find('code');
+    const form = find('new-medicine-form');
+    const input = form.elements.catalogQuery;
     const query = input.value.trim();
-    const results = find('search-results');
-    const suggestionPanel = find('suggestion-panel');
+    const results = find('catalog-results');
+    const empty = find('catalog-empty');
+    const propose = find('propose-medicine');
     results.replaceChildren();
-    if (query.length < 2 || /^\d{8,14}$/.test(query)) {
+    empty.hidden = true;
+    propose.hidden = true;
+    if (query.length < 2 || !find('suggestion-fields').hidden) {
       results.hidden = true;
-      suggestionPanel.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
       return;
     }
-    const matches = window.FarmaSearch ? window.FarmaSearch.searchMedications(state.meds, query) : [];
-    results.hidden = false;
+    if (isBarcodeInput(query)) {
+      results.hidden = true;
+      empty.textContent = 'Pulsa Intro para consultar este c\u00f3digo de barras.';
+      empty.hidden = false;
+      input.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const matches = window.FarmaSearch
+      ? window.FarmaSearch.searchMedicationSuggestions(state.meds, query, 8)
+      : [];
     if (!matches.length) {
-      results.append(makeEmpty('No aparece en el inventario. Puedes proponer el nombre comercial.'));
-      suggestionPanel.hidden = false;
-      suggestionPanel.open = true;
-      find('suggestion-name').value = query;
+      results.hidden = true;
+      empty.textContent = 'No encontramos una ficha. Puedes proponerla para revisi\u00f3n.';
+      empty.hidden = false;
+      propose.hidden = false;
+      input.setAttribute('aria-expanded', 'false');
       return;
     }
-    suggestionPanel.hidden = false;
-    suggestionPanel.open = false;
-    find('suggestion-name').value = query;
-    for (const medicine of matches.slice(0, 8)) {
+    results.hidden = false;
+    propose.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    for (const medicine of matches) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'inventory-search-result';
+      button.setAttribute('role', 'option');
       const title = document.createElement('strong');
       title.textContent = catalogLabel(medicine);
       const ingredient = document.createElement('small');
@@ -705,27 +756,32 @@
 
   async function startCamera() {
     if (!window.Html5Qrcode || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      show('La cámara no está disponible. Puedes escribir el código en la búsqueda.');
-      find('code').focus();
+      show('La cámara no está disponible. Escribe el código en el buscador.');
+      find('catalog-query').focus();
       return;
     }
     if (scanner) {
       try {
         await scanner.stop();
         scanner = null;
-        find('reader').hidden = true;
-        find('camera').textContent = 'Escanear código';
+        find('catalog-reader').hidden = true;
+        find('catalog-camera').setAttribute('aria-label', 'Escanear código de barras');
         show('Cámara detenida.');
       }
       catch (error) { show(`No se pudo detener la cámara: ${error.message}`); }
       return;
     }
     try {
-      const element = find('reader');
+      const element = find('catalog-reader');
       element.hidden = false;
       element.id = 'inventory-reader';
-      find('camera').textContent = 'Cerrar escáner';
-      scanner = new Html5Qrcode(element.id, { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.DATA_MATRIX] });
+      find('catalog-camera').setAttribute('aria-label', 'Cerrar escáner');
+      scanner = new Html5Qrcode(element.id, { formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.DATA_MATRIX,
+      ] });
       await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 180 } }, async (value) => {
         const current = scanner;
         if (!current) return;
@@ -733,16 +789,16 @@
         try { await current.stop(); }
         catch (error) { show(`No se pudo detener la cámara: ${error.message}`); return; }
         element.hidden = true;
-        find('camera').textContent = 'Escanear código';
-        find('code').value = value;
+        find('catalog-camera').setAttribute('aria-label', 'Escanear código de barras');
+        find('catalog-query').value = value;
         await lookup(value);
       }, () => {});
       show('Apunta la cámara al código de la caja.');
     } catch (error) {
       scanner = null;
-      find('reader').hidden = true;
-      find('camera').textContent = 'Escanear código';
-      find('code').focus();
+      find('catalog-reader').hidden = true;
+      find('catalog-camera').setAttribute('aria-label', 'Escanear código de barras');
+      find('catalog-query').focus();
       show(`No se pudo abrir la cámara: ${error.message || error}. Comprueba los permisos o escribe el código.`);
     }
   }
@@ -781,22 +837,41 @@
       find('add-manual').addEventListener('click', () => {
         const form = find('new-medicine-form');
         form.reset();
+        find('suggestion-fields').hidden = true;
+        for (const name of ['proposedName', 'activeIngredients', 'concentration', 'presentation']) form.elements[name].required = false;
+        find('submit-suggestion').hidden = true;
+        find('propose-medicine').hidden = true;
+        find('catalog-empty').hidden = true;
+        find('catalog-results').hidden = true;
+        find('catalog-reader').hidden = true;
+        form.elements.catalogQuery.setAttribute('aria-expanded', 'false');
         find('sheet-title').textContent = 'A\u00f1adir medicamento';
         openSheet('new-medicine-form');
-        form.elements.proposedName.focus();
+        form.elements.catalogQuery.focus();
       });
       find('modify-medicines').addEventListener('click', () => openModifyChooser('medicine'));
       find('modify-products').addEventListener('click', () => openModifyChooser('product'));
+      find('catalog-query').addEventListener('input', renderSearchResults);
+      find('catalog-camera').addEventListener('click', startCamera);
+      find('propose-medicine').addEventListener('click', () => {
+        const query = find('new-medicine-form').elements.catalogQuery.value.trim();
+        openSuggestionFields({ proposedName: query });
+      });
       find('new-medicine-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
+        if (find('suggestion-fields').hidden) {
+          const value = form.elements.catalogQuery.value.trim();
+          if (isBarcodeInput(value)) await lookup(value);
+          else renderSearchResults();
+          return;
+        }
         if (!form.reportValidity()) return;
         const normalizeName = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const nameKey = normalizeName(form.elements.proposedName.value);
         const existing = state.meds.find((medicine) => normalizeName(medicine.nombre_comercial) === nameKey);
         if (existing) {
           openManualForm(null, existing);
-          find('manual-form').elements.expiryDate.value = form.elements.expiryDate.value;
           show('Medicamento encontrado en el cat\u00e1logo. Indica la cantidad disponible y guarda el lote.');
           return;
         }

@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v40';
+const CACHE = 'fg-cache-v41';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -90,7 +90,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estáticos con URL versionada (?v=): caché primero.
+  // El inventario debe usar el código publicado cuando hay conexión y conservarlo para offline.
+  if (url.pathname === '/js/inventory.js') {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res.ok && !res.redirected) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(async () => {
+        return await caches.match(req, { ignoreSearch: true, ignoreVary: true }) ||
+          new Response('', { status: 504 });
+      })
+    );
+    return;
+  }
+
+  // Otros estáticos: caché primero.
   if (/\.(css|js|png|svg|jpg|jpeg|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((cached) => cached || fetch(req).then((res) => {
