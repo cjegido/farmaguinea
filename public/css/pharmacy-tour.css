@@ -1,0 +1,12 @@
+.pharmacy-tour-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:end center;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(15,23,42,.58)}
+.pharmacy-tour-card{width:min(100%,440px);padding:20px;border:1px solid #dce8e2;border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(15,23,42,.25);color:#101828}
+.pharmacy-tour-count{margin:0 0 6px;color:#087f5b;font-size:.82rem;font-weight:700}
+.pharmacy-tour-card h2{margin:0 0 8px;font-size:1.2rem}
+.pharmacy-tour-copy{margin:0;color:#52647b;line-height:1.5}
+.pharmacy-tour-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+.pharmacy-tour-actions button{min-height:44px;padding:0 16px;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.pharmacy-tour-skip{background:#f1f5f9;color:#52647b}
+.pharmacy-tour-next{background:#087f5b;color:#fff}
+.pharmacy-tour-highlight{position:relative;z-index:2001;outline:3px solid #f8c84a;outline-offset:4px;box-shadow:0 0 0 8px rgba(248,200,74,.2)}
+@media(min-width:720px){.pharmacy-tour-overlay{place-items:center}.pharmacy-tour-card{margin-left:auto;margin-right:8vw}}
+@media(prefers-reduced-motion:reduce){.pharmacy-tour-highlight{scroll-behavior:auto}}

@@ -72,6 +72,7 @@ function searchMedications(meds, q) {
       const haystacks = [
         m.nombre_comercial,
         m.concentracion,
+        m.laboratorio,
         ...asArray(m.principio_activo),
         ...asArray(m.sinonimos),
       ].map(normalize);

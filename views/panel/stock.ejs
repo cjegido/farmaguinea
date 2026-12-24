@@ -14,13 +14,13 @@
   <div data-inventory-app class="stock-app-container"></div>
 
   <noscript>
-    <p class="note">Activa JavaScript para gestionar los lotes y utilizar la cámara.</p>
+    <p class="note">Activa JavaScript para gestionar el inventario y utilizar la cámara.</p>
   </noscript>
 
   <% if (stock && stock.length) { %>
     <details class="stock-legacy-box">
-      <summary class="stock-legacy-title">Stock anterior sin lote confirmado (<%= stock.length %>)</summary>
-        <p class="stock-legacy-desc">Estos artículos aún no son visibles para los pacientes. Registra un lote arriba para activarlos o elimínalos si ya no los trabajas.</p>
+      <summary class="stock-legacy-title">Stock anterior pendiente de confirmar (<%= stock.length %>)</summary>
+        <p class="stock-legacy-desc">Estos artículos aún no son visibles para los pacientes. Confirma su cantidad y caducidad arriba para activarlos o elimínalos si ya no los trabajas.</p>
       <div class="stock-legacy-list">
         <% stock.forEach(function(s){ %>
           <form class="stock-legacy-row" method="post" action="/panel/stock/<%= s.id %>/borrar">

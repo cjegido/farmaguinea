@@ -1,11 +1,11 @@
-<%- include('../partials/header', { title, active: 'cuenta', extraCss: ['/css/pharmacy-dashboard-v2.css'] }) %>
+<%- include('../partials/header', { title, active: 'cuenta', privatePanel: true, extraCss: ['/css/pharmacy-dashboard-v2.css', '/css/pharmacy-tour.css'] }) %>
 
-<main class="wrap pharmacy-panel" style="padding-top:18px;padding-bottom:32px">
+<main class="wrap pharmacy-panel" style="padding-top:18px;padding-bottom:32px" data-pharmacy-tour data-tour-key="<%= currentUser && currentUser.id ? currentUser.id : (pharmacy && pharmacy.id ? pharmacy.id : 'pharmacy') %>">
   <% var status = String((currentUser && currentUser.estado) || '').toLowerCase(); %>
   <% var activeAccount = status === 'activa' && !!pharmacy; %>
   <% var statusLabel = activeAccount ? 'Cuenta activa' : status === 'pendiente' ? 'Pendiente de aprobación' : status === 'suspendida' ? 'Cuenta suspendida' : status === 'rechazada' ? 'Solicitud rechazada' : 'Cuenta de farmacia'; %>
 
-  <section class="panel-hero" aria-labelledby="panel-title">
+  <section class="panel-hero" aria-labelledby="panel-title" data-tour-target="welcome">
     <div class="panel-hero-top">
       <span class="panel-role-pill">Panel de farmacia</span>
       <span class="panel-status-pill <%= activeAccount ? 'is-active' : 'is-pending' %>">
@@ -33,7 +33,7 @@
   <h2 class="section-title" style="margin:22px 0 12px">Gestiona tu farmacia</h2>
   <div class="panel-action-grid">
     <% if (activeAccount) { %>
-      <a class="panel-action-card" href="/panel/stock">
+      <a class="panel-action-card" href="/panel/stock" data-tour-target="stock">
         <span class="panel-action-ico" style="background:#e4f5ee;color:#087f5b"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 16v6m-3-3h6"/></svg></span>
         <span class="panel-action-copy"><strong>Stock y precios</strong><small>Añade medicamentos y productos; actualiza sus precios.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
       </a>
@@ -43,11 +43,11 @@
         <span class="panel-action-copy"><strong>Stock y precios</strong><small>Disponible cuando la cuenta esté activa.</small></span>
       </div>
     <% } %>
-    <a class="panel-action-card" href="/panel/perfil">
+    <a class="panel-action-card" href="/panel/perfil" data-tour-target="profile">
       <span class="panel-action-ico" style="background:#eef2ff;color:#4f46e5"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
       <span class="panel-action-copy"><strong>Perfil y horarios</strong><small>Dirección, contactos, horarios y guardias.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
     </a>
-    <a class="panel-action-card" href="/panel/servicios">
+    <a class="panel-action-card" href="/panel/servicios" data-tour-target="services">
       <span class="panel-action-ico" style="background:#fff7e8;color:#b7791f"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span>
       <span class="panel-action-copy"><strong>Servicios y precios</strong><small>Gestiona los servicios que aparecen en tu ficha.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
     </a>
@@ -61,5 +61,5 @@
     <button class="panel-logout-btn" type="submit">Cerrar sesión</button>
   </form>
 </main>
-
+<script src="/js/pharmacy-tour.js?v=1" defer></script>
 <%- include('../partials/footer', { active: 'cuenta' }) %>

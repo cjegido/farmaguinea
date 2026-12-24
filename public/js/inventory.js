@@ -168,18 +168,18 @@
         name: batch.commercial_name, ingredient: ingredient.name || '', dosage: ingredient.dosage || '', imageUrl: batch.image_url || '',
         additionalIngredients: ingredients.slice(1).map((item) => ({ name: item.name, dosage: item.dosage || '' })),
       },
-      batchNumber: batch.batch_number, expiryDate: batch.expiry_date,
+      manufacturer: batch.pharmacy_laboratory || '', expiryDate: batch.expiry_date,
       quantity: batch.stock_quantity, price: batch.unit_price_xaf,
       updatedAt: new Date(batch.client_updated_at).toISOString(), resolved: true, cataloged: true,
     };
   }
 
   function catalogLabel(item) {
-    return [item.nombre_comercial, item.concentracion, item.forma, item.presentacion, item.laboratorio].filter(Boolean).join(' · ');
+    return [item.nombre_comercial, item.concentracion, item.forma, item.presentacion].filter(Boolean).join(' · ');
   }
 
   function catalogSnapshot(item) {
-    return Object.fromEntries(['nombre_comercial', 'concentracion', 'forma', 'presentacion', 'laboratorio']
+    return Object.fromEntries(['nombre_comercial', 'concentracion', 'forma', 'presentacion']
       .map((field) => [field, item[field] || '']));
   }
 
@@ -187,7 +187,7 @@
     return {
       kind: 'manual-medicine', id: batch.id, pharmacyId: state.pharmacyId, code: null,
       catalogId: batch.medication_id, medicine: { name: batch.commercial_name, label: catalogLabel({ ...batch, nombre_comercial: batch.commercial_name }) },
-      batchNumber: batch.batch_number, expiryDate: batch.expiry_date,
+      manufacturer: batch.pharmacy_laboratory || '', expiryDate: batch.expiry_date,
       quantity: batch.stock_quantity, price: batch.unit_price_xaf,
       updatedAt: new Date(batch.client_updated_at).toISOString(),
     };
@@ -301,7 +301,7 @@
         const row = document.createElement('div');
         row.className = 'inventory-lot-menu-row';
         const info = document.createElement('span');
-        info.textContent = batch.quantity + ' unid. \u00b7 Caduca ' + batch.expiryDate + (batch.batchNumber ? ' \u00b7 Lote ' + batch.batchNumber : '');
+        info.textContent = batch.quantity + ' unid. \u00b7 Caduca ' + batch.expiryDate;
         const edit = document.createElement('button');
         edit.type = 'button';
         edit.textContent = 'Editar';
@@ -333,7 +333,7 @@
   function drawAlerts(expiring) {
     const list = find('alert-list');
     list.replaceChildren();
-    if (!expiring.length) { list.append(makeEmpty('No hay lotes pr\u00f3ximos a caducar.')); return; }
+    if (!expiring.length) { list.append(makeEmpty('No hay medicamentos próximos a caducar.')); return; }
     expiring.sort((a, b) => String(a.expiryDate).localeCompare(String(b.expiryDate)));
     for (const batch of expiring) {
       const row = document.createElement('div');
@@ -473,6 +473,8 @@
     form.elements.ingredient.required = !isExisting;
     form.elements.dosage.required = !isExisting;
     form.elements.presentation.required = !isExisting;
+    find('scan-manufacturer').hidden = false;
+    form.elements.manufacturer.required = true;
     find('scan-stock-fields').hidden = newMedicine;
     form.elements.quantity.required = !newMedicine;
     form.elements.expiryDate.required = !newMedicine;
@@ -500,10 +502,10 @@
         form.elements[field].readOnly = Boolean(locked);
       }
     }
+    form.elements.manufacturer.value = batch.manufacturer || '';
     form.elements.additionalIngredients.value = (batch.medicine.additionalIngredients || [])
       .map((item) => item.name + (item.dosage ? ' | ' + item.dosage : '')).join('\n');
     form.elements.additionalIngredients.readOnly = Boolean(locked);
-    form.elements.batchNumber.value = batch.batchNumber || '';
     form.elements.expiryDate.value = batch.expiryDate || '';
     form.elements.quantity.value = batch.quantity == null ? '1' : batch.quantity;
     form.elements.price.value = batch.price == null ? '' : batch.price;
@@ -536,10 +538,11 @@
     form.elements.verifiedConcentration.value = snapshot.concentracion || '';
     form.elements.verifiedForm.value = snapshot.form || '';
     form.elements.verifiedPresentation.value = snapshot.presentacion || '';
+    form.elements.verifiedManufacturer.value = manualDraft.manufacturer || '';
     for (const name of ['verifiedName', 'verifiedIngredients', 'verifiedConcentration', 'verifiedForm', 'verifiedPresentation']) {
       form.elements[name].readOnly = Boolean(batch);
     }
-    form.elements.batchNumber.value = manualDraft.batchNumber || '';
+    form.elements.verifiedManufacturer.readOnly = false;
     form.elements.expiryDate.value = manualDraft.expiryDate || '';
     form.elements.quantity.value = manualDraft.quantity == null ? '1' : manualDraft.quantity;
     form.elements.price.value = manualDraft.price == null ? '' : manualDraft.price;
@@ -597,7 +600,7 @@
     }, Boolean(product && product.catalogId), message);
     show(suggestedMedicine && !linkedMedicine
       ? `Posible coincidencia: ${catalogLabel(suggestedMedicine)}. Comprueba que corresponde al envase.`
-      : 'Comprueba el medicamento y la caducidad antes de guardar el lote.');
+      : 'Comprueba el medicamento, el laboratorio y la caducidad antes de guardar.');
   }
 
   async function synchronize() {
@@ -700,8 +703,8 @@
     const fields = find('suggestion-fields');
     const query = form.elements.catalogQuery.value.trim();
     fields.hidden = false;
-    for (const name of ['proposedName', 'activeIngredients', 'concentration', 'form', 'presentation', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm']) {
-      form.elements[name].required = ['proposedName', 'activeIngredients', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm'].includes(name);
+    for (const name of ['proposedName', 'activeIngredients', 'manufacturer', 'concentration', 'form', 'presentation', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm']) {
+      form.elements[name].required = ['proposedName', 'activeIngredients', 'manufacturer', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm'].includes(name);
       if (prefill[name] != null) form.elements[name].value = prefill[name];
     }
     if (!form.elements.proposedName.value) form.elements.proposedName.value = query;
@@ -854,7 +857,7 @@
         const form = find('new-medicine-form');
         form.reset();
         find('suggestion-fields').hidden = true;
-        for (const name of ['proposedName', 'activeIngredients', 'concentration', 'form', 'presentation', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm']) form.elements[name].required = false;
+        for (const name of ['proposedName', 'activeIngredients', 'manufacturer', 'concentration', 'form', 'presentation', 'requestedQuantity', 'requestedExpiryDate', 'requestedConfirm']) form.elements[name].required = false;
         find('submit-suggestion').hidden = true;
         find('suggestion-note').hidden = true;
         find('suggestion-note').hidden = true;
@@ -891,24 +894,25 @@
         if (existing) {
           openManualForm(null, existing);
           const manualForm = find('manual-form');
+          if (form.elements.manufacturer.value.trim()) manualForm.elements.verifiedManufacturer.value = form.elements.manufacturer.value.trim();
           manualForm.elements.quantity.value = form.elements.requestedQuantity.value || '1';
           manualForm.elements.expiryDate.value = form.elements.requestedExpiryDate.value;
-          manualForm.elements.batchNumber.value = form.elements.requestedBatchNumber.value;
           manualForm.elements.price.value = form.elements.requestedPrice.value;
-          show('Medicamento encontrado en el cat\u00e1logo. Indica la cantidad disponible y guarda el lote.');
+          show('Medicamento encontrado. Comprueba el laboratorio y registra la cantidad y caducidad.');
           return;
         }
         try {
           await submitMedicineSuggestion({
             proposedName: form.elements.proposedName.value.trim(),
             activeIngredients: form.elements.activeIngredients.value.trim(),
+            manufacturer: form.elements.manufacturer.value.trim(),
             presentation: form.elements.presentation.value.trim(),
             concentration: form.elements.concentration.value.trim(),
             form: form.elements.form.value.trim(),
             requestedStock: {
               quantity: Number(form.elements.requestedQuantity.value),
               expiryDate: form.elements.requestedExpiryDate.value,
-              batchNumber: form.elements.requestedBatchNumber.value.trim() || null,
+              batchNumber: null,
               price: form.elements.requestedPrice.value || null,
             },
           });
@@ -954,6 +958,7 @@
           concentration: form.elements.verifiedConcentration.value.trim(),
           form: form.elements.verifiedForm.value.trim(),
           presentation: form.elements.verifiedPresentation.value.trim(),
+          manufacturer: form.elements.verifiedManufacturer.value.trim(),
         };
         const canonicalIngredients = selected
           ? (Array.isArray(selected.principio_activo) ? selected.principio_activo : [selected.principio_activo]).filter(Boolean).join('; ')
@@ -973,10 +978,11 @@
               concentration: verified.concentration,
               form: verified.form,
               presentation: verified.presentation,
+              manufacturer: verified.manufacturer,
               requestedStock: {
                 quantity: Number(form.elements.quantity.value),
                 expiryDate: form.elements.expiryDate.value,
-                batchNumber: form.elements.batchNumber.value.trim() || null,
+                manufacturer: verified.manufacturer,
                 price: form.elements.price.value || null,
               },
             });
@@ -990,7 +996,7 @@
           ...manualDraft, catalogId,
           medicine: selected ? { name: selected.nombre_comercial, label: catalogLabel(selected) } : manualDraft.medicine,
           catalogSnapshot: selected ? catalogSnapshot(selected) : manualDraft.catalogSnapshot,
-          batchNumber: form.elements.batchNumber.value.trim() || null,
+          manufacturer: verified.manufacturer,
           expiryDate: form.elements.expiryDate.value, quantity: Number(form.elements.quantity.value),
           price: form.elements.price.value || null, updatedAt: new Date(updated).toISOString(),
         };
@@ -1008,12 +1014,12 @@
           form.hidden = true;
           closeSheet();
           draw();
-          show('Lote guardado en este dispositivo y pendiente de sincronizar.');
+          show('Medicamento guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
           if (scanAnother) startCamera();
         } catch (error) {
           state = JSON.parse(previous);
-          show(`No se guardó el lote: ${error.message}`);
+          show(`No se guardó el medicamento: ${error.message}`);
         }
       });
       function showType(type) {
@@ -1094,6 +1100,7 @@
               proposedName: form.elements.name.value.trim(), activeIngredients,
               concentration: form.elements.dosage.value.trim(),
               presentation: form.elements.presentation.value.trim(),
+              manufacturer: form.elements.manufacturer.value.trim(),
             });
             closeSheet();
             show('Ficha enviada a validaci\u00f3n. Tras su aprobaci\u00f3n podr\u00e1s registrar el stock y su caducidad.');
@@ -1106,7 +1113,7 @@
             additionalIngredients: additional.map(({ name, dosage }) => ({ name, dosage })),
           },
           catalogId: selected === 'new' ? null : selected,
-          batchNumber: form.elements.batchNumber.value.trim() || null,
+          manufacturer: form.elements.manufacturer.value.trim(),
           expiryDate: form.elements.expiryDate.value, quantity,
           price: form.elements.price.value || null, updatedAt: new Date(updated).toISOString(),
         };
@@ -1121,11 +1128,11 @@
           form.hidden = true;
           closeSheet();
           draw();
-          show('Lote guardado en este dispositivo y pendiente de sincronizar.');
+          show('Medicamento guardado en este dispositivo y pendiente de sincronizar.');
           await synchronize();
         } catch (error) {
           state = JSON.parse(previous);
-          show(`No se guardó el lote: ${error.message}`);
+          show(`No se guardó el medicamento: ${error.message}`);
         }
       });
       window.addEventListener('online', () => { if (state) synchronize(); });

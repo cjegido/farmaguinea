@@ -34,7 +34,7 @@
           <% if (item.form) { %><div><dt>Forma</dt><dd><%= item.form %></dd></div><% } %>
           <% if (item.presentation) { %><div><dt>Presentación</dt><dd><%= item.presentation %></dd></div><% } %>
           <% if (item.manufacturer) { %><div><dt>Fabricante</dt><dd><%= item.manufacturer %></dd></div><% } %>
-          <% if (item.requested_stock) { %><div><dt>Stock solicitado para esta farmacia</dt><dd><%= item.requested_stock.quantity %> unidades · caduca <%= item.requested_stock.expiryDate %><% if (item.requested_stock.batchNumber) { %> · lote <%= item.requested_stock.batchNumber %><% } %><% if (item.requested_stock.price) { %> · <%= item.requested_stock.price %> XAF/unidad<% } %></dd></div><% } %>
+          <% if (item.requested_stock) { %><div><dt>Stock solicitado para esta farmacia</dt><dd><%= item.requested_stock.quantity %> unidades · caduca <%= item.requested_stock.expiryDate %><% if (item.manufacturer) { %> · laboratorio: <%= item.manufacturer %><% } %><% if (item.requested_stock.price) { %> · <%= item.requested_stock.price %> XAF/unidad<% } %></dd></div><% } %>
           <% if (item.approved_medicine_name) { %><div><dt>Ficha vinculada</dt><dd><%= item.approved_medicine_name %></dd></div><% } %>
           <% if (item.review_note) { %><div><dt>Nota de revisión</dt><dd><%= item.review_note %></dd></div><% } %>
         </dl>

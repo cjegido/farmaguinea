@@ -444,6 +444,20 @@ app.get('/medicamentos', async (req, res, next) => {
     const sintoma = (req.query.sintoma || '').trim();
     const categoria = (req.query.categoria || '').trim();
     const [meds, cities] = await Promise.all([getMedications(), getCities()]);
+    const pharmacyLabs = await query(
+      `SELECT medication_id, pharmacy_laboratory FROM pharmacy_manual_medicine_batches WHERE pharmacy_laboratory IS NOT NULL AND pharmacy_laboratory <> ''
+       UNION ALL SELECT l.medication_id, b.pharmacy_laboratory FROM pharmacy_inventory_batches b
+       JOIN global_medicine_catalog_links l ON l.global_medicine_id=b.medicine_id
+       WHERE b.pharmacy_laboratory IS NOT NULL AND b.pharmacy_laboratory <> ''`
+    );
+    const labsByMedicine = new Map();
+    for (const row of pharmacyLabs) {
+      const labs = labsByMedicine.get(String(row.medication_id)) || [];
+      if (!labs.some((lab) => search.normalize(lab) === search.normalize(row.pharmacy_laboratory))) labs.push(row.pharmacy_laboratory);
+      labsByMedicine.set(String(row.medication_id), labs);
+    }
+    const searchableMeds = meds.map((medicine) => ({ ...medicine, laboratorio: (labsByMedicine.get(String(medicine.id)) || []).join(' ') }));
+    const selectedLaboratory = typeof req.query.laboratorio === 'string' ? req.query.laboratorio.trim().slice(0, 255) : '';
     const location = getLocation(req, cities);
     let resultados = [];
     let contexto = null;
@@ -460,7 +474,7 @@ app.get('/medicamentos', async (req, res, next) => {
       const resultGroups = [];
       for (const term of queryTerms) {
         if (search.normalize(term).length < 2) { resultGroups.push([]); continue; }
-        let matches = search.searchMedications(meds, term);
+        let matches = search.searchMedications(searchableMeds, term);
         if (!matches.length) {
           if (!symptoms) symptoms = await getSymptoms();
           const matchedSymptom = search.matchSymptom(symptoms, term);
@@ -484,16 +498,32 @@ app.get('/medicamentos', async (req, res, next) => {
       const inventoryRows = hydrate('pharmacies', await query(
         `SELECT ps.medicine_id, ps.is_available,
                 ps.is_demo, ps.precio_xaf, ps.unidad_precio, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
+                COALESCE(ml.laboratories, '') AS laboratories,
                 p.weekly_schedule, p.demo_weekly_schedule, p.duty_shifts, p.demo_on_duty, p.is_24h,
                 COALESCE(p.latitude, c.lat) AS latitude,
                 COALESCE(p.longitude, c.lon) AS longitude
          FROM pharmacy_public_inventory ps
          JOIN pharmacies p ON p.id = ps.farmacia_id
          LEFT JOIN cities c ON c.name = p.city
+         LEFT JOIN (
+           SELECT pharmacy_id, medication_id, GROUP_CONCAT(DISTINCT pharmacy_laboratory SEPARATOR '||') AS laboratories
+           FROM (
+             SELECT pharmacy_id, medication_id, pharmacy_laboratory FROM pharmacy_manual_medicine_batches
+             UNION ALL
+             SELECT b.pharmacy_id, l.medication_id, b.pharmacy_laboratory FROM pharmacy_inventory_batches b
+             JOIN global_medicine_catalog_links l ON l.global_medicine_id=b.medicine_id
+           ) lab_rows WHERE pharmacy_laboratory IS NOT NULL AND pharmacy_laboratory <> ''
+           GROUP BY pharmacy_id, medication_id
+         ) ml ON ml.pharmacy_id=p.id AND ml.medication_id=ps.medicine_id
          WHERE ps.medicine_id IN (${placeholders}) AND ${publicPharmacyWhere('p')}`,
         ids
       ));
-      stockRows = sortAvailability(inventoryRows, location);
+      const labNames = [...new Set(inventoryRows.flatMap((row) => String(row.laboratories || '').split('||').map((lab) => lab.trim()).filter(Boolean)))];
+      stockRows = sortAvailability(selectedLaboratory
+        ? inventoryRows.filter((row) => String(row.laboratories || '').split('||').some((lab) => search.normalize(lab) === search.normalize(selectedLaboratory)))
+        : inventoryRows, location);
+      if (selectedLaboratory) resultados = resultados.filter((medicine) => stockRows.some((row) => String(row.medicine_id) === String(medicine.id)));
+      res.locals.publicLaboratories = labNames.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
     }
     const stockByMedicine = Object.create(null);
     const medicationById = contexto ? new Map(resultados.map((med) => [String(med.id), med])) : new Map();
@@ -527,7 +557,7 @@ app.get('/medicamentos', async (req, res, next) => {
     }
     res.render('medicamentos', {
       title: 'Medicamentos y productos · FarmaGuinea',
-      q, sintoma, categoria, contexto, resultados,
+      q, sintoma, categoria, contexto, resultados, laboratorios: res.locals.publicLaboratories || [], selectedLaboratory,
       location, cities, nextPath: req.originalUrl, stockByMedicine, pharmacyResults,
       categorias: CATEGORIAS,
     });
@@ -955,7 +985,7 @@ app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
   try {
     const pharmacyId = req.currentUser.pharmacy_id;
     const batches = await query(
-      `SELECT b.id, b.batch_number, DATE_FORMAT(b.expiry_date, '%Y-%m-%d') AS expiry_date,
+      `SELECT b.id, b.pharmacy_laboratory, DATE_FORMAT(b.expiry_date, '%Y-%m-%d') AS expiry_date,
               b.stock_quantity, b.unit_price_xaf,
               DATE_FORMAT(b.client_updated_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS client_updated_at,
               g.ean13, g.commercial_name, g.active_ingredients, g.image_url, l.medication_id
@@ -964,11 +994,11 @@ app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
        WHERE b.pharmacy_id = ? ORDER BY g.commercial_name, b.expiry_date`, [pharmacyId]
     );
     const manualBatches = await query(
-      `SELECT b.id, b.batch_number, DATE_FORMAT(b.expiry_date, '%Y-%m-%d') AS expiry_date,
+      `SELECT b.id, b.pharmacy_laboratory, DATE_FORMAT(b.expiry_date, '%Y-%m-%d') AS expiry_date,
               b.stock_quantity, b.unit_price_xaf,
               DATE_FORMAT(b.client_updated_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS client_updated_at,
               m.id AS medication_id, m.nombre_comercial AS commercial_name,
-              m.concentracion, m.forma, m.presentacion, m.laboratorio
+              m.concentracion, m.forma, m.presentacion
        FROM pharmacy_manual_medicine_batches b JOIN medications m ON m.id = b.medication_id
        WHERE b.pharmacy_id = ? ORDER BY m.nombre_comercial, b.expiry_date`, [pharmacyId]
     );
@@ -979,7 +1009,7 @@ app.get('/api/panel/inventory', requireInventoryApi, async (req, res, next) => {
        FROM pharmacy_products WHERE pharmacy_id = ? ORDER BY category, brand, presentation`, [pharmacyId]
     );
     const meds = hydrate('medications', await query(
-      'SELECT m.id, m.nombre_comercial, m.concentracion, m.forma, m.presentacion, m.laboratorio, m.principio_activo, m.sinonimos, m.activo FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
+      'SELECT m.id, m.nombre_comercial, m.concentracion, m.forma, m.presentacion, m.principio_activo, m.sinonimos, m.activo FROM medications m WHERE m.activo = 1 AND NOT EXISTS (SELECT 1 FROM pharmacy_products p WHERE p.catalog_id = m.id) ORDER BY m.nombre_comercial'
     ));
     if (!req.session.inventoryToken) req.session.inventoryToken = crypto.randomBytes(32).toString('hex');
     res.json({ pharmacyId, userId: String(req.currentUser.id), token: req.session.inventoryToken, batches, manualBatches, meds, products, productCategories: PRODUCT_CATEGORIES });
@@ -1046,7 +1076,7 @@ app.get('/panel/stock', auth.requireAuth, requirePharmacy, requireActiveInventor
 });
 
 app.post('/panel/stock', auth.requireAuth, requirePharmacy, (req, res) => {
-  res.status(409).render('error', { title: 'Confirma el lote', message: 'Abre Mi stock y registra el lote con su fecha de caducidad.' });
+  res.status(409).render('error', { title: 'Confirma el inventario', message: 'Abre Mi stock y registra la disponibilidad y fecha de caducidad.' });
 });
 
 app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, requireActiveInventoryPage, async (req, res, next) => {
@@ -1057,7 +1087,7 @@ app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, requireAc
 });
 
 app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, (req, res) => {
-  res.status(409).render('error', { title: 'Confirma el lote', message: 'Abre Mi stock y registra el lote con su fecha de caducidad.' });
+  res.status(409).render('error', { title: 'Confirma el inventario', message: 'Abre Mi stock y registra la disponibilidad y fecha de caducidad.' });
 });
 
 // ----- Perfil y horarios -----
@@ -1868,7 +1898,7 @@ app.get('/api/offline-catalog', async (req, res, next) => {
       medications: medications.map((m) => ({
         id: m.id, nombre_comercial: m.nombre_comercial, principio_activo: m.principio_activo,
         sinonimos: m.sinonimos, concentracion: m.concentracion, forma: m.forma,
-        presentacion: m.presentacion, laboratorio: m.laboratorio, categoria: m.categoria,
+        presentacion: m.presentacion, categoria: m.categoria,
         requiere_receta: m.requiere_receta, excluir_de_busqueda_por_sintoma: m.excluir_de_busqueda_por_sintoma,
         activo: m.activo, is_product: m.is_product, nota_ficha: m.nota_ficha,
       })),

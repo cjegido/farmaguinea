@@ -63,17 +63,18 @@
           <legend>Solicitud de alta</legend>
           <label>Nombre comercial<input class="inp" name="proposedName" maxlength="120"></label>
           <label>Principio activo<input class="inp" name="activeIngredients" maxlength="500"></label>
+          <label>Laboratorio<input class="inp" name="manufacturer" maxlength="255"></label>
           <label>Dosis / concentraci&oacute;n<input class="inp" name="concentration" maxlength="120" placeholder="Ej. 500 mg"></label>
           <label>Forma farmac&eacute;utica<input class="inp" name="form" maxlength="120" placeholder="Ej. comprimido"></label>
           <label>Presentaci&oacute;n<input class="inp" name="presentation" maxlength="255" placeholder="Ej. caja de 20 comprimidos"></label>
           <label>Cantidad disponible<input class="inp" name="requestedQuantity" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="1"></label>
           <label>Fecha de caducidad<input class="inp" name="requestedExpiryDate" type="date"></label>
-          <details class="inventory-more-fields"><summary>Lote y precio (opcionales)</summary><label>N&uacute;mero de lote<input class="inp" name="requestedBatchNumber" maxlength="100"></label><label>Precio por unidad en XAF<input class="inp" name="requestedPrice" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
+          <details class="inventory-more-fields"><summary>Precio (opcional)</summary><label>Precio por unidad en XAF<input class="inp" name="requestedPrice" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
           <label class="inventory-confirm"><input name="requestedConfirm" type="checkbox"> He comprobado los datos del envase.</label>
         </fieldset>
         <button class="btn wa inventory-sheet-primary" data-inventory-submit-suggestion hidden type="submit">Enviar a revisi&oacute;n</button>
         <p class="muted small" data-inventory-suggestion-note hidden>Si se aprueba, el medicamento se a&ntilde;adir&aacute; al cat&aacute;logo y el stock a tu farmacia.</p>
-        <p class="muted small">Al elegir una ficha del cat&aacute;logo, revisar&aacute;s sus datos y solo indicar&aacute;s cantidad y caducidad. El esc&aacute;ner tambi&eacute;n acepta c&oacute;digos escritos en el buscador.</p>
+        <p class="muted small">Comprueba el nombre, el principio activo y el laboratorio. La caducidad se registra para tu farmacia.</p>
       </form>
       <form data-inventory-manual-form hidden class="inventory-form inventory-manual-form">
         <select class="inp" name="catalogId" required hidden></select>
@@ -82,6 +83,7 @@
           <legend>Comprueba la ficha</legend>
           <label>Nombre comercial<input class="inp" name="verifiedName" maxlength="120" required></label>
           <label>Principio activo<input class="inp" name="verifiedIngredients" maxlength="500" required></label>
+          <label>Laboratorio<input class="inp" name="verifiedManufacturer" maxlength="255" required></label>
           <label>Dosis / concentraci&oacute;n<input class="inp" name="verifiedConcentration" maxlength="120"></label>
           <label>Forma farmac&eacute;utica<input class="inp" name="verifiedForm" maxlength="120"></label>
           <label>Presentaci&oacute;n<input class="inp" name="verifiedPresentation" maxlength="255"></label>
@@ -90,8 +92,8 @@
         <label class="inventory-sheet-label">Cantidad disponible</label>
         <div class="inventory-quantity-stepper"><button type="button" data-inventory-quantity-adjust="-1" aria-label="Restar una unidad">&minus;</button><input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" value="1" required aria-label="Cantidad disponible"><button type="button" data-inventory-quantity-adjust="1" aria-label="Sumar una unidad">+</button></div>
         <label>Fecha de caducidad<input class="inp" name="expiryDate" type="date" required></label>
-        <details class="inventory-more-fields"><summary>Precio y n&uacute;mero de lote (opcionales)</summary><label>N&uacute;mero de lote<input class="inp" name="batchNumber" maxlength="100"></label><label>Precio por unidad en XAF<input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
-        <label class="inventory-confirm"><input name="confirmCatalog" type="checkbox" required> He comprobado el nombre, los principios activos y la presentaci&oacute;n.</label>
+        <details class="inventory-more-fields"><summary>Precio (opcional)</summary><label>Precio por unidad en XAF<input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
+        <label class="inventory-confirm"><input name="confirmCatalog" type="checkbox" required> He comprobado el nombre, los principios activos y el laboratorio.</label>
         <button class="btn wa inventory-sheet-primary" type="submit">Guardar medicamento</button>
         <button class="inventory-sheet-secondary" type="submit" data-inventory-scan-another>Guardar y escanear otro</button>
         <button class="inventory-sheet-cancel" type="button" data-inventory-cancel-manual>Cancelar</button>
@@ -107,12 +109,13 @@
           <label>Otros principios activos (nombre | dosis)<textarea class="inp" name="additionalIngredients" rows="2"></textarea></label>
           <label>Foto del envase (enlace HTTPS opcional)<input class="inp" name="imageUrl" type="url" pattern="https://.+" maxlength="2048"></label>
         </details>
+        <label data-inventory-scan-manufacturer>Laboratorio<input class="inp" name="manufacturer" maxlength="255" required></label>
         <label>Coincidencia del medicamento<select class="inp" name="catalogId" required></select></label>
         <div data-inventory-scan-stock-fields>
           <label class="inventory-sheet-label">Cantidad disponible</label>
           <div class="inventory-quantity-stepper"><button type="button" data-inventory-quantity-adjust="-1" aria-label="Restar una unidad">&minus;</button><input class="inp" name="quantity" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required aria-label="Cantidad disponible"><button type="button" data-inventory-quantity-adjust="1" aria-label="Sumar una unidad">+</button></div>
           <label>Fecha de caducidad<input class="inp" name="expiryDate" type="date" required></label>
-          <details class="inventory-more-fields"><summary>Precio y n&uacute;mero de lote (opcionales)</summary><label>N&uacute;mero de lote<input class="inp" name="batchNumber" maxlength="100"></label><label>Precio por unidad en XAF<input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
+          <details class="inventory-more-fields"><summary>Precio (opcional)</summary><label>Precio por unidad en XAF<input class="inp" name="price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"></label></details>
           <label class="inventory-confirm"><input name="confirm" type="checkbox" required> He comprobado los datos del envase.</label>
         </div>
         <button class="btn wa inventory-sheet-primary" data-inventory-scan-submit type="submit">Guardar medicamento</button>

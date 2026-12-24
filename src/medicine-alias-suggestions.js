@@ -43,8 +43,8 @@ async function submit(pharmacyId, input) {
   const presentation = field(input.presentation, 255) || null;
   const manufacturer = field(input.manufacturer, 255) || null;
   const stock = requestedStock(input.requestedStock);
-  if (proposedName.length < 2 || !normalized || activeIngredients.length < 2) {
-    const error = new Error('Indica el nombre comercial y los principios activos del envase.');
+  if (proposedName.length < 2 || !normalized || activeIngredients.length < 2 || !manufacturer) {
+    const error = new Error('Indica el nombre comercial, los principios activos y el laboratorio del envase.');
     error.statusCode = 400;
     throw error;
   }
@@ -231,7 +231,7 @@ async function review(id, adminId, input, categories) {
           requiere_receta, sinonimos, nota_ficha, activo, created_date, updated_date)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())`,
         [medicineId, suggestion.proposed_name, JSON.stringify(ingredients), suggestion.concentration,
-          suggestion.form, suggestion.presentation, suggestion.manufacturer, category, Number(requiresPrescription),
+          suggestion.form, suggestion.presentation, null, category, Number(requiresPrescription),
           JSON.stringify([]), 'Ficha revisada y aprobada por administración a partir de una propuesta de farmacia.']
       );
     }
@@ -243,9 +243,9 @@ async function review(id, adminId, input, categories) {
       const updatedAt = new Date().toISOString().slice(0, 23).replace('T', ' ');
       await connection.query(
         `INSERT INTO pharmacy_manual_medicine_batches
-         (id, pharmacy_id, medication_id, batch_number, expiry_date, stock_quantity, unit_price_xaf, client_updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [batchId, suggestion.pharmacy_id, medicineId, stock.batchNumber, stock.expiryDate, stock.quantity, stock.price, updatedAt]
+         (id, pharmacy_id, medication_id, batch_number, pharmacy_laboratory, expiry_date, stock_quantity, unit_price_xaf, client_updated_at)
+         VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+        [batchId, suggestion.pharmacy_id, medicineId, suggestion.manufacturer, stock.expiryDate, stock.quantity, stock.price, updatedAt]
       );
     }
     await connection.query(

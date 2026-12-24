@@ -60,7 +60,7 @@
         } else if (ai === '10' || ai === '21') {
           const separator = remaining.indexOf('\x1d', 2);
           const value = remaining.slice(2, separator < 0 ? undefined : separator);
-          if (!/^[\x21-\x7e]{1,20}$/.test(value)) throw new BarcodeError('INVALID_GS1', 'Lote o número de serie GS1 no válido.');
+          if (!/^[\x21-\x7e]{1,20}$/.test(value)) throw new BarcodeError('INVALID_GS1', 'Código GS1 no válido.');
           if (ai === '10') batchNumber = value;
           remaining = separator < 0 ? '' : remaining.slice(separator + 1);
         } else {

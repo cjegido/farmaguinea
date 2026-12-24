@@ -6,6 +6,16 @@
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
     <input name="q" value="<%= q %>" type="search" enterkeyhint="search" placeholder="Medicamento, principio activo o síntoma" autocomplete="off">
   </form>
+  <% if (laboratorios && laboratorios.length) { %>
+    <form class="laboratory-filter" action="/medicamentos" method="get" style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
+      <label for="medicine-laboratory" class="small muted">Filtrar laboratorio</label>
+      <select id="medicine-laboratory" name="laboratorio" class="inp" onchange="this.form.submit()" style="min-width:0;flex:1">
+        <option value="">Todos</option>
+        <% laboratorios.forEach(function(lab){ %><option value="<%= lab %>" <%= selectedLaboratory === lab ? 'selected' : '' %>><%= lab %></option><% }) %>
+      </select>
+    </form>
+  <% } %>
 </section>
 
 <div class="wrap">
@@ -103,6 +113,7 @@
             <% farmaciasStock.forEach(function(f){ %>
               <div class="availability-row">
                 <a href="/farmacias/<%= f.farmacia_id %>"><%= f.name %><% if (f.city) { %> <span class="muted">· <%= f.city %></span><% } %><% if (Number(f.is_demo) === 1) { %> <span class="demo-badge">Demo</span><% } %></a>
+                <% if (f.laboratories) { %><span class="muted small">Laboratorio: <%= String(f.laboratories).split('||').join(', ') %></span><% } %>
                 <span class="tag <%= Number(f.is_available) === 1 ? 'ok' : '' %>"><%= Number(f.is_available) === 1 ? 'Disponible' : 'No disponible' %></span>
                 <% if (f.precio_xaf != null) { %><strong class="availability-price"><%= f.precio_xaf %> XAF<% if (f.unidad_precio) { %> / <%= f.unidad_precio %><% } %></strong><% } else { %><span class="muted small">Consultar</span><% } %>
               </div>
