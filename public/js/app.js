@@ -75,13 +75,172 @@
 
   function trackAnalytics(eventName) {
     if (!analyticsAllowed()) return;
+    function queueEvent() {
+      try {
+        var queue = JSON.parse(localStorage.getItem('fg_analytics_pending_v1') || '[]');
+        if (!Array.isArray(queue)) queue = [];
+        queue.push(eventName);
+        localStorage.setItem('fg_analytics_pending_v1', JSON.stringify(queue.slice(-30)));
+      } catch (error) {}
+    }
+    if (!navigator.onLine) { queueEvent(); return; }
     fetch('/api/analytics', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event: eventName }),
       keepalive: true,
-    }).catch(function () {});
+    }).then(function (response) {
+      if (!response.ok) queueEvent();
+    }).catch(queueEvent);
   }
+
+  var analyticsFlushBusy = false;
+  function flushAnalyticsQueue() {
+    if (!analyticsAllowed() || !navigator.onLine) return;
+    if (analyticsFlushBusy) return;
+    var queue;
+    try { queue = JSON.parse(localStorage.getItem('fg_analytics_pending_v1') || '[]'); } catch (error) { queue = []; }
+    if (!Array.isArray(queue) || !queue.length) return;
+    var eventName = queue[0];
+    analyticsFlushBusy = true;
+    fetch('/api/analytics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: eventName }),
+      keepalive: true,
+    }).then(function (response) {
+      analyticsFlushBusy = false;
+      if (!response.ok) return;
+      var current;
+      try { current = JSON.parse(localStorage.getItem('fg_analytics_pending_v1') || '[]'); } catch (error) { current = []; }
+      if (Array.isArray(current)) {
+        current.shift();
+        try { localStorage.setItem('fg_analytics_pending_v1', JSON.stringify(current)); } catch (error) {}
+      }
+      if (current && current.length) flushAnalyticsQueue();
+    }).catch(function () { analyticsFlushBusy = false; });
+  }
+  window.addEventListener('online', flushAnalyticsQueue);
+  if (navigator.onLine) window.setTimeout(flushAnalyticsQueue, 0);
+
+  // Pregunta voluntaria y agregada: no guardamos el término buscado ni identificadores.
+  function initSearchOutcomeFeedback() {
+    if (!analyticsAllowed()) return;
+    var key = 'fg_search_outcome_v1';
+    var state;
+    function readState() {
+      var value;
+      try { value = JSON.parse(localStorage.getItem(key) || '{}'); } catch (error) { value = {}; }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
+      value.searches = Array.isArray(value.searches) ? value.searches.filter(function (time) {
+        return Number.isFinite(time) && Date.now() - time < 30 * 24 * 60 * 60 * 1000;
+      }).slice(-3) : [];
+      return value;
+    }
+    state = readState();
+    if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
+
+    var pharmacyProfile = /^\/farmacias\/[^/]+$/.test(window.location.pathname);
+    if (pharmacyProfile && state.searches.length >= 3) {
+      state.ready = true;
+      try { localStorage.setItem(key, JSON.stringify(state)); } catch (error) {}
+    }
+
+    function save() {
+      try { localStorage.setItem(key, JSON.stringify(state)); } catch (error) {}
+    }
+
+    function showPrompt() {
+      state = readState();
+      var now = Date.now();
+      var publicPage = window.location.pathname === '/' || /^\/(?:medicamentos|farmacias)(?:\/[^/]+)?$/.test(window.location.pathname);
+      if (!publicPage || pharmacyProfile || !state.ready || state.completedAt && now - state.completedAt < 90 * 24 * 60 * 60 * 1000 || state.snoozedUntil > now) return;
+      if (document.hidden || document.getElementById('fg-search-outcome')) return;
+      if (document.getElementById('fg-install')) { window.setTimeout(showPrompt, 5000); return; }
+      state.snoozedUntil = now + 14 * 24 * 60 * 60 * 1000;
+      save();
+
+      var card = document.createElement('section');
+      card.id = 'fg-search-outcome';
+      card.className = 'fg-outcome-card';
+      card.setAttribute('role', 'region');
+      card.setAttribute('aria-labelledby', 'fg-outcome-title');
+
+      var heading = document.createElement('h2');
+      heading.id = 'fg-outcome-title';
+      heading.textContent = '¿Encontraste una farmacia que lo tiene?';
+      var note = document.createElement('p');
+      note.textContent = 'Tu respuesta nos ayuda a mejorar FarmaGuinea.';
+      var actions = document.createElement('div');
+      actions.className = 'fg-outcome-actions';
+      var yes = document.createElement('button');
+      yes.type = 'button';
+      yes.className = 'btn';
+      yes.textContent = 'Sí, encontré una opción';
+      var no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'btn ghost';
+      no.textContent = 'Aún no';
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'fg-outcome-close';
+      close.textContent = 'Ahora no';
+      close.setAttribute('aria-label', 'Cerrar pregunta');
+      actions.append(yes, no);
+      card.append(heading, note, actions, close);
+      document.body.appendChild(card);
+
+      close.addEventListener('click', function () { card.remove(); });
+      no.addEventListener('click', function () {
+        trackAnalytics('search_outcome_not_found');
+        state.completedAt = Date.now();
+        state.ready = false;
+        save();
+        heading.textContent = 'Gracias por contárnoslo';
+        note.textContent = 'Puedes volver a buscar o consultar más farmacias cuando quieras.';
+        actions.replaceChildren();
+        var searchAgain = document.createElement('a');
+        searchAgain.className = 'btn';
+        searchAgain.href = '/medicamentos';
+        searchAgain.textContent = 'Volver a buscar';
+        actions.appendChild(searchAgain);
+        close.textContent = 'Cerrar';
+      });
+      yes.addEventListener('click', function () {
+        trackAnalytics('search_outcome_found');
+        state.completedAt = Date.now();
+        state.ready = false;
+        save();
+        heading.textContent = '¡Gracias!';
+        note.textContent = '¿Quieres recomendar FarmaGuinea a alguien?';
+        actions.replaceChildren();
+        var share = document.createElement('button');
+        share.type = 'button';
+        share.className = 'btn';
+        share.textContent = 'Compartir FarmaGuinea';
+        share.addEventListener('click', function () {
+          trackAnalytics('app_share_started');
+          var url = 'https://farmaguinea.com/';
+          var shareData = { title: 'FarmaGuinea', text: 'Encuentra medicamentos y farmacias cercanas con FarmaGuinea.', url: url };
+          if (navigator.share) {
+            navigator.share(shareData).catch(function (error) {
+              if (error && error.name === 'AbortError') return;
+              window.location.href = 'https://wa.me/?text=' + encodeURIComponent(shareData.text + ' ' + url);
+            });
+          } else {
+            window.location.href = 'https://wa.me/?text=' + encodeURIComponent(shareData.text + ' ' + url);
+          }
+        });
+        actions.appendChild(share);
+        close.textContent = 'Terminar';
+      });
+    }
+
+    window.addEventListener('pageshow', function () { window.setTimeout(showPrompt, 1800); });
+    if (document.readyState === 'complete') window.setTimeout(showPrompt, 1800);
+  }
+
+  initSearchOutcomeFeedback();
 
   // ---------- Onboarding ----------
   function initOnboarding() {
@@ -815,6 +974,18 @@
         return;
       }
       trackAnalytics('search_submitted');
+      if (analyticsAllowed()) {
+        try {
+          var outcomeState = JSON.parse(localStorage.getItem('fg_search_outcome_v1') || '{}');
+          if (!outcomeState || typeof outcomeState !== 'object' || Array.isArray(outcomeState)) outcomeState = {};
+          var searchTimes = Array.isArray(outcomeState.searches) ? outcomeState.searches.filter(function (time) {
+            return Number.isFinite(time) && Date.now() - time < 30 * 24 * 60 * 60 * 1000;
+          }) : [];
+          searchTimes.push(Date.now());
+          outcomeState.searches = searchTimes.slice(-3);
+          localStorage.setItem('fg_search_outcome_v1', JSON.stringify(outcomeState));
+        } catch (error) {}
+      }
       terms.forEach(pushHist);
     });
 

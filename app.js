@@ -1432,6 +1432,9 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
       pwaOpens: 0,
       noResultSearches: 0,
       laboratoryFilters: 0,
+      outcomeFound: 0,
+      outcomeNotFound: 0,
+      appShares: 0,
       whatsapp: 0,
       phone: 0,
     };
@@ -1450,6 +1453,12 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
         totals.noResultSearches += count;
       } else if (row.event_name === 'laboratory_filter_used') {
         totals.laboratoryFilters += count;
+      } else if (row.event_name === 'search_outcome_found') {
+        totals.outcomeFound += count;
+      } else if (row.event_name === 'search_outcome_not_found') {
+        totals.outcomeNotFound += count;
+      } else if (row.event_name === 'app_share_started') {
+        totals.appShares += count;
       } else if (row.event_name === 'pwa_install_prompt') {
         totals.installPrompts += count;
       } else if (row.event_name === 'pwa_install_accepted') {

@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
+    "test:bird-verify": "node scripts/test-bird-verify.js",
     "test": "node --test test/auth.test.js test/location.test.js test/pharmacy-directory.test.js test/availability.test.js test/push.test.js test/public-catalog.test.js test/search.test.js test/service-worker.test.js test/mail.test.js test/analytics.test.js test/barcode-scanner.test.js test/inventory.test.js",
     "db:setup": "node scripts/setup-db.js",
     "db:migrate": "node scripts/migrate.js"

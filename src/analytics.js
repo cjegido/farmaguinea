@@ -20,6 +20,9 @@ const CLIENT_EVENTS = new Set([
   'pwa_install_banner_closed',
   'pwa_installed',
   'pwa_opened',
+  'search_outcome_found',
+  'search_outcome_not_found',
+  'app_share_started',
 ]);
 
 function publicPageKey(pathname) {
