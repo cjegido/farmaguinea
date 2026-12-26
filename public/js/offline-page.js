@@ -228,7 +228,7 @@
       var opening = pharmacy.openingStatus;
       if (opening && opening.label) {
         var openingClass = opening.status === 'open' ? 'is-open' : opening.status === 'closed' ? 'is-closed' : (opening.status === 'closing_soon' || opening.status === 'opening_soon') ? 'is-soon' : 'is-neutral';
-        meta.appendChild(el('span', 'pharmacy-list-status ' + openingClass, opening.label + ' · copia'));
+        meta.appendChild(el('span', 'pharmacy-list-status ' + openingClass, opening.label + (navigator.onLine ? '' : ' · copia')));
       }
       item.append(main, meta); li.appendChild(item); list.appendChild(li);
     });

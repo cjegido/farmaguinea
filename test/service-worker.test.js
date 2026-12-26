@@ -132,7 +132,7 @@ test('service worker updates preserve the public snapshot and unrelated caches',
   const listeners = {};
   const deleted = [];
   const caches = {
-    keys: async () => ['fg-cache-v11', 'fg-cache-v12', 'fg-public-catalog-v1', 'another-app-cache'],
+    keys: async () => ['fg-cache-v11', 'fg-cache-v12', 'fg-public-catalog-v1', 'fg-public-pages-v1', 'another-app-cache'],
     delete: async (key) => { deleted.push(key); },
   };
   vm.runInNewContext(serviceWorker, {
@@ -142,7 +142,7 @@ test('service worker updates preserve the public snapshot and unrelated caches',
   let activation;
   listeners.activate({ waitUntil: (promise) => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['fg-cache-v11', 'fg-cache-v12', 'fg-public-catalog-v1']);
+  assert.deepEqual(deleted, ['fg-cache-v11', 'fg-cache-v12', 'fg-public-catalog-v1', 'fg-public-pages-v1']);
 });
 
 test('public snapshot updates only after a valid response and preserves the last copy on failure', async () => {
