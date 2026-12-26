@@ -147,7 +147,11 @@
     var link = anchor('', '/farmacias/' + encodeURIComponent(pharmacy.id), 'pharmacy-directory-item');
     var main = el('span', 'pharmacy-directory-main');
     var meta = el('span', 'pharmacy-directory-meta');
-    if (pharmacy.onDuty) meta.appendChild(el('span', 'pharmacy-list-status is-open', 'De guardia según copia'));
+    var opening = pharmacy.openingStatus;
+    if (opening && opening.label) {
+      var openingClass = opening.status === 'open' ? 'is-open' : opening.status === 'closed' ? 'is-closed' : (opening.status === 'closing_soon' || opening.status === 'opening_soon') ? 'is-soon' : 'is-neutral';
+      meta.appendChild(el('span', 'pharmacy-list-status ' + openingClass, opening.label + ' · copia'));
+    }
     var distance = distanceKm(cityOrigin(), pharmacy);
     if (distance != null) meta.appendChild(el('span', 'pharmacy-distance', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
     main.appendChild(meta); main.appendChild(el('strong', 'pharmacy-card-name', pharmacy.name));
@@ -224,7 +228,16 @@
       var item = anchor('', '/farmacias/' + encodeURIComponent(pharmacy.id), 'home-pharmacy-item');
       var main = el('span', 'home-pharmacy-main'); main.appendChild(el('strong', '', pharmacy.name)); main.appendChild(el('span', '', pharmacy.street || pharmacy.address || 'Dirección no indicada'));
       var meta = el('span', 'home-pharmacy-meta'); var distance = distanceKm(cityOrigin(), pharmacy);
-      if (distance != null) meta.appendChild(el('span', 'pharmacy-distance', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
+      var opening = pharmacy.openingStatus;
+      if (opening && opening.label) {
+        var openingClass = opening.status === 'open' ? 'is-open' : opening.status === 'closed' ? 'is-closed' : (opening.status === 'closing_soon' || opening.status === 'opening_soon') ? 'is-soon' : 'is-neutral';
+        meta.appendChild(el('span', 'pharmacy-list-status ' + openingClass, opening.label + ' · copia'));
+      }
+      if (distance != null) {
+        var distanceLabel = el('span', 'pharmacy-distance', 'Centro · ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km'));
+        distanceLabel.title = 'Distancia aproximada en línea recta desde el centro de la ciudad';
+        meta.appendChild(distanceLabel);
+      }
       item.append(main, meta); li.appendChild(item); list.appendChild(li);
     });
     if (oldList) oldList.replaceWith(list); else if (empty) empty.replaceWith(list); else target.appendChild(list);

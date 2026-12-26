@@ -864,6 +864,12 @@ body{-webkit-tap-highlight-color:transparent}
   border: 1px solid #fca5a5;
 }
 
+.pharmacy-list-status.is-neutral {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+}
+
 /* Punto luminoso tipo flash */
 .status-flash-dot {
   width: 8px;

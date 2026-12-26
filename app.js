@@ -2036,8 +2036,8 @@ app.get('/api/offline-catalog', async (req, res, next) => {
       getPublicSearchData(),
       query(`SELECT p.id, p.name, p.city, p.street, p.address, p.reference_point, p.estado,
                     weekly_schedule, duty_shifts, is_24h,
-                    COALESCE(p.latitude, (SELECT c.lat FROM cities c WHERE c.name = p.city LIMIT 1)) AS latitude,
-                    COALESCE(p.longitude, (SELECT c.lon FROM cities c WHERE c.name = p.city LIMIT 1)) AS longitude
+                    p.latitude AS latitude,
+                    p.longitude AS longitude
              FROM pharmacies p WHERE ${publicPharmacyWhere('p')} AND p.estado <> 'demo' ORDER BY p.name`).then((rows) => hydrate('pharmacies', rows)),
       query('SELECT name, lat, lon FROM cities ORDER BY orden'),
       query(`SELECT i.medicine_id, i.farmacia_id, i.is_available, i.is_demo, i.precio_xaf, i.unidad_precio
@@ -2057,6 +2057,12 @@ app.get('/api/offline-catalog', async (req, res, next) => {
           schedule: status.simulated ? null : oh.formatWeekly(oh.resolveSchedule(p)),
           is_24h: status.simulated ? 0 : p.is_24h,
           onDuty: !status.simulated && Boolean(status.onDuty),
+          openingStatus: status.simulated ? null : {
+            status: status.status,
+            label: status.label,
+            detail: status.detail,
+            onDuty: Boolean(status.onDuty),
+          },
         };
       }),
       medications: searchMedications.map((m) => ({

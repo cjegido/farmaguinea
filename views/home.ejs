@@ -121,7 +121,7 @@
     <% var publicPharmacies = pharmacies.filter(function(pharmacy){ return pharmacy.estado !== 'demo'; }); %>
     <% if (location && publicPharmacies.length) { %>
       <ul class="home-pharmacy-list">
-        <% publicPharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; %>
+        <% publicPharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; var statusClass = status.status === 'open' ? 'is-open' : status.status === 'closed' ? 'is-closed' : (status.status === 'closing_soon' || status.status === 'opening_soon') ? 'is-soon' : 'is-neutral'; %>
           <li>
             <a class="home-pharmacy-item" href="/farmacias/<%= pharmacy.id %>">
               <span class="home-pharmacy-main">
@@ -129,8 +129,8 @@
                 <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
               </span>
               <span class="home-pharmacy-meta">
-                <% if (status.label) { %><span class="pharmacy-list-status <%= status.status === 'open' ? 'is-open' : status.status === 'closed' ? 'is-closed' : '' %>"><%= status.label %></span><% } %>
-                <% if (pharmacy.distance_km != null) { %><span class="pharmacy-distance">Aprox. <%= pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km' %></span><% } %>
+                <% if (status.label) { %><span class="pharmacy-list-status <%= statusClass %>" title="<%= status.detail || status.label %>"><%= status.label %></span><% } %>
+                <% if (pharmacy.distance_km != null) { %><span class="pharmacy-distance" title="Distancia aproximada en línea recta desde el centro de la ciudad">Centro · <%= pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km' %></span><% } %>
               </span>
             </a>
           </li>
