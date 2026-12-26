@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v43';
+const CACHE = 'fg-cache-v44';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
@@ -29,13 +29,24 @@ const OPTIONAL_SHELL = [
   '/apple-touch-icon.png',
   '/favicon-32.png',
 ];
+const CORE_SHELL = ['/offline.html', '/js/offline-page.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then(async (c) => {
-        await Promise.all(REQUIRED_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
-        await Promise.allSettled(OPTIONAL_SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+        const assets = [...new Set([...REQUIRED_SHELL, ...OPTIONAL_SHELL])];
+        const results = await Promise.allSettled(assets.map(async (url) => {
+          const response = await fetch(new Request(url, { cache: 'reload' }));
+          if (!response.ok || response.redirected) throw new Error(`HTTP ${response.status || 'redirect'}: ${url}`);
+          await c.put(url, response);
+        }));
+        results.forEach((result, index) => {
+          if (result.status === 'rejected') console.warn('[SW] Recurso no cacheado; la instalación continúa:', assets[index], result.reason);
+        });
+        const missingCore = [];
+        for (const url of CORE_SHELL) if (!await c.match(url)) missingCore.push(url);
+        if (missingCore.length) throw new Error('No se pudo guardar el modo sin conexión: ' + missingCore.join(', '));
       })
       .then(() => self.skipWaiting())
   );

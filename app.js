@@ -236,6 +236,47 @@ async function getSymptoms() {
 async function getServices() {
   return hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden'));
 }
+const SEARCH_DATA_TTL_MS = 30_000;
+let searchDataCache = { expiresAt: 0, value: null, pending: null };
+async function getPublicSearchData() {
+  if (searchDataCache.value && Date.now() < searchDataCache.expiresAt) return searchDataCache.value;
+  if (searchDataCache.pending) return searchDataCache.pending;
+  searchDataCache.pending = (async () => {
+    const [medications, symptoms, services, labRows] = await Promise.all([
+      getMedications(), getSymptoms(), getServices(),
+      query(
+        `SELECT b.medication_id, b.pharmacy_laboratory FROM pharmacy_manual_medicine_batches b
+         JOIN pharmacies p ON p.id=b.pharmacy_id
+         WHERE b.pharmacy_laboratory IS NOT NULL AND b.pharmacy_laboratory <> '' AND b.stock_quantity > 0
+           AND b.expiry_date >= UTC_DATE() AND ${publicPharmacyWhere('p')}
+         UNION ALL
+         SELECT l.medication_id, b.pharmacy_laboratory FROM pharmacy_inventory_batches b
+         JOIN global_medicine_catalog_links l ON l.global_medicine_id=b.medicine_id
+         JOIN pharmacies p ON p.id=b.pharmacy_id
+         WHERE b.pharmacy_laboratory IS NOT NULL AND b.pharmacy_laboratory <> '' AND b.stock_quantity > 0
+           AND b.expiry_date >= UTC_DATE() AND b.sync_status='SYNCED' AND ${publicPharmacyWhere('p')}`
+      ),
+    ]);
+    const labsByMedicine = new Map();
+    for (const row of labRows) {
+      const key = String(row.medication_id);
+      const labs = labsByMedicine.get(key) || [];
+      if (!labs.some((lab) => search.normalize(lab) === search.normalize(row.pharmacy_laboratory))) labs.push(row.pharmacy_laboratory);
+      labsByMedicine.set(key, labs);
+    }
+    const searchMedications = medications.map((medicine) => ({
+      ...medicine,
+      laboratorio: (labsByMedicine.get(String(medicine.id)) || []).join(' · '),
+    }));
+    const value = { medications, symptoms, services, searchMedications };
+    searchDataCache = { expiresAt: Date.now() + SEARCH_DATA_TTL_MS, value, pending: null };
+    return value;
+  })().catch((error) => {
+    searchDataCache = { expiresAt: 0, value: null, pending: null };
+    throw error;
+  });
+  return searchDataCache.pending;
+}
 const PUBLIC_PHARMACY_COLUMNS = [
   'id', 'name', 'tipo_establecimiento', 'owner_name', 'address', 'street', 'city',
   'reference_point', 'weekly_schedule', 'demo_weekly_schedule', 'duty_shifts', 'demo_on_duty', 'phone', 'whatsapp', 'email',
@@ -443,27 +484,16 @@ app.get('/medicamentos', async (req, res, next) => {
     const q = queryTerms.length === 1 ? queryTerms[0] : '';
     const sintoma = (req.query.sintoma || '').trim();
     const categoria = (req.query.categoria || '').trim();
-    const [meds, cities] = await Promise.all([getMedications(), getCities()]);
-    const pharmacyLabs = await query(
-      `SELECT medication_id, pharmacy_laboratory FROM pharmacy_manual_medicine_batches WHERE pharmacy_laboratory IS NOT NULL AND pharmacy_laboratory <> ''
-       UNION ALL SELECT l.medication_id, b.pharmacy_laboratory FROM pharmacy_inventory_batches b
-       JOIN global_medicine_catalog_links l ON l.global_medicine_id=b.medicine_id
-       WHERE b.pharmacy_laboratory IS NOT NULL AND b.pharmacy_laboratory <> ''`
-    );
-    const labsByMedicine = new Map();
-    for (const row of pharmacyLabs) {
-      const labs = labsByMedicine.get(String(row.medication_id)) || [];
-      if (!labs.some((lab) => search.normalize(lab) === search.normalize(row.pharmacy_laboratory))) labs.push(row.pharmacy_laboratory);
-      labsByMedicine.set(String(row.medication_id), labs);
-    }
-    const searchableMeds = meds.map((medicine) => ({ ...medicine, laboratorio: (labsByMedicine.get(String(medicine.id)) || []).join(' ') }));
+    const [searchData, cities] = await Promise.all([getPublicSearchData(), getCities()]);
+    const meds = searchData.medications;
+    const searchableMeds = searchData.searchMedications;
     const selectedLaboratory = typeof req.query.laboratorio === 'string' ? req.query.laboratorio.trim().slice(0, 255) : '';
     const location = getLocation(req, cities);
     let resultados = [];
     let contexto = null;
 
     if (sintoma) {
-      const syms = await getSymptoms();
+      const syms = searchData.symptoms;
       const s = search.matchSymptom(syms, sintoma);
       if (s) {
         resultados = search.medicationsForPrincipios(meds, s.principios);
@@ -512,7 +542,8 @@ app.get('/medicamentos', async (req, res, next) => {
              UNION ALL
              SELECT b.pharmacy_id, l.medication_id, b.pharmacy_laboratory FROM pharmacy_inventory_batches b
              JOIN global_medicine_catalog_links l ON l.global_medicine_id=b.medicine_id
-           ) lab_rows WHERE pharmacy_laboratory IS NOT NULL AND pharmacy_laboratory <> ''
+           ) lab_rows JOIN pharmacies lab_pharmacy ON lab_pharmacy.id=lab_rows.pharmacy_id
+           WHERE pharmacy_laboratory IS NOT NULL AND pharmacy_laboratory <> '' AND ${publicPharmacyWhere('lab_pharmacy')}
            GROUP BY pharmacy_id, medication_id
          ) ml ON ml.pharmacy_id=p.id AND ml.medication_id=ps.medicine_id
          WHERE ps.medicine_id IN (${placeholders}) AND ${publicPharmacyWhere('p')}`,
@@ -524,6 +555,14 @@ app.get('/medicamentos', async (req, res, next) => {
         : inventoryRows, location);
       if (selectedLaboratory) resultados = resultados.filter((medicine) => stockRows.some((row) => String(row.medicine_id) === String(medicine.id)));
       res.locals.publicLaboratories = labNames.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    }
+    const noSearchResults = queryTerms.length > 0 && resultados.length === 0;
+    if (noSearchResults || selectedLaboratory) {
+      res.on('finish', () => {
+        if (res.statusCode >= 400 || analyticsOptedOut(req)) return;
+        if (noSearchResults) incrementAnalytics('search_no_results').catch(() => {});
+        if (selectedLaboratory) incrementAnalytics('laboratory_filter_used').catch(() => {});
+      });
     }
     const stockByMedicine = Object.create(null);
     const medicationById = contexto ? new Map(resultados.map((med) => [String(med.id), med])) : new Map();
@@ -1391,6 +1430,8 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
       installAccepted: 0,
       installDismissed: 0,
       pwaOpens: 0,
+      noResultSearches: 0,
+      laboratoryFilters: 0,
       whatsapp: 0,
       phone: 0,
     };
@@ -1405,6 +1446,10 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
         totals.installs += count;
       } else if (row.event_name === 'search_submitted') {
         totals.searches += count;
+      } else if (row.event_name === 'search_no_results') {
+        totals.noResultSearches += count;
+      } else if (row.event_name === 'laboratory_filter_used') {
+        totals.laboratoryFilters += count;
       } else if (row.event_name === 'pwa_install_prompt') {
         totals.installPrompts += count;
       } else if (row.event_name === 'pwa_install_accepted') {
@@ -2024,14 +2069,16 @@ app.get('/api/farmacias', async (req, res, next) => {
 // Sugerencias para la búsqueda predictiva (medicamentos + síntomas + servicios)
 app.get('/api/sugerencias', async (req, res, next) => {
   try {
-    const q = (req.query.q || '').trim();
+    const q = String(req.query.q || '').trim().slice(0, 120);
     const nq = search.normalize(q);
     if (nq.length < 2) return res.json([]);
-    const [meds, syms, servs] = await Promise.all([getMedications(), getSymptoms(), getServices()]);
+    const { searchMedications, symptoms: syms, services: servs } = await getPublicSearchData();
     const out = [];
 
-    search.searchMedicationSuggestions(meds, q).forEach((m) => {
-      const sub = Number(m.is_product) === 1 ? 'Producto' : [m.concentracion, search.asArray(m.principio_activo)[0] || ''].filter(Boolean).join(' · ');
+    search.searchMedicationSuggestions(searchMedications, q).forEach((m) => {
+      const details = Number(m.is_product) === 1 ? ['Producto'] : [m.concentracion, search.asArray(m.principio_activo)[0] || ''];
+      if (m.laboratorio && search.normalize(m.laboratorio).includes(nq)) details.push('Laboratorio: ' + m.laboratorio.slice(0, 100));
+      const sub = details.filter(Boolean).join(' · ');
       out.push({ tipo: Number(m.is_product) === 1 ? 'producto' : 'medicamento', label: m.nombre_comercial, sub, href: `/medicamentos/${m.id}` });
     });
 
