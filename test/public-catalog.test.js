@@ -349,7 +349,7 @@ test('home keeps the onboarding location choice and highlights medicines and nea
   assert.match(html, /Farmacia Centro/);
   assert.match(html, /pharmacy-list-status is-open/);
   assert.match(html, />Abierta<\/span>/);
-  assert.match(html, /Centro · 2\.3 km/);
+  assert.doesNotMatch(html, /2\.3 km|Centro ·/);
   assert.match(html, /home-pharmacy-invite/);
   assert.match(html, /data-public-home-shell/);
   assert.match(html, /data-public-results/);

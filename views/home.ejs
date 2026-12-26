@@ -130,7 +130,6 @@
               </span>
               <span class="home-pharmacy-meta">
                 <% if (status.label) { %><span class="pharmacy-list-status <%= statusClass %>" title="<%= status.detail || status.label %>"><%= status.label %></span><% } %>
-                <% if (pharmacy.distance_km != null) { %><span class="pharmacy-distance" title="Distancia aproximada en línea recta desde el centro de la ciudad">Centro · <%= pharmacy.distance_km < 1 ? Math.round(pharmacy.distance_km * 1000) + ' m' : pharmacy.distance_km.toFixed(1) + ' km' %></span><% } %>
               </span>
             </a>
           </li>

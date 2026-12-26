@@ -218,25 +218,17 @@
     if (heading) heading.textContent = currentCity() || 'Guinea Ecuatorial';
     var oldList = target.querySelector('.home-pharmacy-list');
     var empty = target.querySelector('.home-pharmacy-empty');
-    var pharmacies = catalog.pharmacies.filter(matchingCity).map(function (pharmacy, index) {
-      return { pharmacy: pharmacy, index: index, distance: distanceKm(cityOrigin(), pharmacy) };
-    }).sort(function (a, b) { return (a.distance == null ? Infinity : a.distance) - (b.distance == null ? Infinity : b.distance) || a.index - b.index; })
-      .slice(0, 3).map(function (item) { return item.pharmacy; });
+    var pharmacies = catalog.pharmacies.filter(matchingCity).slice(0, 3);
     var list = document.createElement('ul'); list.className = 'home-pharmacy-list';
     pharmacies.forEach(function (pharmacy) {
       var li = document.createElement('li');
       var item = anchor('', '/farmacias/' + encodeURIComponent(pharmacy.id), 'home-pharmacy-item');
       var main = el('span', 'home-pharmacy-main'); main.appendChild(el('strong', '', pharmacy.name)); main.appendChild(el('span', '', pharmacy.street || pharmacy.address || 'Dirección no indicada'));
-      var meta = el('span', 'home-pharmacy-meta'); var distance = distanceKm(cityOrigin(), pharmacy);
+      var meta = el('span', 'home-pharmacy-meta');
       var opening = pharmacy.openingStatus;
       if (opening && opening.label) {
         var openingClass = opening.status === 'open' ? 'is-open' : opening.status === 'closed' ? 'is-closed' : (opening.status === 'closing_soon' || opening.status === 'opening_soon') ? 'is-soon' : 'is-neutral';
         meta.appendChild(el('span', 'pharmacy-list-status ' + openingClass, opening.label + ' · copia'));
-      }
-      if (distance != null) {
-        var distanceLabel = el('span', 'pharmacy-distance', 'Centro · ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km'));
-        distanceLabel.title = 'Distancia aproximada en línea recta desde el centro de la ciudad';
-        meta.appendChild(distanceLabel);
       }
       item.append(main, meta); li.appendChild(item); list.appendChild(li);
     });

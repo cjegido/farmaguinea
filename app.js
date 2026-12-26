@@ -470,13 +470,9 @@ app.get('/', async (req, res, next) => {
     const cities = await getCities();
     const location = getLocation(req, cities);
     const pharmacies = location
-      ? pharmacyDirectory.sortByProximity(
-        (await getPharmacies(location.city)).map((pharmacy) => ({
-          ...pharmacy,
-          estadoCalc: oh.pharmacyStatus(pharmacy),
-        })),
-        location
-      ).slice(0, 3)
+      ? (await getPharmacies(location.city))
+        .map((pharmacy) => ({ ...pharmacy, estadoCalc: oh.pharmacyStatus(pharmacy) }))
+        .slice(0, 3)
       : [];
     res.render('home', {
       title: 'FarmaGuinea · Encuentra tus medicamentos en Guinea Ecuatorial',
