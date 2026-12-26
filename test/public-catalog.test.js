@@ -13,6 +13,10 @@ const common = {
   cssV: '1',
   jsV: '1',
   categorias: categories,
+  laboratorios: [],
+  selectedLaboratory: '',
+  adminCsrfToken: 'test-csrf-token',
+  startStep: 1,
   waLink: () => null,
 };
 
@@ -207,6 +211,9 @@ test('public header leaves pharmacy account access in its dedicated portal', asy
 
   assert.doesNotMatch(header, /href="\/acceder"|href="\/registro"/);
   assert.match(header, /href="\/publica"/);
+  assert.match(header, />Acceso de farmacias<\/a>/);
+  assert.match(portal, /Acceso de farmacias/);
+  assert.match(portal, /Iniciar sesión o crear cuenta/);
   assert.match(portal, /href="\/acceder">Iniciar sesión<\/a>/);
   assert.match(portal, /href="\/registro">Crear cuenta de farmacia<\/a>/);
 });
@@ -303,6 +310,9 @@ test('pharmacy registration creates the account first and collects the permit in
   assert.match(profile, /action="\/panel\/perfil\/permiso" enctype="multipart\/form-data"/);
   assert.match(profile, /name="documento" type="file" required/);
   assert.match(profile, /accept="[^\"]*\.pdf[^\"]*\.png[^\"]*\.jpg[^\"]*\.jpeg[^\"]*\.webp/);
+  assert.match(profile, /Máximo 10 MB/);
+  assert.match(profile, /data-permit-file-status/);
+  assert.match(profile, /license-upload\.js/);
 });
 
 test('home keeps the onboarding location choice and highlights medicines and nearby pharmacies', async () => {
@@ -329,13 +339,30 @@ test('home keeps the onboarding location choice and highlights medicines and nea
   assert.match(html, /aria-label="Ciudad estimada: Malabo\. Cambiar ciudad"/);
   assert.ok(html.indexOf('data-location-picker') < html.indexOf('</header>'));
   assert.match(html, /name="next" value="\/"/);
-  assert.match(html, /¿Qué necesitas\?/);
+  assert.match(html, /Encuentra tus medicamentos cerca de ti/);
   assert.match(html, /data-search-input/);
+  assert.match(html, /id="home-medicine-search" class="search" action="\/"/);
+  assert.match(html, /href="\/\?q=paracetamol"/);
+  assert.doesNotMatch(html, /href="\/medicamentos"/);
   assert.match(html, /data-use-location/);
   assert.match(html, /Farmacias cercanas/);
   assert.match(html, /Farmacia Centro/);
   assert.match(html, /home-pharmacy-invite/);
+  assert.match(html, /data-public-home-shell/);
+  assert.match(html, /data-public-results/);
   assert.doesNotMatch(html, /home-stats|home-how|home-services/);
+});
+
+test('public pharmacy profile omits the map and QR share blocks', async () => {
+  const html = await ejs.renderFile(path.join(views, 'farmacia.ejs'), {
+    ...common,
+    ph: { id: 'p1', name: 'Farmacia Uno', estado: 'activa', verified: 1 },
+    estadoCalc: { status: 'unknown', onDuty: false, label: 'Horario no indicado', detail: '' },
+    schedule: null, dias: [], hoyKey: 'mon', proximasGuardias: [], servicios: [],
+    medicines: [], waLink: () => null,
+  });
+  assert.doesNotMatch(html, /Ubicación|map-frame|map-empty|qr-card|qrcodejs|Escanea el código/);
+  assert.match(html, /data-share/);
 });
 
 test('onboarding requires a city when no location is detected', async () => {

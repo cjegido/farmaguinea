@@ -1,21 +1,21 @@
 <%- include('partials/header', { title, active:'farmacias' }) %>
 
 <section class="hero">
-  <div class="label" style="color:var(--primary);font-weight:700;font-size:.9rem;margin-top:6px">Para farmacias</div>
+  <div class="label" style="color:var(--primary);font-weight:700;font-size:.9rem;margin-top:6px">Acceso de farmacias</div>
   <h1 style="margin:6px 2px 10px">Gestiona tu farmacia en FarmaGuinea</h1>
-  <p class="muted" style="margin:0">Accede a tu panel para actualizar medicamentos, precios y datos de tu farmacia. Si aún no tienes cuenta, puedes solicitarla aquí.</p>
+  <p class="muted" style="margin:0">Inicia sesión para actualizar medicamentos, precios y datos de tu farmacia. Si aún no tienes cuenta, puedes registrarla aquí.</p>
 </section>
 
 <div class="wrap pharmacy-portal">
   <section class="card pharmacy-portal-card">
-    <h2>Acceso para farmacias</h2>
+    <h2>Iniciar sesión o crear cuenta</h2>
     <% if (typeof currentUser !== 'undefined' && currentUser) { %>
       <p class="muted">Ya has iniciado sesión en FarmaGuinea.</p>
       <div class="pharmacy-portal-actions">
         <a class="btn" href="/panel">Ir a mi panel</a>
       </div>
     <% } else { %>
-      <p class="muted">Las cuentas nuevas quedan pendientes de revisión antes de activarse.</p>
+      <p class="muted">Registra tu farmacia o entra con la cuenta que ya tienes.</p>
       <div class="pharmacy-portal-actions">
         <a class="btn" href="/registro">Crear cuenta de farmacia</a>
         <a class="btn ghost" href="/acceder">Iniciar sesión</a>

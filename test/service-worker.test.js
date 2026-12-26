@@ -31,8 +31,8 @@ function createWorker(fetchImpl, matchImpl, addImpl = async () => {}) {
     fetch: fetchImpl,
     location: { origin: 'https://farmaguinea.com' },
     Promise, AbortController, Headers, Response, setTimeout, clearTimeout,
-    Request: class Request {},
-    self: { addEventListener: (name, listener) => { listeners[name] = listener; } },
+    Request: class Request { constructor(url, options) { this.url = url; this.options = options || {}; } },
+    self: { addEventListener: (name, listener) => { listeners[name] = listener; }, skipWaiting: async () => {} },
     URL,
   });
   return { listeners, cacheLookups, get cacheWrites() { return cacheWrites; }, get lastMatchOptions() { return lastMatchOptions; } };
@@ -47,24 +47,24 @@ function requestNavigation(worker, url) {
   return response;
 }
 
-test('navigation responses are not cached by URL across city sessions', async () => {
-  const networkResponse = new Response('fresh city page');
+test('public navigation does not persist searched URLs in the page cache', async () => {
+  const networkResponse = new Response('fresh city page', { headers: { 'Content-Type': 'text/html' } });
   const worker = createWorker(async () => networkResponse, async () => null);
-  const response = await requestNavigation(worker, 'https://farmaguinea.com/');
+  const response = await requestNavigation(worker, 'https://farmaguinea.com/medicamentos?q=paracetamol');
 
   assert.equal(await response.text(), 'fresh city page');
   assert.equal(worker.cacheWrites, 0);
   assert.deepEqual(worker.cacheLookups, []);
 });
 
-test('failed navigations fall back only to the generic offline page', async () => {
-  const offlineResponse = new Response('offline');
+test('failed public navigations reuse the cached homepage shell, not offline.html', async () => {
+  const offlineResponse = new Response('<main>homepage shell</main>', { headers: { 'Content-Type': 'text/html' } });
   const worker = createWorker(async () => { throw new Error('network unavailable'); },
-    async (key) => key === '/offline.html' ? offlineResponse : null);
-  const response = await requestNavigation(worker, 'https://farmaguinea.com/');
+    async (key) => key === '/' ? offlineResponse : null);
+  const response = await requestNavigation(worker, 'https://farmaguinea.com/medicamentos?q=paracetamol');
 
-  assert.equal(await response.text(), 'offline');
-  assert.deepEqual(worker.cacheLookups, ['/offline.html']);
+  assert.match(await response.text(), /homepage shell/);
+  assert.deepEqual(worker.cacheLookups, ['/']);
 });
 
 test('cached static resources ignore Vary and version query mismatches', async () => {
@@ -142,7 +142,7 @@ test('service worker updates preserve the public snapshot and unrelated caches',
   let activation;
   listeners.activate({ waitUntil: (promise) => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['fg-cache-v11', 'fg-cache-v12']);
+  assert.deepEqual(deleted, ['fg-cache-v11', 'fg-cache-v12', 'fg-public-catalog-v1']);
 });
 
 test('public snapshot updates only after a valid response and preserves the last copy on failure', async () => {
@@ -180,9 +180,16 @@ test('public snapshot updates only after a valid response and preserves the last
   assert.equal((await window.FarmaOffline.load()).pharmacies[0].name, 'Farmacia Uno');
 });
 
-test('service worker installation fails if required offline assets cannot be cached', async () => {
-  const worker = createWorker(async () => null, async () => null, async () => { throw new Error('cache failure'); });
+test('service worker prepares a generic homepage shell without cookies', async () => {
+  const requests = [];
+  const worker = createWorker(async (request) => {
+    requests.push(request);
+    return new Response('<html>public shell</html>', { headers: { 'Content-Type': 'text/html' } });
+  }, async () => null);
   let installation;
   worker.listeners.install({ waitUntil: (promise) => { installation = promise; } });
-  await assert.rejects(installation, /cache failure/);
+  await installation;
+  assert.ok(requests.some((request) => request.url === '/' && request.options.credentials === 'omit'));
+  assert.ok(worker.cacheWrites > 0);
+  assert.match(serviceWorker, /fg-public-catalog-v2/);
 });

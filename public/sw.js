@@ -1,9 +1,10 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v45';
-const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
+const CACHE = 'fg-cache-v46';
+const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v2';
+const LEGACY_PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
+const PUBLIC_PAGE_CACHE = 'fg-public-pages-v1';
 const PUBLIC_NAVIGATION_TIMEOUT_MS = 7000;
 const REQUIRED_SHELL = [
-  '/offline.html',
   '/js/offline-catalog.js',
   '/js/offline-page.js',
   '/js/catalog-search.js',
@@ -17,7 +18,6 @@ const REQUIRED_SHELL = [
   '/css/pharmacy-tour.css',
   '/js/pharmacy-tour.js',
   '/brand-wordmark.jpg',
-  '/css/offline.css',
 ];
 const OPTIONAL_SHELL = [
   '/js/app.js',
@@ -29,7 +29,6 @@ const OPTIONAL_SHELL = [
   '/apple-touch-icon.png',
   '/favicon-32.png',
 ];
-const CORE_SHELL = ['/offline.html', '/js/offline-page.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -44,9 +43,14 @@ self.addEventListener('install', (event) => {
         results.forEach((result, index) => {
           if (result.status === 'rejected') console.warn('[SW] Recurso no cacheado; la instalación continúa:', assets[index], result.reason);
         });
-        const missingCore = [];
-        for (const url of CORE_SHELL) if (!await c.match(url)) missingCore.push(url);
-        if (missingCore.length) throw new Error('No se pudo guardar el modo sin conexión: ' + missingCore.join(', '));
+        try {
+          const home = await fetch(new Request('/', { cache: 'reload', credentials: 'omit' }));
+          if (home.ok && !home.redirected && (home.headers.get('Content-Type') || '').includes('text/html')) {
+            await (await caches.open(PUBLIC_PAGE_CACHE)).put('/', home);
+          }
+        } catch (error) {
+          console.warn('[SW] La home se guardará al abrirla con conexión:', error);
+        }
       })
       .then(() => self.skipWaiting())
   );
@@ -55,18 +59,20 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fg-cache-') && k !== CACHE && k !== PUBLIC_CATALOG_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) =>
+        (k.startsWith('fg-cache-') && k !== CACHE && k !== PUBLIC_CATALOG_CACHE) || k === LEGACY_PUBLIC_CATALOG_CACHE
+      ).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 async function navigate(req, url) {
-  const isPublicCatalog = /^\/(?:(?:medicamentos|farmacias)(?:\/.*)?)?$/.test(url.pathname);
+  const isPublicCatalog = url.pathname === '/ubicacion' || /^\/(?:(?:medicamentos|farmacias)(?:\/.*)?)?$/.test(url.pathname);
   let timeout;
   const controller = new AbortController();
   try {
     if (!isPublicCatalog) return await fetch(req);
-    return await Promise.race([
+    const response = await Promise.race([
       fetch(req, { signal: controller.signal }),
       new Promise((resolve, reject) => {
         timeout = setTimeout(() => {
@@ -75,12 +81,24 @@ async function navigate(req, url) {
         }, PUBLIC_NAVIGATION_TIMEOUT_MS);
       }),
     ]);
+    return response;
   } catch (error) {
-    return await caches.match(url.pathname === '/panel/stock' ? '/inventory-offline.html' : '/offline.html', { ignoreVary: true }) ||
-      new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
+    if (isPublicCatalog) {
+      const home = await caches.match('/', { cacheName: PUBLIC_PAGE_CACHE, ignoreVary: true });
+      if (home) return home;
+      return new Response('Conéctate una vez para preparar la consulta sin conexión.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });
+    }
+    if (url.pathname === '/panel/stock') {
+      const inventory = await caches.match('/inventory-offline.html', { ignoreVary: true });
+      if (inventory) return inventory;
+    }
+    return new Response('Sin conexión. Vuelve a intentarlo cuando tengas red.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
   } finally {
     clearTimeout(timeout);
   }

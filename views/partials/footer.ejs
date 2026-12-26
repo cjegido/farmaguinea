@@ -6,13 +6,12 @@
     <div class="sf-cols">
       <div>
         <h4>Pacientes</h4>
-        <a href="/medicamentos">Medicamentos</a>
         <a href="/dolencias">Dolencias</a>
         <a href="/farmacias">Farmacias</a>
       </div>
       <div>
         <h4>Farmacias</h4>
-        <a href="/publica">Acceso para farmacias</a>
+        <a href="/publica">Acceso de farmacias</a>
       </div>
     </div>
     <p class="sf-copy">© <%= new Date().getFullYear() %> FarmaGuinea · Guinea Ecuatorial</p>
@@ -34,6 +33,10 @@
 </div>
 <script>window.__SWV='<%= typeof jsV !== "undefined" ? jsV : "1" %>';</script>
 <script src="/js/app.js?v=<%= typeof jsV !== 'undefined' ? jsV : '1' %>"></script>
-<% if (!(typeof privatePanel !== 'undefined' && privatePanel)) { %><script src="/js/offline-catalog.js?v=<%= typeof jsV !== 'undefined' ? jsV : '1' %>"></script><% } %>
+<% if (!(typeof privatePanel !== 'undefined' && privatePanel)) { %>
+<script src="/js/catalog-search.js?v=<%= typeof jsV !== 'undefined' ? jsV : '1' %>"></script>
+<script src="/js/offline-catalog.js?v=<%= typeof jsV !== 'undefined' ? jsV : '1' %>"></script>
+<script src="/js/offline-page.js?v=<%= typeof jsV !== 'undefined' ? jsV : '1' %>"></script>
+<% } %>
 </body>
 </html>

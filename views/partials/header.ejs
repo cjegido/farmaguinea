@@ -25,9 +25,8 @@
     </a>
     <% if (!(typeof privatePanel !== 'undefined' && privatePanel)) { %><nav class="main-nav" aria-label="Principal">
       <a href="/" class="<%= (typeof active!=='undefined'&&(active==='home'||active==='buscar'))?'on':'' %>">Inicio</a>
-      <a href="/medicamentos" class="<%= (typeof active!=='undefined'&&active==='medicamentos')?'on':'' %>">Medicamentos</a>
       <a href="/farmacias" class="<%= (typeof active!=='undefined'&&active==='farmacias')?'on':'' %>">Farmacias</a>
-      <a href="/publica">Para farmacias</a>
+      <a href="/publica">Acceso de farmacias</a>
     </nav><% } %>
     <% if (headerHasLocation) { %>
       <%- include('location-picker', { cities, location, nextPath }) %>

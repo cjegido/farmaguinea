@@ -99,6 +99,7 @@ const LICENSE_DOCUMENT_MIME = Object.freeze({
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
 });
+const LICENSE_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
@@ -107,7 +108,7 @@ const upload = multer({
       cb(null, 'lic_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + ext);
     },
   }),
-  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
+  limits: { fileSize: LICENSE_DOCUMENT_MAX_BYTES, files: 1 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
     const ok = LICENSE_DOCUMENT_MIME[ext] === String(file.mimetype || '').toLowerCase();
@@ -121,7 +122,7 @@ function uploadDoc(req, res, next) {
   upload.single('documento')(req, res, (err) => {
     if (err) {
       req.uploadError = err.code === 'LIMIT_FILE_SIZE'
-        ? 'El archivo supera el máximo de 3 MB.'
+        ? 'El archivo supera el máximo de 10 MB.'
         : 'Adjunta el permiso en PDF, PNG, JPG o WEBP.';
     }
     next();
@@ -267,13 +268,13 @@ async function getPublicSearchData() {
         `SELECT b.medication_id, b.pharmacy_laboratory FROM pharmacy_manual_medicine_batches b
          JOIN pharmacies p ON p.id=b.pharmacy_id
          WHERE b.pharmacy_laboratory IS NOT NULL AND b.pharmacy_laboratory <> '' AND b.stock_quantity > 0
-           AND b.expiry_date >= UTC_DATE() AND ${publicPharmacyWhere('p')}
+           AND b.expiry_date >= UTC_DATE() AND ${publicPharmacyWhere('p')} AND p.estado <> 'demo'
          UNION ALL
          SELECT l.medication_id, b.pharmacy_laboratory FROM pharmacy_inventory_batches b
          JOIN global_medicine_catalog_links l ON l.global_medicine_id=b.medicine_id
          JOIN pharmacies p ON p.id=b.pharmacy_id
          WHERE b.pharmacy_laboratory IS NOT NULL AND b.pharmacy_laboratory <> '' AND b.stock_quantity > 0
-           AND b.expiry_date >= UTC_DATE() AND b.sync_status='SYNCED' AND ${publicPharmacyWhere('p')}`
+           AND b.expiry_date >= UTC_DATE() AND b.sync_status='SYNCED' AND ${publicPharmacyWhere('p')} AND p.estado <> 'demo'`
       ),
     ]);
     const labsByMedicine = new Map();
@@ -503,6 +504,9 @@ app.get('/medicamentos', async (req, res, next) => {
     const q = queryTerms.length === 1 ? queryTerms[0] : '';
     const sintoma = (req.query.sintoma || '').trim();
     const categoria = (req.query.categoria || '').trim();
+    // El catálogo completo ya no es una sección pública independiente. El acceso
+    // empieza en la búsqueda de Inicio; las consultas filtradas conservan esta ruta.
+    if (!queryTerms.length && !sintoma && !categoria) return res.redirect(302, '/');
     const [searchData, cities] = await Promise.all([getPublicSearchData(), getCities()]);
     const meds = searchData.medications;
     const searchableMeds = searchData.searchMedications;
@@ -2022,41 +2026,44 @@ app.get('/cuenta', (req, res) => res.render('cuenta', { title: 'Cuenta · FarmaG
 app.get('/mis-listas', (req, res) => res.redirect('/'));
 
 app.get('/publica', (req, res) => {
-  res.render('publica', { title: 'Para farmacias · FarmaGuinea', active: 'farmacias' });
+  res.render('publica', { title: 'Acceso de farmacias · FarmaGuinea', active: 'farmacias' });
 });
 
 // ---------- API JSON (opcional) ----------
 app.get('/api/offline-catalog', async (req, res, next) => {
   try {
-    const updatedAt = new Date().toISOString();
-    const [medications, pharmacies, cities, symptoms, availability] = await Promise.all([
-      getMedications(),
-      query(`SELECT p.id, p.name, p.city, p.street, p.address, p.reference_point, p.phone, p.whatsapp, p.estado,
-                    weekly_schedule, demo_weekly_schedule, is_24h,
+    const [searchData, pharmacies, cities, availability] = await Promise.all([
+      getPublicSearchData(),
+      query(`SELECT p.id, p.name, p.city, p.street, p.address, p.reference_point, p.estado,
+                    weekly_schedule, duty_shifts, is_24h,
                     COALESCE(p.latitude, (SELECT c.lat FROM cities c WHERE c.name = p.city LIMIT 1)) AS latitude,
                     COALESCE(p.longitude, (SELECT c.lon FROM cities c WHERE c.name = p.city LIMIT 1)) AS longitude
-             FROM pharmacies p WHERE ${publicPharmacyWhere('p')} ORDER BY p.name`).then((rows) => hydrate('pharmacies', rows)),
-      query('SELECT name FROM cities ORDER BY orden'),
-      getSymptoms(),
+             FROM pharmacies p WHERE ${publicPharmacyWhere('p')} AND p.estado <> 'demo' ORDER BY p.name`).then((rows) => hydrate('pharmacies', rows)),
+      query('SELECT name, lat, lon FROM cities ORDER BY orden'),
       query(`SELECT i.medicine_id, i.farmacia_id, i.is_available, i.is_demo, i.precio_xaf, i.unidad_precio
              FROM pharmacy_public_inventory i JOIN pharmacies p ON p.id = i.farmacia_id
-             WHERE ${publicPharmacyWhere('p')} ORDER BY i.farmacia_id, i.medicine_id`),
+             WHERE i.is_demo = 0 AND ${publicPharmacyWhere('p')} AND p.estado <> 'demo' ORDER BY i.farmacia_id, i.medicine_id`),
     ]);
+    const { searchMedications, symptoms } = searchData;
     res.json({
-      updatedAt,
-      cities,
-      pharmacies: pharmacies.map((p) => ({
-        id: p.id, name: p.name, city: p.city, street: p.street, address: p.address,
-        reference_point: p.reference_point, phone: p.phone, whatsapp: p.whatsapp, estado: p.estado,
-        latitude: p.latitude, longitude: p.longitude,
-        schedule: oh.formatWeekly(oh.resolveSchedule(p)), is_24h: p.is_24h,
-        simulated_schedule: Boolean(p.demo_weekly_schedule),
-      })),
-      medications: medications.map((m) => ({
+      updatedAt: new Date().toISOString(),
+      cities: cities.map((city) => ({ name: city.name, lat: city.lat, lon: city.lon })),
+      pharmacies: pharmacies.map((p) => {
+        const status = oh.pharmacyStatus(p);
+        return {
+          id: p.id, name: p.name, city: p.city, street: p.street, address: p.address,
+          reference_point: p.reference_point, estado: p.estado,
+          latitude: p.latitude, longitude: p.longitude,
+          schedule: status.simulated ? null : oh.formatWeekly(oh.resolveSchedule(p)),
+          is_24h: status.simulated ? 0 : p.is_24h,
+          onDuty: !status.simulated && Boolean(status.onDuty),
+        };
+      }),
+      medications: searchMedications.map((m) => ({
         id: m.id, nombre_comercial: m.nombre_comercial, principio_activo: m.principio_activo,
         sinonimos: m.sinonimos, concentracion: m.concentracion, forma: m.forma,
         presentacion: m.presentacion, categoria: m.categoria,
-        requiere_receta: m.requiere_receta, excluir_de_busqueda_por_sintoma: m.excluir_de_busqueda_por_sintoma,
+        laboratorio: m.laboratorio, requiere_receta: m.requiere_receta, excluir_de_busqueda_por_sintoma: m.excluir_de_busqueda_por_sintoma,
         activo: m.activo, is_product: m.is_product, nota_ficha: m.nota_ficha,
       })),
       symptoms: symptoms.map((s) => ({
@@ -2066,7 +2073,6 @@ app.get('/api/offline-catalog', async (req, res, next) => {
       availability: availability.map((row) => ({
         medicine_id: row.medicine_id, farmacia_id: row.farmacia_id,
         is_available: Number(row.is_available) === 1 ? 1 : 0,
-        is_demo: Number(row.is_demo) === 1 ? 1 : 0,
         precio_xaf: row.precio_xaf == null ? null : Number(row.precio_xaf),
         unidad_precio: row.unidad_precio || null,
       })),
@@ -2198,7 +2204,7 @@ app.get('/api/sugerencias', async (req, res, next) => {
     for (const s of syms) {
       if (ns >= 3) break;
       const hit = search.normalize(s.nombre).includes(nq) || search.asArray(s.sinonimos).some((x) => search.normalize(x).includes(nq));
-      if (hit) { out.push({ tipo: 'sintoma', label: s.nombre, sub: 'Síntoma', href: `/medicamentos?sintoma=${encodeURIComponent(s.nombre)}` }); ns++; }
+      if (hit) { out.push({ tipo: 'sintoma', label: s.nombre, sub: 'Síntoma', href: `/?sintoma=${encodeURIComponent(s.nombre)}` }); ns++; }
     }
 
     let nv = 0;

@@ -18,7 +18,7 @@
         <p><strong>Sube el permiso para empezar</strong><br><span>Al adjuntarlo podrás editar stock y servicios. Tu farmacia seguirá privada hasta que administración lo apruebe.</span></p>
         <% if (typeof permitFlash !== 'undefined' && permitFlash) { %>
           <div class="alert <%= permitFlash === 'received' ? '' : 'urgente' %>" role="status" style="margin:10px 0">
-            <%= permitFlash === 'received' ? 'Permiso recibido. Administración lo revisará; ya puedes gestionar stock y servicios.' : permitFlash === 'number' ? 'Indica el número de autorización del Ministerio.' : permitFlash === 'invalid' ? 'El archivo no parece un permiso PDF, PNG, JPG o WEBP válido.' : permitFlash === 'missing' ? 'Adjunta una copia del permiso para continuar.' : permitFlash === 'upload-error' ? 'No se pudo aceptar el archivo. Usa PDF, PNG, JPG o WEBP de hasta 3 MB.' : permitFlash === 'already-received' ? 'Ya recibimos un permiso para esta farmacia.' : 'Revisa los datos y el archivo del permiso.' %>
+            <%= permitFlash === 'received' ? 'Permiso recibido. Administración lo revisará; ya puedes gestionar stock y servicios.' : permitFlash === 'number' ? 'Indica el número de autorización del Ministerio.' : permitFlash === 'invalid' ? 'El archivo no parece un permiso PDF, PNG, JPG o WEBP válido.' : permitFlash === 'missing' ? 'Adjunta una copia del permiso para continuar.' : permitFlash === 'upload-error' ? 'No se pudo aceptar el archivo. Usa PDF, PNG, JPG o WEBP de hasta 10 MB.' : permitFlash === 'already-received' ? 'Ya recibimos un permiso para esta farmacia.' : 'Revisa los datos y el archivo del permiso.' %>
           </div>
         <% } %>
         <form class="permit-upload-form" method="post" action="/panel/perfil/permiso" enctype="multipart/form-data">
@@ -27,9 +27,10 @@
           </label>
           <label class="fld">Documento del permiso *
             <input class="inp permit-file-input" name="documento" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp">
-            <small class="muted">PDF, PNG, JPG o WEBP · Máximo 3 MB</small>
+            <small class="muted">PDF, PNG, JPG o WEBP · Máximo 10 MB. Las imágenes grandes se optimizan antes de subirlas; si el PDF pesa más, expórtalo como PDF optimizado.</small>
           </label>
-          <button class="btn wa" type="submit">Subir permiso</button>
+          <p class="small muted permit-file-status" data-permit-file-status role="status" aria-live="polite"></p>
+          <button class="btn wa" type="submit" data-permit-submit>Subir permiso</button>
         </form>
       <% } %>
     </div>
@@ -189,6 +190,8 @@
   cont.addEventListener('click', function(e){ var b=e.target.closest('.g-del'); if(b) b.parentNode.remove(); });
 })();
 </script>
+
+<script src="/js/license-upload.js?v=<%= typeof jsV !== 'undefined' ? jsV : '1' %>" defer></script>
 
 <nav class="pharmacy-bottom-nav" aria-label="Navegaci&oacute;n del panel">
   <a href="/panel"><span aria-hidden="true">&#8962;</span>Inicio</a>

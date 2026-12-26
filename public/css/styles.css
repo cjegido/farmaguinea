@@ -182,13 +182,6 @@ textarea.inp{font-family:inherit;resize:vertical}
 .sched-row:last-child{border-bottom:0}
 .sched-row.hoy{color:var(--fg);font-weight:700;background:var(--primary-tint);margin:0 -16px;padding-left:16px;padding-right:16px;border-radius:8px}
 
-.map-frame{width:100%;height:220px;border:1px solid var(--border);border-radius:14px;display:block}
-.map-empty{background:var(--slate50);border:1px dashed var(--border);border-radius:14px;padding:30px 16px;text-align:center;color:var(--muted)}
-
-.qr-card{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-top:16px}
-.qr-box{width:116px;height:116px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
-.qr-box img,.qr-box canvas{display:block}
-
 /* ===== Lista de farmacias ===== */
 .ph-row{align-items:center;gap:12px}
 .ph-row-ava{width:46px;height:46px;flex:0 0 auto;border-radius:12px;background:var(--primary-tint);color:var(--primary);font-size:1.2rem;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -316,6 +309,8 @@ textarea.inp{font-family:inherit;resize:vertical}
 .permit-upload-form .fld{display:flex;flex-direction:column;gap:6px}
 .permit-upload-form .inp{min-width:0}
 .permit-file-input{padding:10px;font-size:.86rem}
+.permit-file-status{margin:0;overflow-wrap:anywhere}
+.permit-file-status:empty{display:none}
 .permit-upload-form .btn{width:100%;min-height:46px}
 .hero.home-hero{padding:14px 18px 24px;background:linear-gradient(180deg,#f3f8f5 0%,#fff 100%)}
 .home-search-copy{max-width:760px;margin:8px auto 14px;text-align:left}
@@ -778,6 +773,12 @@ body{-webkit-tap-highlight-color:transparent}
 .offline-more{display:inline-block;margin-top:10px;color:var(--primary);font-size:.84rem;font-weight:700}
 .offline-back{display:inline-block;margin-bottom:12px}
 .offline-call{width:auto;margin-top:12px}
+.public-offline-results .laboratory-filter{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px 10px;margin:12px 0;color:var(--muted);font-size:.82rem}
+.public-offline-results .laboratory-filter select{min-width:0}
+.public-offline-categories{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin:2px 0 12px}
+.public-offline-results .public-offline-list{margin-top:10px}
+.public-offline-results .pharmacy-area-filter{display:grid;gap:7px;margin:12px 0;color:var(--muted);font-size:.82rem;font-weight:600}
+.public-offline-results .pharmacy-area-filter select{width:100%}
 @keyframes menu-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media (max-width:879px){main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}}
 @media (min-width:880px){.offline-app .tabbar{display:grid;max-width:480px;left:auto;right:20px;bottom:20px;border:1px solid var(--border);border-radius:18px;padding:7px}}

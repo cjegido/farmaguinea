@@ -64,7 +64,7 @@
   </div>
 </div>
 
-<section class="hero home-hero">
+<section class="hero home-hero" data-public-home-shell>
   <div class="home-content">
     <div class="home-search-copy">
       <h1>Encuentra tus medicamentos cerca de ti</h1>
@@ -74,7 +74,7 @@
       <div class="search-wrap" data-search data-max-terms="<%= maxSearchTerms %>">
         <div class="home-search-controls">
           <div class="search-autocomplete">
-            <form id="home-medicine-search" class="search" action="/medicamentos" method="get" autocomplete="off">
+            <form id="home-medicine-search" class="search" action="/" method="get" autocomplete="off">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>
               </svg>
@@ -90,9 +90,9 @@
         </div>
         <ul class="search-selected hidden" data-search-selected aria-label="Artículos añadidos"></ul>
         <div class="chips" aria-label="Búsquedas rápidas">
-          <a class="chip" href="/medicamentos?q=paracetamol">Paracetamol</a>
-          <a class="chip" href="/medicamentos?sintoma=fiebre">Fiebre</a>
-          <a class="chip" href="/medicamentos?sintoma=acidez">Acidez</a>
+          <a class="chip" href="/?q=paracetamol">Paracetamol</a>
+          <a class="chip" href="/?sintoma=fiebre">Fiebre</a>
+          <a class="chip" href="/?sintoma=acidez">Acidez</a>
         </div>
         <p class="search-status" data-search-status role="status" aria-live="polite"></p>
         <div class="history hidden" data-history></div>
@@ -143,7 +143,7 @@
     <% } %>
   </section>
 
-  <section class="home-pharmacy-invite" aria-label="Para farmacias">
+  <section class="home-pharmacy-invite" aria-label="Registro de farmacias">
     <div>
       <strong>¿Tienes una farmacia?</strong>
       <p>Únete gratis y ayuda a más personas a encontrarte.</p>
@@ -151,5 +151,6 @@
     <a class="btn" href="/registro">Registrar farmacia</a>
   </section>
 </div>
+<div class="wrap public-offline-results" data-public-results hidden aria-live="polite"></div>
 
 <%- include('partials/footer', { active:'buscar' }) %>

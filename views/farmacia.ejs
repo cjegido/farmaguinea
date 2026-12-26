@@ -111,30 +111,10 @@
   <div data-pharmacy-inventory data-pharmacy-id="<%= ph.id %>" aria-live="polite">
     <div class="empty" data-pharmacy-inventory-message><% if (isDemo) { %>Esta farmacia de prueba no admite suscripciones y no muestra su lista de artículos.<% } else { %>Activa los avisos de esta farmacia para consultar sus medicamentos y productos.<% } %></div>
   </div>
-  <!-- Ubicación / mapa -->
-  <h2 class="section-title">Ubicación</h2>
-  <% if (ph.latitude && ph.longitude) { %>
-    <iframe class="map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-      src="https://maps.google.com/maps?q=<%= ph.latitude %>,<%= ph.longitude %>&z=16&output=embed"></iframe>
-  <% } else { %>
-    <div class="map-empty">Esta farmacia aún no tiene ubicación en el mapa.</div>
-  <% } %>
-
-  <!-- QR para compartir -->
-  <div class="qr-card">
-    <div id="qr" class="qr-box"></div>
-    <div>
-      <strong>Comparte esta farmacia</strong>
-      <p class="muted small" style="margin:4px 0 0">Escanea el código para abrir esta ficha en el móvil.</p>
-    </div>
-  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 (function(){
-  var qr = document.getElementById('qr');
-  if (qr && window.QRCode) { try { new QRCode(qr, { text: location.href, width: 116, height: 116, colorDark: '#0a7553', colorLight: '#ffffff' }); } catch(e){} }
   var sb = document.querySelector('[data-share]');
   if (sb) sb.addEventListener('click', function(){
     var data = { title: document.title, url: location.href };

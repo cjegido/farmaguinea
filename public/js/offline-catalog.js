@@ -1,6 +1,6 @@
 ﻿(function () {
   'use strict';
-  const cacheName = 'fg-public-catalog-v1';
+  const cacheName = 'fg-public-catalog-v2';
   const catalogUrl = '/api/offline-catalog';
   const maxAge = 3 * 24 * 60 * 60 * 1000;
   const fetchedAtHeader = 'X-FG-Fetched-At';
@@ -31,6 +31,11 @@
     if (!isFresh(saved)) throw new Error('La copia guardada tiene más de 3 días. Conéctate para actualizarla.');
     return saved.data;
   }
+  async function loadWithMeta() {
+    const saved = await readSaved();
+    if (!saved) return null;
+    return { data: saved.data, fetchedAt: saved.fetchedAt, fresh: isFresh(saved) };
+  }
   async function sync(force) {
     if (syncing) return syncing;
     syncing = (async () => {
@@ -57,18 +62,29 @@
     })();
     try { return await syncing; } finally { syncing = null; }
   }
-  window.FarmaOffline = { load, sync };
+  window.FarmaOffline = { load, loadWithMeta, sync };
   const city = document.body.dataset.offlineCity;
   if (city) { try { localStorage.setItem('fg_offline_city', city); } catch (error) { console.warn(error); } }
   const status = document.querySelector('[data-connection-status]');
   if (!status) return;
   let retry = false, clearStatusTimer;
   const show = (message) => { status.textContent = message; status.hidden = !message; };
+  async function offlineMessage() {
+    try {
+      const saved = await loadWithMeta();
+      if (!saved) { show('Sin conexión. Conéctate una vez para preparar las consultas en este dispositivo.'); return; }
+      const date = new Date(saved.fetchedAt).toLocaleString('es-GQ', { dateStyle: 'medium', timeStyle: 'short' });
+      show('Sin conexión · Copia guardada el ' + date + (saved.fresh ? '. Precios y disponibilidad pueden haber cambiado; confirma con la farmacia.' : ' · tiene más de 3 días y ya no se considera vigente.'));
+    } catch (error) {
+      show('Sin conexión. No hay una copia vigente en este dispositivo.');
+    }
+  }
   function update(force, recovered) {
-    if (!navigator.onLine) { show('Sin conexión. Puedes consultar la última copia guardada; confirma el stock con la farmacia.'); return; }
+    if (!navigator.onLine) { offlineMessage(); return; }
     if (recovered) { clearTimeout(clearStatusTimer); show('Conexión recuperada. Sincronizando para obtener la última versión…'); }
-    sync(force || retry).then(() => {
+    sync(force || retry).then((data) => {
       retry = false;
+      window.dispatchEvent(new CustomEvent('fg-offline-catalog-updated', { detail: data }));
       if (recovered) { show('Catálogo actualizado.'); clearStatusTimer = setTimeout(() => show(''), 4000); }
       else show('');
     }).catch((error) => { retry = true; console.warn('No se pudo actualizar el catálogo offline.', error); show('No se pudo actualizar la copia sin conexión. Se reintentará cuando vuelva la conexión.'); });
@@ -76,5 +92,7 @@
   window.addEventListener('offline', () => update(false));
   window.addEventListener('online', () => update(true, true));
   window.setInterval(() => update(false), 60000);
-  update(false);
+  // Refresca al abrir la home; la copia de tres días es para continuidad offline,
+  // no para dejar de consultar el servidor mientras sí hay conexión.
+  update(true);
 })();

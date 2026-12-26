@@ -1,328 +1,343 @@
+/* Offline público progresivo: conserva el shell de la home y las clases de resultados online. */
 (function () {
   'use strict';
-  const content = document.querySelector('[data-offline-content]');
-  const status = document.querySelector('[data-offline-status]');
-  const citySelect = document.querySelector('[data-offline-city]');
-  const search = window.FarmaSearch;
-  let catalog;
-  let pharmaciesById;
-  let medicinesById;
-  let availabilityByMedicine;
-  let currentOrigin = null;
-  let lastRefresh = 0;
+  var home = document.querySelector('[data-public-home-shell]');
+  var sections = document.querySelector('.home-sections');
+  var output = document.querySelector('[data-public-results]');
+  if (!home || !sections || !output || !window.FarmaSearch || !window.FarmaOffline) return;
 
-  function element(tag, className, value) {
-    const node = document.createElement(tag);
+  var search = window.FarmaSearch;
+  var catalog = null;
+  var originalHeading = home.querySelector('h1') && home.querySelector('h1').textContent;
+  var categoryNames = {
+    analgesico_fiebre: 'Dolor y fiebre', antibiotico: 'Antibióticos', antipaludico: 'Antipalúdicos',
+    diabetes: 'Diabetes', hipertension: 'Hipertensión', otros: 'Otros'
+  };
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
     if (className) node.className = className;
-    if (value != null) node.textContent = value;
+    if (text != null) node.textContent = text;
     return node;
   }
-  function link(label, href, className) {
-    const node = element('a', className, label);
+  function anchor(text, href, className) {
+    var node = el('a', className, text);
     node.href = href;
     return node;
   }
-  function city() { return citySelect.value; }
-  function matchingCity(pharmacy) { return !city() || pharmacy.city === city(); }
+  function currentCity() {
+    try { return localStorage.getItem('fg_offline_city') || document.body.dataset.offlineCity || ''; }
+    catch (error) { return document.body.dataset.offlineCity || ''; }
+  }
+  function setCity(value) {
+    try { localStorage.setItem('fg_offline_city', value); } catch (error) {}
+    document.body.dataset.offlineCity = value;
+    var label = document.querySelector('.location-trigger-copy');
+    if (label) label.textContent = value || 'Elegir ciudad';
+    var trigger = document.querySelector('[data-city]');
+    if (trigger) trigger.setAttribute('aria-label', value ? 'Ciudad: ' + value + '. Cambiar ciudad' : 'Elegir ciudad');
+  }
+  function matchingCity(pharmacy) { return !currentCity() || pharmacy.city === currentCity(); }
   function distanceKm(origin, destination) {
-    const raw = [origin.latitude, origin.longitude, destination.latitude, destination.longitude];
-    if (raw.some((value) => value == null || value === '')) return null;
-    const values = raw.map(Number);
+    if (!origin || !destination) return null;
+    var values = [origin.lat, origin.lon, destination.latitude, destination.longitude].map(Number);
     if (!values.every(Number.isFinite)) return null;
-    const [lat1, lon1, lat2, lon2] = values.map((value) => value * Math.PI / 180);
-    const dLat = lat2 - lat1, dLon = lon2 - lon1;
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    var radians = function (value) { return value * Math.PI / 180; };
+    var lat1 = radians(values[0]), lat2 = radians(values[2]);
+    var dLat = lat2 - lat1, dLon = radians(values[3] - values[1]);
+    var a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
-  function pharmacyById(id) { return pharmaciesById.get(String(id)); }
-  function medicineById(id) { return medicinesById.get(String(id)); }
-  function pathFor(kind, id) { return '/' + kind + '/' + encodeURIComponent(id); }
-  function notice() {
-    const date = new Date(catalog.updatedAt).toLocaleString('es-GQ', { dateStyle: 'medium', timeStyle: 'short' });
-    status.textContent = 'Copia del ' + date + '. La disponibilidad y los precios pueden haber cambiado; confirma con la farmacia.';
+  function cityOrigin() { return catalog.cities.find(function (city) { return city.name === currentCity(); }); }
+  function pharmacyFor(id) { return catalog.pharmacies.find(function (item) { return String(item.id) === String(id); }); }
+  function availabilityFor(medicineId) {
+    return catalog.availability.filter(function (row) { return String(row.medicine_id) === String(medicineId); })
+      .map(function (row) { return { row: row, pharmacy: pharmacyFor(row.farmacia_id) }; })
+      .filter(function (item) { return item.pharmacy && matchingCity(item.pharmacy); });
   }
-  function navigate(url) {
-    history.pushState(null, '', url);
-    render();
-    window.scrollTo(0, 0);
-  }
-  function searchForm(value) {
-    const form = element('form', 'search offline-search');
-    form.action = '/medicamentos';
-    form.method = 'get';
-    const input = element('input');
-    input.type = 'search';
-    input.name = 'q';
-    input.value = value || '';
-    input.placeholder = 'Medicamento, principio activo o producto';
-    input.setAttribute('aria-label', 'Buscar medicamentos y productos');
-    const button = element('button', 'btn', 'Buscar');
-    button.type = 'submit';
-    form.append(input, button);
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const params = new URLSearchParams();
-      if (input.value.trim()) params.set('q', input.value.trim());
-      navigate('/medicamentos' + (params.toString() ? '?' + params : ''));
-    });
-    return form;
-  }
-  function stockLine(row, label) {
-    const line = element('div', 'offline-stock');
-    const name = label || '';
-    if (name) line.append(element('strong', '', name));
-    const availability = Number(row.is_available) === 1 ? 'Constaba disponible' : 'Constaba no disponible';
-    const price = row.precio_xaf == null ? '' : ' · ' + row.precio_xaf + ' XAF' + (row.unidad_precio ? ' / ' + row.unidad_precio : '');
-    line.append(element('span', 'muted small', availability + price + (Number(row.is_demo) === 1 ? ' · Simulado' : '')));
-    return line;
-  }
-  function medicineCard(med, expanded) {
-    const card = element('article', 'card offline-card');
-    const name = med.nombre_comercial + (med.concentracion ? ' · ' + med.concentracion : '');
-    card.append(expanded ? element('strong', 'offline-card-title', name) : link(name, pathFor('medicamentos', med.id), 'offline-card-title'));
-    const details = [Number(med.is_product) === 1 ? 'Producto' : 'Medicamento', ...(med.principio_activo || []), med.forma].filter(Boolean).join(' · ');
-    card.append(element('p', 'muted small', details));
-    if (Number(med.requiere_receta) === 1) card.append(element('span', 'tag receta', 'Receta'));
-    const rows = (availabilityByMedicine.get(String(med.id)) || [])
-      .map((row) => ({ row, pharmacy: pharmacyById(row.farmacia_id) }))
-      .filter((entry) => entry.pharmacy && matchingCity(entry.pharmacy))
-      .sort((a, b) => Number(b.row.is_available) - Number(a.row.is_available));
-    if (!rows.length) card.append(element('p', 'muted small', 'Sin disponibilidad registrada en esta copia para la ciudad elegida.'));
-    (expanded ? rows : rows.slice(0, 3)).forEach(({ row, pharmacy }) => {
-      const line = stockLine(row);
-      line.prepend(link(pharmacy.name + (pharmacy.city ? ' · ' + pharmacy.city : ''), pathFor('farmacias', pharmacy.id)));
-      card.append(line);
-    });
-    if (!expanded && rows.length > 3) card.append(link('Ver todas las farmacias (' + rows.length + ')', pathFor('medicamentos', med.id), 'offline-more'));
-    return card;
-  }
-  function pharmacyCard(pharmacy, expanded) {
-    const card = element('article', 'card offline-card');
-    if (!expanded) card.append(link(pharmacy.name, pathFor('farmacias', pharmacy.id), 'offline-card-title'));
-    card.append(element('p', 'muted small', [pharmacy.street || pharmacy.address, pharmacy.city].filter(Boolean).join(' · ') || 'Dirección no indicada'));
-    if (currentOrigin) {
-      const distance = distanceKm(currentOrigin, pharmacy);
-      if (distance != null) card.append(element('p', 'muted small', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
+  function appendAvailability(card, medicine) {
+    var rows = availabilityFor(medicine.id).sort(function (a, b) { return Number(b.row.is_available) - Number(a.row.is_available); });
+    if (!rows.length) {
+      card.appendChild(el('div', 'availability-none', 'Sin disponibilidad guardada para esta ciudad.'));
+      return;
     }
-    if (pharmacy.estado === 'demo') card.append(element('span', 'demo-badge', 'Farmacia de prueba'));
+    var list = el('div', 'availability-list');
+    rows.forEach(function (item) {
+      var row = el('div', 'availability-row');
+      row.appendChild(anchor(item.pharmacy.name + (item.pharmacy.city ? ' · ' + item.pharmacy.city : ''), '/farmacias/' + encodeURIComponent(item.pharmacy.id)));
+      row.appendChild(el('span', 'tag ' + (Number(item.row.is_available) === 1 ? 'ok' : ''), Number(item.row.is_available) === 1 ? 'Constaba disponible' : 'Constaba no disponible'));
+      if (item.row.precio_xaf != null) {
+        row.appendChild(el('strong', 'availability-price', String(item.row.precio_xaf) + ' XAF' + (item.row.unidad_precio ? ' / ' + item.row.unidad_precio : '')));
+      } else row.appendChild(el('span', 'muted small', 'Consultar precio'));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+  }
+  function medicineCard(medicine) {
+    var card = el('article', 'med-result card');
+    var head = el('div', 'med-result-head');
+    var details = el('div');
+    var name = medicine.nombre_comercial + (medicine.concentracion && !search.normalize(medicine.nombre_comercial).includes(search.normalize(medicine.concentracion)) ? ' · ' + medicine.concentracion : '');
+    details.appendChild(anchor(name, '/medicamentos/' + encodeURIComponent(medicine.id), 't med-result-name'));
+    details.appendChild(el('div', 'muted small', [search.asArray(medicine.principio_activo).join(', '), medicine.forma].filter(Boolean).join(' · ')));
+    head.appendChild(details);
+    var tags = el('div', 'tags');
+    if (Number(medicine.is_product) === 1) tags.appendChild(el('span', 'tag', 'Producto'));
+    if (medicine.categoria) tags.appendChild(el('span', 'tag', categoryNames[medicine.categoria] || medicine.categoria));
+    if (Number(medicine.requiere_receta) === 1) tags.appendChild(el('span', 'tag receta', 'Receta'));
+    head.appendChild(tags);
+    card.appendChild(head);
+    appendAvailability(card, medicine);
     return card;
+  }
+  function renderCategories(params) {
+    var chips = el('div', 'chips public-offline-categories');
+    var all = anchor('Todos', '/');
+    all.className = 'chip' + (!params.get('categoria') && !params.get('q') ? ' active' : '');
+    chips.appendChild(all);
+    Object.keys(categoryNames).forEach(function (key) {
+      var chip = anchor(categoryNames[key], '/?categoria=' + encodeURIComponent(key));
+      chip.className = 'chip' + (params.get('categoria') === key ? ' active' : '');
+      chips.appendChild(chip);
+    });
+    output.appendChild(chips);
   }
   function renderMedicines(params) {
-    const terms = params.getAll('q').map((term) => term.trim()).filter(Boolean).slice(0, search.MAX_SEARCH_TERMS);
-    content.append(element('h1', '', 'Medicamentos y productos'), searchForm(terms.join(' ')));
-    let results = catalog.medications;
-    const symptomWarnings = [];
-    if (terms.length) {
-      results = search.combineMedicationResults(terms.map((term) => {
-        let matches = search.searchMedications(catalog.medications, term);
-        if (!matches.length && search.normalize(term).length >= 2) {
-          const symptom = search.matchSymptom(catalog.symptoms, term);
-          if (symptom) {
-            matches = search.medicationsForPrincipios(catalog.medications, symptom.principios);
-            symptomWarnings.push(symptom.aviso || 'Consulta con un profesional sanitario antes de usar un medicamento.');
-          }
-        }
-        return matches;
-      }));
-    } else if (params.get('sintoma')) {
-      const symptom = search.matchSymptom(catalog.symptoms, params.get('sintoma'));
+    var terms = params.getAll('q').map(function (term) { return term.trim(); }).filter(Boolean).slice(0, search.MAX_SEARCH_TERMS);
+    home.querySelector('h1').textContent = 'Medicamentos y productos';
+    renderCategories(params);
+    var results = catalog.medications;
+    if (terms.length) results = search.combineMedicationResults(terms.map(function (term) { return search.searchMedications(catalog.medications, term); }));
+    else if (params.get('sintoma')) {
+      var symptom = search.matchSymptom(catalog.symptoms, params.get('sintoma'));
       results = symptom ? search.medicationsForPrincipios(catalog.medications, symptom.principios) : [];
-      if (symptom) symptomWarnings.push(symptom.aviso || 'Consulta con un profesional sanitario antes de usar un medicamento.');
-    } else if (params.get('categoria')) {
-      results = results.filter((item) => item.categoria === params.get('categoria'));
+      if (symptom && symptom.aviso) output.appendChild(el('p', 'note', symptom.aviso));
+    } else if (params.get('categoria')) results = results.filter(function (medicine) { return medicine.categoria === params.get('categoria'); });
+
+    var labs = Array.from(new Set(catalog.medications.flatMap(function (medicine) {
+      return String(medicine.laboratorio || '').split('·').map(function (lab) { return lab.trim(); }).filter(Boolean);
+    }))).sort(function (a, b) { return a.localeCompare(b, 'es', { sensitivity: 'base' }); });
+    if (labs.length) {
+      var labForm = el('form', 'laboratory-filter');
+      labForm.action = '/'; labForm.method = 'get';
+      terms.forEach(function (term) { var input = el('input'); input.type = 'hidden'; input.name = 'q'; input.value = term; labForm.appendChild(input); });
+      var label = el('label', 'small muted', 'Filtrar laboratorio'); label.htmlFor = 'offline-laboratory'; labForm.appendChild(label);
+      var select = el('select', 'inp'); select.id = 'offline-laboratory'; select.name = 'laboratorio';
+      select.add(new Option('Todos', ''));
+      labs.forEach(function (lab) { select.add(new Option(lab, lab)); });
+      select.value = params.get('laboratorio') || '';
+      select.addEventListener('change', function () {
+        var next = new URLSearchParams(location.search);
+        if (select.value) next.set('laboratorio', select.value); else next.delete('laboratorio');
+        go('/' + (next.toString() ? '?' + next : ''));
+      });
+      labForm.appendChild(select); output.appendChild(labForm);
     }
-    symptomWarnings.forEach((warning) => content.append(element('p', 'note', warning)));
-    if (!results.length) content.append(element('p', 'empty', 'No hay resultados en la copia guardada. Prueba otro nombre.'));
-    if (results.length > 100) content.append(element('p', 'muted small', 'Se muestran los primeros 100 resultados. Busca por nombre para afinarlos.'));
-    const list = element('div', 'offline-list');
-    results.slice(0, 100).forEach((item) => list.append(medicineCard(item)));
-    content.append(list);
+    if (params.get('laboratorio')) {
+      var wantedLab = search.normalize(params.get('laboratorio'));
+      results = results.filter(function (medicine) { return String(medicine.laboratorio || '').split('·').some(function (lab) { return search.normalize(lab) === wantedLab; }); });
+    }
+    if (!results.length) output.appendChild(el('div', 'empty public-offline-empty', terms.length ? 'No hay resultados en la copia guardada. Prueba otro nombre.' : 'No hay medicamentos guardados en esta categoría.'));
+    var list = el('div', 'list grid2 public-offline-list');
+    results.slice(0, 100).forEach(function (medicine) { list.appendChild(medicineCard(medicine)); });
+    output.appendChild(list);
+  }
+  function pharmacyCard(pharmacy) {
+    var li = el('li', 'pharmacy-directory-row');
+    var link = anchor('', '/farmacias/' + encodeURIComponent(pharmacy.id), 'pharmacy-directory-item');
+    var main = el('span', 'pharmacy-directory-main');
+    var meta = el('span', 'pharmacy-directory-meta');
+    if (pharmacy.onDuty) meta.appendChild(el('span', 'pharmacy-list-status is-open', 'De guardia según copia'));
+    var distance = distanceKm(cityOrigin(), pharmacy);
+    if (distance != null) meta.appendChild(el('span', 'pharmacy-distance', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
+    main.appendChild(meta); main.appendChild(el('strong', 'pharmacy-card-name', pharmacy.name));
+    main.appendChild(el('span', 'pharmacy-card-address', [pharmacy.street || pharmacy.address || 'Dirección no indicada', pharmacy.city].filter(Boolean).join(' · ')));
+    link.appendChild(main);
+    var arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    arrow.setAttribute('class', 'pharmacy-card-chevron'); arrow.setAttribute('aria-hidden', 'true'); arrow.setAttribute('width', '20'); arrow.setAttribute('height', '20'); arrow.setAttribute('viewBox', '0 0 24 24'); arrow.setAttribute('fill', 'none'); arrow.setAttribute('stroke', 'currentColor'); arrow.setAttribute('stroke-width', '2.2');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'm9 18 6-6-6-6'); arrow.appendChild(path); link.appendChild(arrow); li.appendChild(link);
+    return li;
   }
   function renderPharmacies(params) {
-    content.append(element('h1', '', 'Farmacias'));
-    const nearbyButton = element('button', 'btn ghost', 'Ordenar por mi ubicación');
-    nearbyButton.type = 'button';
-    nearbyButton.disabled = !navigator.geolocation;
-    const locationStatus = element('p', 'muted small', '');
-    locationStatus.setAttribute('role', 'status');
-    locationStatus.setAttribute('data-offline-location-status', '');
-    nearbyButton.addEventListener('click', () => {
-      locationStatus.textContent = 'Buscando ubicación…';
-      navigator.geolocation.getCurrentPosition((position) => {
-        currentOrigin = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-        citySelect.value = '';
-        render();
-        const nextStatus = content.querySelector('[data-offline-location-status]');
-        if (nextStatus) nextStatus.textContent = 'Farmacias ordenadas por cercanía usando la copia guardada.';
-      }, () => {
-        locationStatus.textContent = 'No pudimos obtener tu ubicación. Elige una ciudad para ver sus farmacias.';
-      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
-    });
-    content.append(nearbyButton, locationStatus);
+    home.hidden = true; sections.hidden = true; output.hidden = false; output.replaceChildren();
+    var head = el('header', 'pharmacy-directory-head'); head.appendChild(el('h1', '', 'Farmacias cercanas'));
+    output.appendChild(head);
+    var pharmacies = catalog.pharmacies.filter(matchingCity).map(function (pharmacy, index) {
+      return { pharmacy: pharmacy, index: index, distance: distanceKm(cityOrigin(), pharmacy) };
+    }).sort(function (a, b) {
+      return (a.distance == null ? Infinity : a.distance) - (b.distance == null ? Infinity : b.distance) || a.index - b.index;
+    }).map(function (item) { return item.pharmacy; });
     if (params.get('guardia') === '1') {
-      content.append(element('p', 'note', 'No se puede confirmar la guardia sin conexión. La lista no está filtrada por guardia.'));
+      pharmacies = pharmacies.filter(function (pharmacy) { return pharmacy.onDuty; });
+      output.appendChild(el('p', 'muted small', 'Guardias según la última copia guardada; confirma el turno con la farmacia.'));
     }
-    let pharmacies = catalog.pharmacies.filter(matchingCity);
-    const neighborhoods = [...new Set(pharmacies.map((item) => String(item.street || '').trim()).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, 'es'));
-    if (neighborhoods.length) {
-      const label = element('label', 'offline-filter', 'Filtrar por barrio');
-      const select = element('select', 'inp');
-      select.setAttribute('aria-label', 'Filtrar por barrio');
-      select.add(new Option('Todos los barrios', ''));
-      neighborhoods.forEach((name) => select.add(new Option(name, name)));
-      const requested = params.get('barrio') || '';
-      select.value = neighborhoods.find((name) => search.normalize(name) === search.normalize(requested)) || '';
-      if (select.value) pharmacies = pharmacies.filter((item) => search.normalize(item.street) === search.normalize(select.value));
-      select.addEventListener('change', () => {
-        const next = new URLSearchParams(location.search);
-        if (select.value) next.set('barrio', select.value);
-        else next.delete('barrio');
-        navigate('/farmacias' + (next.toString() ? '?' + next : ''));
-      });
-      label.append(select);
-      content.append(label);
+    var neighborhoods = Array.from(new Set(pharmacies.map(function (pharmacy) { return String(pharmacy.street || '').trim(); }).filter(Boolean)));
+    if (neighborhoods.length > 1) {
+      var filter = el('label', 'pharmacy-area-filter'); filter.appendChild(el('span', '', 'Filtrar por barrio'));
+      var select = el('select', 'inp'); select.add(new Option('Todos los barrios', ''));
+      neighborhoods.sort(function (a, b) { return a.localeCompare(b, 'es'); }).forEach(function (name) { select.add(new Option(name, name)); });
+      select.value = params.get('barrio') || '';
+      select.addEventListener('change', function () { var next = new URLSearchParams(location.search); if (select.value) next.set('barrio', select.value); else next.delete('barrio'); go('/farmacias' + (next.toString() ? '?' + next : '')); });
+      filter.appendChild(select); output.appendChild(filter);
+      if (select.value) pharmacies = pharmacies.filter(function (pharmacy) { return search.normalize(pharmacy.street) === search.normalize(select.value); });
     }
-    if (currentOrigin) {
-      pharmacies = pharmacies.map((pharmacy, index) => ({
-        pharmacy,
-        index,
-        distance: distanceKm(currentOrigin, pharmacy),
-      })).sort((a, b) => {
-        const distanceA = a.distance == null ? Infinity : a.distance;
-        const distanceB = b.distance == null ? Infinity : b.distance;
-        return distanceA - distanceB || a.index - b.index;
-      }).map(({ pharmacy }) => pharmacy);
-    }
-    if (!pharmacies.length) content.append(element('p', 'empty', 'No hay farmacias guardadas para esta ciudad.'));
-    const list = element('div', 'offline-list');
-    pharmacies.forEach((item) => list.append(pharmacyCard(item)));
-    content.append(list);
+    var list = el('ul', 'pharmacy-directory-list');
+    pharmacies.forEach(function (pharmacy) { list.appendChild(pharmacyCard(pharmacy)); });
+    if (!pharmacies.length) output.appendChild(el('p', 'location-empty', params.get('guardia') === '1' ? 'No hay guardias confirmadas en la copia guardada para esta ciudad.' : 'Aún no hay farmacias guardadas para esta ciudad.'));
+    else output.appendChild(list);
   }
-  function renderMedicine(id) {
-    const med = medicineById(id);
-    content.append(link('← Volver a buscar', '/medicamentos', 'offline-back'));
-    if (!med) { content.append(element('p', 'empty', 'Esta ficha no está en la copia guardada.')); return; }
-    content.append(element('h1', '', med.nombre_comercial), medicineCard(med, true));
-    if (med.nota_ficha) content.append(element('p', 'note', med.nota_ficha));
+  function renderMedicineDetail(id) {
+    home.hidden = true; sections.hidden = true; output.hidden = false; output.replaceChildren();
+    var medicine = catalog.medications.find(function (item) { return String(item.id) === id; });
+    output.appendChild(anchor('← Volver a buscar', '/medicamentos', 'offline-back'));
+    if (!medicine) { output.appendChild(el('p', 'empty', 'Esta ficha no está en la copia guardada.')); return; }
+    output.appendChild(medicineCard(medicine));
   }
-  function renderPharmacy(id) {
-    const pharmacy = pharmacyById(id);
-    content.append(link('Volver a farmacias', '/farmacias', 'offline-back'));
-    if (!pharmacy) { content.append(element('p', 'empty', 'Esta farmacia no está en la copia guardada.')); return; }
-    content.append(element('h1', '', pharmacy.name), pharmacyCard(pharmacy, true));
-    if (pharmacy.reference_point) content.append(element('p', 'muted small', 'Referencia: ' + pharmacy.reference_point));
-    if (pharmacy.schedule) content.append(element('p', 'muted small', 'Horario guardado' + (pharmacy.simulated_schedule ? ' (simulado)' : '') + ': ' + pharmacy.schedule));
-    else if (Number(pharmacy.is_24h) === 1) content.append(element('p', 'muted small', 'Horario guardado: 24 horas.'));
-    const phone = String(pharmacy.phone || pharmacy.whatsapp || '').replace(/[^\d+]/g, '');
-    if (phone) content.append(link('Llamar a la farmacia', 'tel:' + phone, 'btn offline-call'));
-    content.append(element('p', 'note', 'La lista de medicamentos y productos requiere conexión y una suscripción activa a esta farmacia.'));
+  function renderPharmacyDetail(id) {
+    home.hidden = true; sections.hidden = true; output.hidden = false; output.replaceChildren();
+    var pharmacy = pharmacyFor(id);
+    output.appendChild(anchor('← Volver a farmacias', '/farmacias', 'offline-back'));
+    if (!pharmacy) { output.appendChild(el('p', 'empty', 'Esta farmacia no está en la copia guardada.')); return; }
+    var card = el('article', 'ph-hero card');
+    card.appendChild(el('h1', 'ph-name', pharmacy.name));
+    card.appendChild(el('p', 'muted', [pharmacy.city, pharmacy.street || pharmacy.address, pharmacy.reference_point].filter(Boolean).join(' · ')));
+    if (pharmacy.schedule) card.appendChild(el('p', 'muted small', 'Horario guardado: ' + pharmacy.schedule));
+    else if (Number(pharmacy.is_24h) === 1) card.appendChild(el('p', 'muted small', 'Horario guardado: 24 horas.'));
+    output.appendChild(card);
+    output.appendChild(el('p', 'note', 'Esta es la última información pública guardada. La disponibilidad y los precios pueden haber cambiado.'));
   }
-  function render() {
+  function refreshNearby() {
     if (!catalog) return;
-    content.replaceChildren();
-    const url = new URL(location.href);
-    const segments = url.pathname.split('/').filter(Boolean);
-    const isPharmacy = segments[0] === 'farmacias';
-    let id;
-    try { id = segments.length === 2 ? decodeURIComponent(segments[1]) : ''; }
-    catch (error) {
-      content.append(element('p', 'empty', 'La dirección de esta ficha no es válida.'));
+    var target = sections.querySelector('.home-pharmacies');
+    if (!target) return;
+    var heading = target.querySelector('.home-section-kicker');
+    if (heading) heading.textContent = currentCity() || 'Guinea Ecuatorial';
+    var oldList = target.querySelector('.home-pharmacy-list');
+    var empty = target.querySelector('.home-pharmacy-empty');
+    var pharmacies = catalog.pharmacies.filter(matchingCity).map(function (pharmacy, index) {
+      return { pharmacy: pharmacy, index: index, distance: distanceKm(cityOrigin(), pharmacy) };
+    }).sort(function (a, b) { return (a.distance == null ? Infinity : a.distance) - (b.distance == null ? Infinity : b.distance) || a.index - b.index; })
+      .slice(0, 3).map(function (item) { return item.pharmacy; });
+    var list = document.createElement('ul'); list.className = 'home-pharmacy-list';
+    pharmacies.forEach(function (pharmacy) {
+      var li = document.createElement('li');
+      var item = anchor('', '/farmacias/' + encodeURIComponent(pharmacy.id), 'home-pharmacy-item');
+      var main = el('span', 'home-pharmacy-main'); main.appendChild(el('strong', '', pharmacy.name)); main.appendChild(el('span', '', pharmacy.street || pharmacy.address || 'Dirección no indicada'));
+      var meta = el('span', 'home-pharmacy-meta'); var distance = distanceKm(cityOrigin(), pharmacy);
+      if (distance != null) meta.appendChild(el('span', 'pharmacy-distance', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
+      item.append(main, meta); li.appendChild(item); list.appendChild(li);
+    });
+    if (oldList) oldList.replaceWith(list); else if (empty) empty.replaceWith(list); else target.appendChild(list);
+    if (!pharmacies.length) {
+      if (list.isConnected) list.remove();
+      if (!empty || !empty.isConnected) { empty = el('p', 'home-pharmacy-empty'); target.appendChild(empty); }
+      empty.textContent = currentCity() ? 'Aún no hay farmacias registradas en ' + currentCity() + '.' : 'Elige una ciudad para encontrar farmacias cercanas.';
+    } else if (empty && empty.isConnected) empty.remove();
+  }
+  function go(url) { history.pushState(null, '', url); renderRoute(); window.scrollTo(0, 0); }
+  function showHome() {
+    home.hidden = false; sections.hidden = false; output.hidden = true;
+    output.replaceChildren();
+    if (home.querySelector('h1')) home.querySelector('h1').textContent = originalHeading;
+  }
+  function showExpiredCopy() {
+    var list = sections.querySelector('.home-pharmacy-list');
+    if (list) list.remove();
+    var empty = sections.querySelector('.home-pharmacy-empty');
+    if (empty) empty.textContent = 'La copia guardada tiene más de 3 días. Conéctate para actualizar las farmacias.';
+    if (location.pathname === '/') { showHome(); return; }
+    home.hidden = false; sections.hidden = true; output.hidden = false; output.replaceChildren();
+    output.appendChild(el('div', 'empty public-offline-empty', 'La copia guardada tiene más de 3 días. Conéctate para actualizar el catálogo y consultar resultados.'));
+  }
+  function renderRoute() {
+    var url = new URL(location.href);
+    var segments = url.pathname.split('/').filter(Boolean);
+    output.hidden = false;
+    output.replaceChildren();
+    if (!segments.length) {
+      if (url.searchParams.has('q') || url.searchParams.has('sintoma') || url.searchParams.has('categoria')) {
+        if (!catalog) { showExpiredCopy(); return; }
+        home.hidden = false; sections.hidden = true;
+        renderMedicines(url.searchParams);
+      } else showHome();
       return;
     }
-    document.querySelectorAll('[data-offline-tab]').forEach((tab) => {
-      tab.classList.toggle('active', tab.dataset.offlineTab === (isPharmacy ? 'farmacias' : 'buscar'));
-    });
-    if (!segments.length || segments[0] === 'medicamentos') {
-      if (segments.length === 2) renderMedicine(id);
-      else renderMedicines(url.searchParams);
-    } else if (isPharmacy) {
-      if (segments.length === 2) renderPharmacy(id);
-      else renderPharmacies(url.searchParams);
-    } else {
-      content.append(element('h1', '', 'Esta página necesita conexión'),
-        element('p', 'muted', 'Puedes seguir consultando la copia de medicamentos, productos y farmacias.'),
-        link('Buscar medicamentos y productos', '/medicamentos', 'btn'));
-    }
-  }
-  function setCatalog(data) {
-    catalog = data;
-    pharmaciesById = new Map(data.pharmacies.map((item) => [String(item.id), item]));
-    medicinesById = new Map(data.medications.map((item) => [String(item.id), item]));
-    availabilityByMedicine = new Map();
-    data.availability.forEach((row) => {
-      const key = String(row.medicine_id);
-      if (!availabilityByMedicine.has(key)) availabilityByMedicine.set(key, []);
-      availabilityByMedicine.get(key).push(row);
-    });
-    let savedCity = '';
-    try { savedCity = localStorage.getItem('fg_offline_city') || ''; }
-    catch (error) { console.warn('No se pudo leer la ciudad guardada.', error); }
-    citySelect.replaceChildren(new Option('Todas', ''));
-    data.cities.forEach((item) => citySelect.add(new Option(item.name, item.name)));
-    citySelect.value = data.cities.some((item) => item.name === savedCity) ? savedCity : '';
-    notice();
-    render();
-  }
-  citySelect.addEventListener('change', () => {
-    try { localStorage.setItem('fg_offline_city', city()); }
-    catch (error) { console.warn('No se pudo guardar la ciudad.', error); }
-    render();
-  });
-  document.addEventListener('click', (event) => {
-    const anchor = event.target.closest('a');
-    if (!catalog || !anchor || anchor.hasAttribute('data-online-link') || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target || anchor.hasAttribute('download')) return;
-    const url = new URL(anchor.href);
-    if (url.origin === location.origin && /^\/(?:medicamentos|farmacias)(?:\/|$)/.test(url.pathname)) {
-      event.preventDefault();
-      navigate(url.pathname + url.search);
-    }
-  });
-  window.addEventListener('popstate', render);
-  async function refresh(connectionRestored) {
-    if (connectionRestored) {
-      status.textContent = 'Conexión recuperada. Sincronizando para obtener la última versión…';
-    }
-    try {
-      setCatalog(await window.FarmaOffline.sync(true));
-      lastRefresh = Date.now();
-      const onlineLink = link('Volver a la versión conectada', location.href);
-      onlineLink.setAttribute('data-online-link', '');
-      status.append(connectionRestored ? ' Conexión recuperada; copia actualizada. ' : ' Copia actualizada. ', onlineLink);
-    } catch (error) {
-      console.warn('No se pudo actualizar la copia pública.', error);
-      if (catalog) {
-        notice();
-        status.append(' No se pudo actualizar la copia; se volverá a intentar automáticamente.');
+    if (segments[0] === 'medicamentos') {
+      if (!segments[1] && !url.searchParams.has('q') && !url.searchParams.has('sintoma') && !url.searchParams.has('categoria')) {
+        showHome();
+        return;
       }
+      if (!catalog) { showExpiredCopy(); return; }
+      home.hidden = false; sections.hidden = true;
+      if (segments[1]) renderMedicineDetail(decodeURIComponent(segments[1])); else renderMedicines(url.searchParams);
+    } else if (segments[0] === 'farmacias') {
+      if (!catalog) { showExpiredCopy(); return; }
+      if (segments[1]) renderPharmacyDetail(decodeURIComponent(segments[1]));
+      else renderPharmacies(url.searchParams);
     }
+    document.querySelectorAll('.tabbar .tab').forEach(function (tab) {
+      var active = segments[0] === 'farmacias' ? tab.getAttribute('href') === '/farmacias' : tab.getAttribute('href') === '/';
+      tab.classList.toggle('active', active);
+    });
   }
-  window.addEventListener('online', () => refresh(true));
-  window.addEventListener('offline', () => { if (catalog) notice(); });
-  window.setInterval(() => {
-    if (navigator.onLine && Date.now() - lastRefresh >= 15 * 60 * 1000) refresh();
-  }, 60000);
-  Promise.resolve().then(() => {
-    if (!window.FarmaOffline || !search) {
-      throw new Error('Faltan archivos de la consulta sin conexión. Conéctate y vuelve a abrir la aplicación.');
-    }
-    return window.FarmaOffline.load();
-  }).then((data) => {
-    if (!data) {
-      status.textContent = 'No hay una copia guardada todavía.';
-      content.replaceChildren();
-      content.append(element('h1', '', 'Conexión necesaria'), element('p', 'muted', 'Conéctate una vez para guardar el catálogo en este dispositivo.'),
-        link('Intentar de nuevo', location.href, 'btn'));
-      if (navigator.onLine) refresh();
+  function isPublicPath(path) { return path === '/' || /^\/(?:medicamentos|farmacias)(?:\/|$)/.test(path); }
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (!form || form.id !== 'home-medicine-search' || navigator.onLine) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (!catalog) {
+      var searchStatus = form.closest('[data-search]') && form.closest('[data-search]').querySelector('[data-search-status]');
+      if (searchStatus) searchStatus.textContent = 'La copia guardada tiene más de 3 días. Conéctate para actualizarla.';
       return;
     }
-    setCatalog(data);
-    if (navigator.onLine) refresh();
-  }).catch((error) => {
-    status.textContent = error.message;
-    content.replaceChildren();
-    content.append(element('h1', '', 'No se pudo abrir la copia'), link('Intentar de nuevo', location.href, 'btn'));
-    if (navigator.onLine) refresh();
+    var params = new URLSearchParams();
+    form.querySelectorAll('[data-selected-term]').forEach(function (input) { if (input.value.trim()) params.append('q', input.value.trim()); });
+    var current = form.querySelector('[data-search-input]');
+    if (current && current.value.trim()) params.append('q', current.value.trim());
+    go('/' + (params.toString() ? '?' + params : ''));
+  }, true);
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a');
+    if (!link) return;
+    var url;
+    try { url = new URL(link.href); } catch (error) { return; }
+    if (url.origin !== location.origin) return;
+    if (!navigator.onLine && url.pathname === '/ubicacion') {
+      event.preventDefault();
+      var city = url.searchParams.get('city') || '';
+      setCity(city); refreshNearby();
+      var menu = document.querySelector('[data-city-menu]'); if (menu) menu.classList.add('hidden');
+      if (location.pathname === '/farmacias') go('/farmacias' + (location.search || ''));
+      return;
+    }
+    if (!navigator.onLine && isPublicPath(url.pathname)) {
+      event.preventDefault(); go(url.pathname + url.search);
+    }
   });
-})();
+  window.addEventListener('popstate', function () { if (catalog) renderRoute(); });
+  window.addEventListener('offline', refreshNearby);
+  window.addEventListener('fg-offline-catalog-updated', function (event) {
+    if (event.detail) catalog = event.detail;
+    window.FarmaOffline.loadWithMeta().then(function (saved) {
+      refreshNearby();
+      if (location.pathname !== '/' || location.search) renderRoute();
+    }).catch(function () {});
+  });
+  window.addEventListener('online', function () { if (location.pathname !== '/') location.reload(); });
 
+  if (location.pathname === '/ubicacion') {
+    var locationParams = new URLSearchParams(location.search);
+    setCity(locationParams.get('city') || '');
+    var next = locationParams.get('next') || '/';
+    if (!/^\/(?!\/)/.test(next)) next = '/';
+    history.replaceState(null, '', next);
+  }
+  window.FarmaOfflinePages = { search: renderMedicines };
+  window.FarmaOffline.loadWithMeta().then(function (saved) {
+    if (!saved) return;
+    if (!saved.fresh) { showExpiredCopy(); return; }
+    catalog = saved.data;
+    refreshNearby();
+    if ((location.pathname !== '/' || location.search) && document.querySelector('[data-public-home-shell]')) renderRoute();
+  }).catch(function (error) { console.warn('No se pudo preparar la vista pública sin conexión.', error); });
+})();

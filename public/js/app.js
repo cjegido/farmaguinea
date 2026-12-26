@@ -1,13 +1,5 @@
 /* FarmaGuinea · ubicación, búsqueda y acciones de farmacia */
 (function () {
-  var offlinePublicRoute = /^\/?(?:medicamentos(?:\/.*)?|farmacias(?:\/.*)?)?$/.test(window.location.pathname);
-  if (offlinePublicRoute && 'serviceWorker' in navigator) {
-    window.addEventListener('offline', function () {
-      if (document.body && document.body.dataset.offlineShell === 'true') return;
-      window.location.reload();
-    });
-  }
-
   function coordinate(value) {
     if (value == null || value === '') return null;
     var number = Number(value);
@@ -679,7 +671,8 @@
     var hist = wrap.querySelector('[data-history]');
     var HKEY = 'fg_hist';
     var MAX_TERMS = Number(wrap.getAttribute('data-max-terms')) || 5;
-    var terms = [];
+    var initialSearchParams = new URLSearchParams(window.location.search);
+    var terms = initialSearchParams.getAll('q').map(function (term) { return term.trim(); }).filter(Boolean).slice(0, MAX_TERMS);
     var suggestions = [];
     var activeSuggestion = -1;
     var suggestionTimer = null;
@@ -742,6 +735,19 @@
       if (suggestionController) suggestionController.abort();
       suggestionController = new AbortController();
       var requestId = ++suggestionRequest;
+      function localSuggestions() {
+        if (!window.FarmaOffline || !window.FarmaSearch) return Promise.reject(new Error('Copia offline no disponible.'));
+        return window.FarmaOffline.load().then(function (data) {
+          var matches = window.FarmaSearch.searchMedicationSuggestions(data.medications, query).map(function (medicine) {
+            var details = Number(medicine.is_product) === 1 ? ['Producto'] : [medicine.concentracion, (medicine.principio_activo || [])[0] || ''];
+            if (medicine.laboratorio) details.push('Laboratorio: ' + medicine.laboratorio);
+            return { tipo: Number(medicine.is_product) === 1 ? 'producto' : 'medicamento', label: medicine.nombre_comercial, sub: details.filter(Boolean).join(' · '), href: '/medicamentos/' + encodeURIComponent(medicine.id) };
+          });
+          var symptom = window.FarmaSearch.matchSymptom(data.symptoms, query);
+          if (symptom) matches.push({ tipo: 'sintoma', label: symptom.nombre, sub: 'Síntoma', href: '/?sintoma=' + encodeURIComponent(symptom.nombre) });
+          return matches.slice(0, 10);
+        });
+      }
       fetch('/api/sugerencias?q=' + encodeURIComponent(query), {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
@@ -754,8 +760,13 @@
         renderSuggestions(items);
       }).catch(function (error) {
         if (error.name === 'AbortError' || requestId !== suggestionRequest) return;
-        closeSuggestions();
-        status.textContent = 'No se pudieron cargar las sugerencias. Puedes seguir escribiendo y buscar.';
+        localSuggestions().then(function (items) {
+          if (requestId !== suggestionRequest || input.value.trim() !== query) return;
+          renderSuggestions(items);
+        }).catch(function () {
+          closeSuggestions();
+          status.textContent = 'No se pudieron cargar las sugerencias. Puedes seguir escribiendo y buscar.';
+        });
       });
     }
 
@@ -813,6 +824,8 @@
       input.placeholder = input.disabled ? 'Límite de ' + MAX_TERMS + ' artículos alcanzado' : 'Ej. paracetamol o leche';
       addButton.disabled = input.disabled || !input.value.trim();
     }
+
+    renderTerms();
 
     function addTerm(value) {
       var term = (typeof value === 'string' ? value : input.value).trim().replace(/\s+/g, ' ');
@@ -993,6 +1006,9 @@
       if (!wrap.contains(e.target)) hist.classList.add('hidden');
       if (!wrap.contains(e.target)) closeSuggestions();
     });
+    if (/^\/medicamentos(?:\/|$)/.test(window.location.pathname)) {
+      terms = new URLSearchParams(window.location.search).getAll('q').map(function (term) { return term.trim(); }).filter(Boolean).slice(0, MAX_TERMS);
+    }
     renderTerms();
   }
 
