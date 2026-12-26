@@ -70,6 +70,8 @@ CREATE TABLE IF NOT EXISTS pharmacies (
   email               VARCHAR(190) NULL,
   license_number      VARCHAR(60)  NULL,
   estado              VARCHAR(40)  NULL,
+  admin_previous_estado VARCHAR(40) NULL,
+  admin_deactivated_at DATETIME NULL,
   latitude            DECIMAL(9,6) NULL,
   longitude           DECIMAL(9,6) NULL,
   is_24h              TINYINT(1)   NOT NULL DEFAULT 0,
@@ -78,7 +80,8 @@ CREATE TABLE IF NOT EXISTS pharmacies (
   created_date        DATETIME NULL,
   updated_date        DATETIME NULL,
   INDEX idx_ph_city (city),
-  INDEX idx_ph_estado (estado)
+  INDEX idx_ph_estado (estado),
+  INDEX idx_ph_admin_deactivated (admin_deactivated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Propuestas de nombres comerciales revisadas por administraciÃ³n ----------

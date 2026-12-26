@@ -1,54 +1,127 @@
 <%- include('partials/header', { title, active:'cuenta' }) %>
-<% var f = form || {}; %>
+<% var f = form || {}; var activeStep = Number(startStep) === 2 ? 2 : 1; %>
 
-<div class="wrap" style="padding-top:16px;max-width:640px">
-  <h1 style="margin:4px 0 2px">Registra tu farmacia</h1>
-  <p class="muted small" style="margin:0 0 16px">Crea tu cuenta con los datos básicos. Tras aprobar la farmacia, completarás el resto desde el panel.</p>
+<section class="registration-page">
+  <div class="registration-heading">
+    <p class="registration-eyebrow">FarmaGuinea</p>
+    <h1>Registra tu farmacia</h1>
+    <p>Haz que más personas puedan encontrar tu farmacia.</p>
+  </div>
 
   <% if (typeof error !== 'undefined' && error) { %>
-    <div class="alert urgente" role="alert" style="margin:0 0 14px"><%= error %></div>
+    <div class="alert urgente registration-error" role="alert"><%= error %></div>
   <% } %>
 
-  <form method="post" action="/registro">
-    <div class="wiz-card" style="display:flex;flex-direction:column;gap:16px">
-      <label class="wf">Nombre de la farmacia *
-        <input class="inp" name="farmacia" required maxlength="255" autocomplete="organization" value="<%= f.farmacia||'' %>" placeholder="Ej: Farmacia San José">
+  <form class="registration-form" method="post" action="/registro" data-registration-form data-start-step="<%= activeStep %>">
+    <ol class="registration-progress" aria-label="Pasos del registro">
+      <li data-progress-step="1" class="<%= activeStep === 1 ? 'is-current' : 'is-complete' %>"><span>1</span> Farmacia</li>
+      <li data-progress-step="2" class="<%= activeStep === 2 ? 'is-current' : '' %>"><span>2</span> Tu cuenta</li>
+    </ol>
+
+    <section class="registration-step" data-registration-step="1" aria-labelledby="registration-step-one-title">
+      <div class="registration-step-heading">
+        <h2 id="registration-step-one-title">Datos de la farmacia</h2>
+        <p>Los campos con * son necesarios para enviar la solicitud.</p>
+      </div>
+
+      <label class="registration-field">Nombre de la farmacia *
+        <input class="inp" name="farmacia" required maxlength="255" autocomplete="organization" value="<%= f.farmacia||'' %>" placeholder="Ej.: Farmacia San José">
       </label>
 
-      <label class="wf">Ciudad *
-        <select class="inp" name="city" required>
-          <option value="">Selecciona una ciudad</option>
-          <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= f.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
-        </select>
+      <label class="registration-field">Ciudad *
+        <input class="inp" name="city" required list="registration-cities" autocomplete="address-level2" value="<%= f.city||'' %>" placeholder="Busca o selecciona tu ciudad">
+        <datalist id="registration-cities"><% cities.forEach(function(c){ %><option value="<%= c.name %>"><% }) %></datalist>
       </label>
 
-      <label class="wf">Nº de autorización del Ministerio de Sanidad *
-        <input class="inp" name="license_number" required maxlength="60" value="<%= f.license_number||'' %>" placeholder="Ej: MS-2025-00123">
+      <label class="registration-field">Teléfono de contacto <span class="registration-optional">Opcional · preferiblemente WhatsApp</span>
+        <span class="registration-phone"><span aria-hidden="true">+240</span><input class="inp" name="ph_phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel-national" value="<%= (f.ph_phone||'').replace(/^\+?240\s*/, '') %>" placeholder="555 123 456" aria-label="Teléfono de contacto sin prefijo"></span>
       </label>
 
-      <label class="wf">Tu nombre *
+      <button class="btn registration-primary" type="button" data-registration-next>Continuar <span aria-hidden="true">→</span></button>
+    </section>
+
+    <section class="registration-step" data-registration-step="2" aria-labelledby="registration-step-two-title">
+      <div class="registration-step-heading">
+        <h2 id="registration-step-two-title">Crea tu cuenta</h2>
+        <p>Usarás estos datos para iniciar sesión.</p>
+      </div>
+
+      <label class="registration-field">Tu nombre *
         <input class="inp" name="nombre" required maxlength="255" autocomplete="name" value="<%= f.nombre||'' %>" placeholder="Nombre y apellidos">
       </label>
 
-      <label class="wf">Correo para iniciar sesión *
+      <label class="registration-field">Correo electrónico *
         <input class="inp" name="email" type="email" required maxlength="190" autocomplete="email" value="<%= f.email||'' %>" placeholder="tucorreo@ejemplo.com">
       </label>
 
-      <label class="wf">Contraseña * <span class="muted" style="font-weight:400">(mínimo 8 caracteres)</span>
-        <input class="inp" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+      <label class="registration-field">Contraseña *
+        <span class="registration-password"><input class="inp" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" data-registration-password><button type="button" class="registration-password-toggle" data-password-toggle aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span>
       </label>
+      <p class="registration-review-note">Guarda tus datos de acceso en un lugar seguro. Después del registro entrarás al panel para subir el permiso sanitario.</p>
 
-      <label class="wf">Teléfono de contacto <span class="muted" style="font-weight:400">(opcional)</span>
-        <input class="inp" name="ph_phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel" value="<%= f.ph_phone||'' %>" placeholder="+240 555 123 456">
-      </label>
-
-      <button class="btn wa" type="submit" style="width:100%">Crear cuenta</button>
-    </div>
+      <div class="registration-actions">
+        <button class="btn registration-back" type="button" data-registration-back>← Volver</button>
+        <button class="btn wa registration-primary" type="submit">Crear cuenta</button>
+      </div>
+    </section>
   </form>
 
-  <p class="muted small" style="text-align:center;margin-top:16px">¿Ya tienes cuenta?
-    <a href="/acceder" style="color:var(--primary);font-weight:600">Inicia sesión</a>
-  </p>
-</div>
+  <p class="registration-login">¿Ya tienes una cuenta? <a href="/acceder">Inicia sesión</a></p>
+</section>
+
+<script>
+(function () {
+  var form = document.querySelector('[data-registration-form]');
+  if (!form) return;
+  var steps = Array.prototype.slice.call(form.querySelectorAll('[data-registration-step]'));
+  var progress = Array.prototype.slice.call(form.querySelectorAll('[data-progress-step]'));
+  var current = Number(form.dataset.startStep) === 2 ? 2 : 1;
+  form.classList.add('is-enhanced');
+
+  function showStep(number, focusHeading) {
+    current = number;
+    steps.forEach(function (step) {
+      var active = Number(step.dataset.registrationStep) === number;
+      step.hidden = !active;
+      step.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    progress.forEach(function (item) {
+      var stepNumber = Number(item.dataset.progressStep);
+      item.classList.toggle('is-current', stepNumber === number);
+      item.classList.toggle('is-complete', stepNumber < number);
+      if (stepNumber === number) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+    if (focusHeading) {
+      var heading = form.querySelector('[data-registration-step="' + number + '"] h2');
+      if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus(); }
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  var next = form.querySelector('[data-registration-next]');
+  var back = form.querySelector('[data-registration-back]');
+  if (next) next.addEventListener('click', function () {
+    var firstStepFields = steps[0].querySelectorAll('input, select, textarea');
+    for (var i = 0; i < firstStepFields.length; i += 1) {
+      if (!firstStepFields[i].checkValidity()) { firstStepFields[i].reportValidity(); return; }
+    }
+    showStep(2, true);
+  });
+  if (back) back.addEventListener('click', function () { showStep(1, true); });
+  showStep(current, false);
+
+  var toggle = form.querySelector('[data-password-toggle]');
+  var password = form.querySelector('[data-registration-password]');
+  if (toggle && password) toggle.addEventListener('click', function () {
+    var visible = password.type === 'password';
+    password.type = visible ? 'text' : 'password';
+    toggle.textContent = visible ? 'Ocultar' : 'Mostrar';
+    toggle.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    toggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+  });
+
+})();
+</script>
 
 <%- include('partials/footer', { active:'cuenta' }) %>

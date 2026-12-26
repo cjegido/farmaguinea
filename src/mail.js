@@ -133,26 +133,41 @@ async function notifyPharmacyRegistered(user, ph) {
   if (!user || !user.email) return false;
   const cuerpo = `
     <p>Hola ${esc(user.nombre)},</p>
-    <p>Hemos recibido la solicitud de registro de <strong>${esc(ph && ph.name)}</strong>. Gracias por unirte a FarmaGuinea.</p>
-    <p>Nuestro equipo revisará tus datos y la <strong>autorización del Ministerio de Sanidad</strong>. Te avisaremos por correo en cuanto tu farmacia esté aprobada y puedas empezar a gestionarla.</p>
+    <p>Hemos creado la cuenta de <strong>${esc(ph && ph.name)}</strong>. Ya puedes entrar al panel y conocer cómo funciona FarmaGuinea.</p>
+    <p>Para empezar a editar el stock y los servicios, sube el permiso del Ministerio de Sanidad desde tu perfil. Administración lo revisará antes de publicar tu farmacia.</p>
+    ${button(baseUrl() + '/panel/perfil#permiso-sanitario', 'Subir permiso sanitario')}
     <p style="color:#64748b;font-size:13px;margin-top:18px">Si no has solicitado este registro, puedes ignorar este mensaje.</p>`;
-  return sendMail({ to: user.email, subject: 'Hemos recibido tu solicitud · FarmaGuinea', preheader: 'Tu farmacia está pendiente de revisión', titulo: 'Solicitud recibida', cuerpo });
+  return sendMail({ to: user.email, subject: 'Tu cuenta de FarmaGuinea está lista', preheader: 'Entra al panel y completa el permiso sanitario', titulo: 'Cuenta creada', cuerpo });
 }
 
-// 2) Al admin: nueva farmacia pendiente.
+// 2) Al admin: nuevo registro; la farmacia aún no se publica.
 async function notifyAdminNewPharmacy(ph, user) {
   const to = process.env.ADMIN_EMAIL;
   if (!to) { console.log('[mail] ADMIN_EMAIL no configurado'); return false; }
   const cuerpo = `
-    <p>Una nueva farmacia se ha registrado y está <strong>pendiente de aprobación</strong>:</p>
+    <p>Se ha creado una cuenta nueva de farmacia. El titular tiene que subir el permiso sanitario antes de que puedas aprobarla:</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.8;margin:6px 0 2px">
       <tr><td style="color:#64748b;padding-right:12px">Farmacia</td><td style="color:#0f1729;font-weight:bold">${esc(ph.name)}</td></tr>
       <tr><td style="color:#64748b;padding-right:12px">Ciudad</td><td style="color:#0f1729">${esc(ph.city) || '—'}</td></tr>
-      <tr><td style="color:#64748b;padding-right:12px">Autorización</td><td style="color:#0f1729">${esc(ph.license) || '—'}</td></tr>
       <tr><td style="color:#64748b;padding-right:12px">Responsable</td><td style="color:#0f1729">${esc(user.nombre)} (${esc(user.email)})</td></tr>
     </table>
-    ${button(baseUrl() + '/selema', 'Revisar en el panel')}`;
-  return sendMail({ to, subject: `Nueva farmacia pendiente: ${ph.name}`, preheader: 'Revisa y aprueba la solicitud', titulo: 'Nueva farmacia pendiente', cuerpo });
+    ${button(baseUrl() + '/selema', 'Ver en el panel admin')}`;
+  return sendMail({ to, subject: `Nueva cuenta de farmacia: ${ph.name}`, preheader: 'Pendiente de recibir el permiso sanitario', titulo: 'Nueva cuenta de farmacia', cuerpo });
+}
+
+// 3) Al admin: ya puede revisar la autorización sanitaria.
+async function notifyAdminPermitUploaded(ph, user) {
+  const to = process.env.ADMIN_EMAIL;
+  if (!to) { console.log('[mail] ADMIN_EMAIL no configurado'); return false; }
+  const cuerpo = `
+    <p><strong>${esc(ph && ph.name)}</strong> ha subido el permiso del Ministerio de Sanidad. La farmacia todavía no está publicada; revisa el documento antes de aprobarla.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.8;margin:6px 0 2px">
+      <tr><td style="color:#64748b;padding-right:12px">Ciudad</td><td style="color:#0f1729">${esc(ph && ph.city) || '—'}</td></tr>
+      <tr><td style="color:#64748b;padding-right:12px">Autorización</td><td style="color:#0f1729;font-weight:bold">${esc(ph && ph.license_number) || '—'}</td></tr>
+      <tr><td style="color:#64748b;padding-right:12px">Responsable</td><td style="color:#0f1729">${esc(user && user.nombre)} (${esc(user && user.email)})</td></tr>
+    </table>
+    ${button(baseUrl() + '/selema', 'Revisar permiso en el panel')}`;
+  return sendMail({ to, subject: `Permiso pendiente de revisión: ${ph.name}`, preheader: 'La farmacia ya adjuntó su autorización', titulo: 'Permiso sanitario recibido', cuerpo });
 }
 
 // 3) A la farmacia: aprobada.
@@ -161,11 +176,11 @@ async function notifyPharmacyApproved(user, ph) {
   const cuerpo = `
     <p>Hola ${esc(user.nombre)},</p>
     <p>¡Buenas noticias! Tu farmacia <strong>${esc(ph && ph.name) || ''}</strong> ha sido <strong>aprobada y activada</strong>. Ya apareces en el buscador y puedes gestionar tu stock, servicios y horarios desde tu panel.</p>
-    ${button(baseUrl() + '/acceder', 'Entrar a mi panel')}`;
+    ${button(baseUrl() + '/panel', 'Entrar a mi panel')}`;
   return sendMail({ to: user.email, subject: 'Tu farmacia ha sido aprobada · FarmaGuinea', preheader: 'Ya puedes gestionar tu farmacia', titulo: '¡Farmacia aprobada!', cuerpo });
 }
 
 module.exports = {
   configured, sendTest, sendAdminLoginCode,
-  notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyPharmacyApproved, sendPasswordReset,
+  notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyAdminPermitUploaded, notifyPharmacyApproved, sendPasswordReset,
 };

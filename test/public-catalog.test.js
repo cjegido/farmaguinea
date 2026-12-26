@@ -270,7 +270,7 @@ test('mobile navigation keeps search and pharmacies without the unfinished lists
   assert.doesNotMatch(html, /Mis listas|href="\/mis-listas"/);
 });
 
-test('pharmacy registration asks only for basic verification and account details', async () => {
+test('pharmacy registration creates the account first and collects the permit in the profile', async () => {
   const html = await ejs.renderFile(path.join(views, 'registro.ejs'), {
     ...common,
     title: 'Registro',
@@ -281,14 +281,28 @@ test('pharmacy registration asks only for basic verification and account details
     form: {},
   });
 
-  for (const field of ['farmacia', 'city', 'license_number', 'nombre', 'email', 'password']) {
+  for (const field of ['farmacia', 'city', 'nombre', 'email', 'password']) {
     assert.match(html, new RegExp(`name="${field}"[^>]*required`));
   }
+  assert.match(html, /data-registration-step="1"/);
+  assert.match(html, /data-registration-step="2"/);
+  assert.doesNotMatch(html, /name="license_number"|name="documento"/);
   assert.match(html, /name="ph_phone" type="tel"/);
   assert.doesNotMatch(html, /name="ph_phone"[^>]*required/);
   assert.match(html, /<option value="Malabo"/);
   assert.doesNotMatch(html, /<option value="Otra"/);
-  assert.doesNotMatch(html, /data-step|name="(owner_name|legal_representative|ph_whatsapp|address|documento|servicios)"/);
+  assert.doesNotMatch(html, /data-step|name="(owner_name|legal_representative|ph_whatsapp|address|servicios)"/);
+
+  const profile = await ejs.renderFile(path.join(views, 'panel', 'perfil.ejs'), {
+    ...common,
+    title: 'Perfil', active: 'cuenta', currentUser: null,
+    pharmacy: { name: 'Farmacia', city: 'Malabo', verified: 0 },
+    accountUser: { email: 'test@example.com' }, accountPhoneFlash: null,
+    cities: [{ name: 'Malabo' }], dias: [], flash: null, permitFlash: null,
+  });
+  assert.match(profile, /action="\/panel\/perfil\/permiso" enctype="multipart\/form-data"/);
+  assert.match(profile, /name="documento" type="file" required/);
+  assert.match(profile, /accept="[^\"]*\.pdf[^\"]*\.png[^\"]*\.jpg[^\"]*\.jpeg[^\"]*\.webp/);
 });
 
 test('home keeps the onboarding location choice and highlights medicines and nearby pharmacies', async () => {

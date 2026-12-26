@@ -1,9 +1,12 @@
 <%- include('../partials/header', { title, active: 'cuenta', privatePanel: true, extraCss: ['/css/pharmacy-dashboard-v2.css', '/css/pharmacy-tour.css'] }) %>
 
-<main class="wrap pharmacy-panel" style="padding-top:18px;padding-bottom:32px" data-pharmacy-tour data-tour-key="<%= currentUser && currentUser.id ? currentUser.id : (pharmacy && pharmacy.id ? pharmacy.id : 'pharmacy') %>">
+<main class="wrap pharmacy-panel" style="padding-top:18px;padding-bottom:32px" data-pharmacy-tour data-tour-permit="<%= pharmacy && pharmacy.estado !== 'desactivada' && (pharmacy.license_doc || (Number(pharmacy.verified) === 1 && ['activa','aprobada','verificada','listada'].includes(String(pharmacy.estado || '').toLowerCase()))) ? 'yes' : 'no' %>" data-tour-key="<%= currentUser && currentUser.id ? currentUser.id : (pharmacy && pharmacy.id ? pharmacy.id : 'pharmacy') %>">
   <% var status = String((currentUser && currentUser.estado) || '').toLowerCase(); %>
-  <% var activeAccount = status === 'activa' && !!pharmacy; %>
-  <% var statusLabel = activeAccount ? 'Cuenta activa' : status === 'pendiente' ? 'Pendiente de aprobación' : status === 'suspendida' ? 'Cuenta suspendida' : status === 'rechazada' ? 'Solicitud rechazada' : 'Cuenta de farmacia'; %>
+  <% var disabledByAdmin = !!(pharmacy && pharmacy.estado === 'desactivada'); %>
+  <% var activeAccount = status === 'activa' && !!pharmacy && !disabledByAdmin; %>
+  <% var legacyVerified = !!(pharmacy && Number(pharmacy.verified) === 1 && ['activa','aprobada','verificada','listada'].includes(String(pharmacy.estado || '').toLowerCase())); %>
+  <% var permitUploaded = !disabledByAdmin && (!!(pharmacy && pharmacy.license_doc) || legacyVerified); %>
+  <% var statusLabel = disabledByAdmin ? 'Ficha desactivada' : activeAccount ? 'Cuenta activa' : status === 'pendiente' ? (permitUploaded ? 'Permiso en revisión' : 'Sube tu permiso') : status === 'suspendida' ? 'Cuenta suspendida' : status === 'rechazada' ? 'Solicitud rechazada' : 'Cuenta de farmacia'; %>
 
   <section class="panel-hero" aria-labelledby="panel-title" data-tour-target="welcome">
     <div class="panel-hero-top">
@@ -20,19 +23,26 @@
     </p>
     <div class="panel-hero-footer">
       <span class="panel-greeting">Hola, <%= currentUser && currentUser.nombre ? currentUser.nombre : 'equipo de farmacia' %>.</span>
-      <% if (pharmacy && pharmacy.id) { %><a class="panel-preview-btn" href="/farmacias/<%= encodeURIComponent(String(pharmacy.id)) %>">Ver ficha pública <span aria-hidden="true">↗</span></a><% } %>
+      <% if (activeAccount && pharmacy && pharmacy.id) { %><a class="panel-preview-btn" href="/farmacias/<%= encodeURIComponent(String(pharmacy.id)) %>">Ver ficha pública <span aria-hidden="true">↗</span></a><% } %>
     </div>
   </section>
 
   <% if (!pharmacy) { %>
     <div class="note" role="status" style="margin-top:16px">Tu cuenta todavía no tiene una farmacia vinculada. Contacta con el equipo de FarmaGuinea para completar el alta.</div>
+  <% } else if (disabledByAdmin) { %>
+    <div class="note" role="status" style="margin-top:16px">La ficha de tu farmacia está desactivada por administración. No aparece en el directorio y la gestión de stock y servicios está pausada.</div>
+  <% } else if (!permitUploaded) { %>
+    <div class="note pharmacy-permit-next" role="status" style="margin-top:16px">
+      <span>Para empezar a gestionar stock y servicios, sube el permiso del Ministerio desde tu perfil.</span>
+      <a class="btn wa" href="/panel/perfil#permiso-sanitario">Subir permiso</a>
+    </div>
   <% } else if (!activeAccount) { %>
-    <div class="note" role="status" style="margin-top:16px">La cuenta debe estar activa para publicar cambios de stock. Puedes revisar y completar los datos del perfil mientras se gestiona la solicitud.</div>
+    <div class="note" role="status" style="margin-top:16px">Permiso recibido. Puedes preparar tu stock y servicios en privado mientras administración lo revisa.</div>
   <% } %>
 
   <h2 class="section-title" style="margin:22px 0 12px">Gestiona tu farmacia</h2>
   <div class="panel-action-grid">
-    <% if (activeAccount) { %>
+    <% if (permitUploaded) { %>
       <a class="panel-action-card" href="/panel/stock" data-tour-target="stock">
         <span class="panel-action-ico" style="background:#e4f5ee;color:#087f5b"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 16v6m-3-3h6"/></svg></span>
         <span class="panel-action-copy"><strong>Stock y precios</strong><small>Añade medicamentos y productos; actualiza sus precios.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
@@ -40,17 +50,20 @@
     <% } else { %>
       <div class="panel-action-card is-disabled" aria-disabled="true">
         <span class="panel-action-ico" style="background:#f1f5f9;color:#94a3b8"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 16v6m-3-3h6"/></svg></span>
-        <span class="panel-action-copy"><strong>Stock y precios</strong><small>Disponible cuando la cuenta esté activa.</small></span>
+        <span class="panel-action-copy"><strong>Stock y precios</strong><small>Disponible al subir el permiso sanitario.</small></span>
       </div>
     <% } %>
     <a class="panel-action-card" href="/panel/perfil" data-tour-target="profile">
       <span class="panel-action-ico" style="background:#eef2ff;color:#4f46e5"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
       <span class="panel-action-copy"><strong>Perfil y horarios</strong><small>Dirección, contactos, horarios y guardias.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
     </a>
-    <a class="panel-action-card" href="/panel/servicios" data-tour-target="services">
+    <% if (permitUploaded) { %><a class="panel-action-card" href="/panel/servicios" data-tour-target="services">
       <span class="panel-action-ico" style="background:#fff7e8;color:#b7791f"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span>
       <span class="panel-action-copy"><strong>Servicios y precios</strong><small>Gestiona los servicios que aparecen en tu ficha.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
-    </a>
+    </a><% } else { %><div class="panel-action-card is-disabled" aria-disabled="true">
+      <span class="panel-action-ico" style="background:#f1f5f9;color:#94a3b8"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span>
+      <span class="panel-action-copy"><strong>Servicios y precios</strong><small>Disponible al subir el permiso sanitario.</small></span>
+    </div><% } %>
     <a class="panel-action-card" href="/panel/estadisticas">
       <span class="panel-action-ico" style="background:#eaf3fb;color:#2563a6"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/></svg></span>
       <span class="panel-action-copy"><strong>Estadísticas</strong><small>Visitas y contactos de tu farmacia.</small></span><span class="panel-action-arrow" aria-hidden="true">→</span>
@@ -61,5 +74,5 @@
     <button class="panel-logout-btn" type="submit">Cerrar sesión</button>
   </form>
 </main>
-<script src="/js/pharmacy-tour.js?v=1" defer></script>
+<script src="/js/pharmacy-tour.js?v=<%= typeof pharmacyTourV !== 'undefined' ? pharmacyTourV : '1' %>" defer></script>
 <%- include('../partials/footer', { active: 'cuenta' }) %>

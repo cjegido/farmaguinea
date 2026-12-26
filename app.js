@@ -86,19 +86,31 @@ function assetV(rel) {
 app.locals.cssV = assetV('css/styles.css');
 app.locals.jsV = assetV('js/app.js');
 app.locals.inventoryV = assetV('js/inventory.js');
+app.locals.pharmacyTourV = assetV('js/pharmacy-tour.js');
 
 // ---------- Subida de documentos (autorización sanitaria) ----------
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
-// Solo PDF, máximo 500 KB. Nombre aleatorio con extensión .pdf forzada.
+// Permiso sanitario: PDF o imagen. El contenido se valida después de la subida.
+const LICENSE_DOCUMENT_MIME = Object.freeze({
+  '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+});
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-    filename: (req, file, cb) => cb(null, 'lic_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + '.pdf'),
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      cb(null, 'lic_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + ext);
+    },
   }),
-  limits: { fileSize: 500 * 1024, files: 1 },
+  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
-    const ok = /\.pdf$/i.test(file.originalname || '') && /^application\/pdf$/i.test(file.mimetype || '');
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const ok = LICENSE_DOCUMENT_MIME[ext] === String(file.mimetype || '').toLowerCase();
     if (!ok) return cb(new Error('TIPO'));
     cb(null, true);
   },
@@ -109,21 +121,28 @@ function uploadDoc(req, res, next) {
   upload.single('documento')(req, res, (err) => {
     if (err) {
       req.uploadError = err.code === 'LIMIT_FILE_SIZE'
-        ? 'El documento supera el máximo de 500 KB.'
-        : 'El documento de autorización debe ser un PDF.';
+        ? 'El archivo supera el máximo de 3 MB.'
+        : 'Adjunta el permiso en PDF, PNG, JPG o WEBP.';
     }
     next();
   });
 }
 
-// Comprueba que el archivo subido es realmente un PDF (cabecera %PDF-). Si no, lo borra.
-function esPdfValido(filePath) {
+// Comprueba la firma binaria para evitar aceptar archivos solo por extensión o MIME.
+function esDocumentoAutorizacionValido(filePath, mimeType) {
   try {
     const fd = fs.openSync(filePath, 'r');
-    const buf = Buffer.alloc(5);
-    fs.readSync(fd, buf, 0, 5, 0);
-    fs.closeSync(fd);
-    return buf.toString('latin1') === '%PDF-';
+    try {
+      const buf = Buffer.alloc(12);
+      const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+      const data = buf.subarray(0, bytesRead);
+      const mime = String(mimeType || '').toLowerCase();
+      if (mime === 'application/pdf') return data.subarray(0, 5).toString('latin1') === '%PDF-';
+      if (mime === 'image/png') return data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      if (mime === 'image/jpeg') return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+      if (mime === 'image/webp') return data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP';
+      return false;
+    } finally { fs.closeSync(fd); }
   } catch (e) { return false; }
 }
 
@@ -823,9 +842,6 @@ app.post('/acceder', async (req, res, next) => {
     if (user.estado === 'rechazada') {
       return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'La solicitud de tu farmacia fue rechazada. Contacta con FarmaGuinea si necesitas revisar el caso.', next: '' });
     }
-    if (user.estado === 'pendiente') {
-      return res.status(403).render('acceder', { title: 'Iniciar sesión · FarmaGuinea', error: 'Tu cuenta aún está pendiente de aprobación.', next: '' });
-    }
     req.session.userId = user.id;
     req.session.authVersion = Number(user.session_version || 0);
     await auth.touchLastLogin(user.id);
@@ -842,7 +858,7 @@ app.get('/registro', async (req, res, next) => {
   try {
     if (req.currentUser) return res.redirect('/panel');
     const cities = await query('SELECT * FROM cities ORDER BY orden');
-    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: null, form: {} });
+    res.render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: null, form: {}, startStep: 1 });
   } catch (e) { next(e); }
 });
 
@@ -854,14 +870,13 @@ function tel240(v) {
   return d ? '+240 ' + d : null;
 }
 
-app.post('/registro', uploadDoc, async (req, res, next) => {
+app.post('/registro', async (req, res, next) => {
   try {
     const b = req.body;
     const form = {
       farmacia: (b.farmacia || '').trim(),
       owner_name: (b.owner_name || '').trim(),
       legal_representative: (b.legal_representative || '').trim(),
-      license_number: (b.license_number || '').trim(),
       city: typeof b.city === 'string' ? b.city.trim() : '',
       address: (b.address || '').trim(),
       street: (b.street || '').trim(),
@@ -874,29 +889,22 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
       telefono: (b.telefono || '').trim(),
     };
     const password = b.password || '';
-    const borrarSubida = () => { if (req.file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(req.file.filename))); } catch (e) {} } };
-    const fail = async (msg) => {
-      borrarSubida();
+    const fail = async (msg, step = 1) => {
       const cities = await getCities();
-      return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form });
+      return res.status(400).render('registro', { title: 'Registra tu farmacia · FarmaGuinea', cities, error: msg, form, startStep: step });
     };
 
-    if (req.uploadError) return fail(req.uploadError);
-    if (req.file && !esPdfValido(path.join(UPLOAD_DIR, path.basename(req.file.filename)))) {
-      return fail('El documento de autorización debe ser un PDF válido.');
-    }
-    const docFile = req.file ? req.file.filename : null;
-
-    if (!form.farmacia || !form.nombre || !form.email || !password) return fail('Completa los campos obligatorios (*).');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return fail('Indica un correo electrónico válido.');
-    if (!locations.findCity(form.city, await getCities())) return fail('Selecciona una ciudad disponible para tu farmacia.');
-    if (!form.license_number) return fail('Indica el número de autorización del Ministerio de Sanidad.');
-    if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
+    if (!form.farmacia) return fail('Indica el nombre de la farmacia.', 1);
+    if (!locations.findCity(form.city, await getCities())) return fail('Selecciona una ciudad disponible para tu farmacia.', 1);
+    if (form.ph_phone && !auth.normalizePhone(tel240(form.ph_phone))) return fail('Indica un teléfono de contacto válido.', 1);
+    if (!form.nombre || !form.email || !password) return fail('Completa los datos de tu cuenta.', 2);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return fail('Indica un correo electrónico válido.', 2);
+    if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.', 2);
     const exists = await auth.findUserByEmail(form.email);
-    if (exists) return fail('Ya existe una cuenta con ese correo.');
+    if (exists) return fail('Ya existe una cuenta con ese correo.', 2);
     const accountPhone = form.telefono ? auth.normalizePhone(form.telefono) : null;
-    if (form.telefono && !accountPhone) return fail('Indica un teléfono válido para la cuenta.');
-    if (accountPhone && await auth.phoneExists(accountPhone)) return fail('Ese teléfono ya está asociado a otra cuenta.');
+    if (form.telefono && !accountPhone) return fail('Indica un teléfono válido para la cuenta.', 2);
+    if (accountPhone && await auth.phoneExists(accountPhone)) return fail('Ese teléfono ya está asociado a otra cuenta.', 2);
 
     // Coordenadas (opcionales, del mapa)
     const lat = parseFloat(b.latitude); const lng = parseFloat(b.longitude);
@@ -912,15 +920,6 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
     }
     const is24h = b.is_24h === 'on' ? 1 : 0;
 
-    // Servicios seleccionados (validados contra el catálogo)
-    const selIds = [].concat(b.servicios || []).map((s) => String(s));
-    let validServ = [];
-    if (selIds.length) {
-      const rows = await query('SELECT id FROM services_catalog WHERE activo = 1');
-      const ok = new Set(rows.map((r) => r.id));
-      validServ = selIds.filter((id) => ok.has(id));
-    }
-
     // Crear la ficha de farmacia (pendiente) y el usuario vinculado.
     const phId = 'ph_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await query(
@@ -928,35 +927,39 @@ app.post('/registro', uploadDoc, async (req, res, next) => {
         (id, name, tipo_establecimiento, owner_name, legal_representative, city, address, street, reference_point,
          phone, whatsapp, email, license_number, license_doc, description,
          latitude, longitude, is_24h, weekly_schedule, estado, verified, created_date)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pendiente', 0, NOW())`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,NULL,NULL,?,?,?,?,?,'pendiente',0,NOW())`,
       [phId, form.farmacia, 'farmacia', form.owner_name || form.nombre || null, form.legal_representative || null,
        form.city || null,
        form.address || null, form.street || null, form.reference_point || null,
        tel240(form.ph_phone), tel240(form.ph_whatsapp), form.email,
-       form.license_number, docFile, form.description || null,
+       form.description || null,
        latitude, longitude, is24h, JSON.stringify(weekly)]
     );
-    for (const sid of validServ) {
-      await query('INSERT INTO pharmacy_services (id, farmacia_id, servicio_id, disponible) VALUES (?,?,?,?)',
-        [shortId('sv_'), phId, sid, 'si']);
-    }
-    await auth.createUser({
+    const createdUser = await auth.createUser({
       nombre: form.nombre, email: form.email, password,
       telefono: accountPhone, pharmacy_id: phId,
       rol: 'farmacia', estado: 'pendiente',
     });
-    const badgeReferral = req.session.badgeReferral;
+    const badgeReferral = req.session && req.session.badgeReferral;
     if (badgeReferral && !analyticsOptedOut(req) && Date.now() - Number(badgeReferral.scannedAt) <= 30 * 24 * 60 * 60 * 1000) {
       incrementAnalytics('badge_registration', String(badgeReferral.pharmacyId)).catch((error) => {
         console.error('[analytics] No se pudo atribuir un alta a un distintivo:', error.message);
       });
     }
-    delete req.session.badgeReferral;
-    const phInfo = { name: form.farmacia, city: form.city, license: form.license_number };
+    if (req.session) delete req.session.badgeReferral;
+    const phInfo = { name: form.farmacia, city: form.city };
     const userInfo = { nombre: form.nombre, email: form.email };
     mail.notifyAdminNewPharmacy(phInfo, userInfo).catch(() => {});
     mail.notifyPharmacyRegistered(userInfo, phInfo).catch(() => {});
-    res.render('registro-ok', { title: 'Solicitud recibida · FarmaGuinea' });
+    if (createdUser && req.session) {
+      if (typeof req.session.regenerate === 'function') {
+        await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
+      }
+      req.session.userId = createdUser.id;
+      req.session.authVersion = Number(createdUser.session_version || 0);
+      await auth.touchLastLogin(createdUser.id);
+    }
+    res.render('registro-ok', { title: 'Cuenta creada · FarmaGuinea' });
   } catch (e) { next(e); }
 });
 
@@ -982,16 +985,26 @@ function requirePharmacy(req, res, next) {
   return res.status(400).render('error', { title: 'Sin farmacia', message: 'Tu cuenta no tiene una farmacia vinculada todavía. Contacta con el administrador.' });
 }
 
-function requireInventoryApi(req, res, next) {
+async function requireInventoryApi(req, res, next) {
   if (!req.currentUser) return res.status(401).json({ error: 'Inicia sesión para gestionar el inventario.' });
   if (!req.currentUser.pharmacy_id) return res.status(403).json({ error: 'Tu cuenta no tiene una farmacia vinculada.' });
-  if (req.currentUser.estado !== 'activa') return res.status(403).json({ error: 'Tu cuenta debe estar activa para gestionar el inventario.' });
-  next();
+  try {
+    const rows = await query('SELECT license_doc, verified, estado FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]);
+    if (rows[0] && rows[0].estado === 'desactivada') return res.status(403).json({ error: 'Esta farmacia está desactivada por administración.', code: 'PHARMACY_DISABLED' });
+    const legacyVerified = rows[0] && Number(rows[0].verified) === 1 && ['activa', 'aprobada', 'verificada', 'listada'].includes(String(rows[0].estado || '').toLowerCase());
+    if (!rows[0] || (!rows[0].license_doc && !legacyVerified)) return res.status(403).json({ error: 'Sube el permiso del Ministerio desde Perfil para gestionar el inventario.', code: 'PERMIT_REQUIRED' });
+    return next();
+  } catch (error) { return next(error); }
 }
 
-function requireActiveInventoryPage(req, res, next) {
-  if (req.currentUser.estado === 'activa') return next();
-  return res.status(403).render('error', { title: 'Cuenta no activa', message: 'Tu cuenta debe estar activa para gestionar el inventario.' });
+async function requirePermitForInventoryPage(req, res, next) {
+  try {
+    const rows = await query('SELECT license_doc, verified, estado FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]);
+    if (rows[0] && rows[0].estado === 'desactivada') return res.redirect(303, '/panel?pharmacy=disabled');
+    const legacyVerified = rows[0] && Number(rows[0].verified) === 1 && ['activa', 'aprobada', 'verificada', 'listada'].includes(String(rows[0].estado || '').toLowerCase());
+    if (rows[0] && (rows[0].license_doc || legacyVerified)) return next();
+    return res.redirect(303, '/panel/perfil?permit=required#permiso-sanitario');
+  } catch (error) { return next(error); }
 }
 
 function requireInventoryToken(req, res, next) {
@@ -1093,7 +1106,7 @@ app.post('/api/panel/medicine-suggestions', requireInventoryApi, requireInventor
 });
 
 // ----- Mi stock -----
-app.get('/panel/stock', auth.requireAuth, requirePharmacy, requireActiveInventoryPage, async (req, res, next) => {
+app.get('/panel/stock', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     const phId = req.currentUser.pharmacy_id;
     const stock = await query(
@@ -1114,18 +1127,18 @@ app.get('/panel/stock', auth.requireAuth, requirePharmacy, requireActiveInventor
   } catch (e) { next(e); }
 });
 
-app.post('/panel/stock', auth.requireAuth, requirePharmacy, (req, res) => {
+app.post('/panel/stock', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, (req, res) => {
   res.status(409).render('error', { title: 'Confirma el inventario', message: 'Abre Mi stock y registra la disponibilidad y fecha de caducidad.' });
 });
 
-app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, requireActiveInventoryPage, async (req, res, next) => {
+app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     await query('DELETE FROM pharmacy_stock WHERE id=? AND farmacia_id=? AND is_demo=0', [req.params.id, req.currentUser.pharmacy_id]);
     res.redirect('/panel/stock?ok=borrado');
   } catch (e) { next(e); }
 });
 
-app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, (req, res) => {
+app.post('/panel/stock/:id', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, (req, res) => {
   res.status(409).render('error', { title: 'Confirma el inventario', message: 'Abre Mi stock y registra la disponibilidad y fecha de caducidad.' });
 });
 
@@ -1170,11 +1183,55 @@ app.get('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, nex
       dias: oh.DAYS,
       active: 'cuenta',
       flash: req.query.ok || null,
+      permitFlash: req.query.permit || null,
       error: req.query.error === 'duty'
         ? 'Revisa las fechas: deben pertenecer al mes seleccionado y el final no puede ser anterior al inicio.'
         : req.query.error === 'profile' ? 'Indica el nombre de la farmacia y el de la persona responsable.' : null,
     });
   } catch (e) { next(e); }
+});
+
+app.post('/panel/perfil/permiso', auth.requireAuth, requirePharmacy, uploadDoc, async (req, res, next) => {
+  let uploadedPath = null;
+  try {
+    if (req.uploadError) return res.redirect(303, '/panel/perfil?permit=upload-error#permiso-sanitario');
+    if (!req.file) return res.redirect(303, '/panel/perfil?permit=missing#permiso-sanitario');
+    uploadedPath = path.join(UPLOAD_DIR, path.basename(req.file.filename));
+    const licenseNumber = String(req.body.license_number || '').trim();
+    if (!licenseNumber || licenseNumber.length > 60) {
+      try { fs.unlinkSync(uploadedPath); } catch (error) {}
+      return res.redirect(303, '/panel/perfil?permit=number#permiso-sanitario');
+    }
+    if (!esDocumentoAutorizacionValido(uploadedPath, req.file.mimetype)) {
+      try { fs.unlinkSync(uploadedPath); } catch (error) {}
+      return res.redirect(303, '/panel/perfil?permit=invalid#permiso-sanitario');
+    }
+    const current = await query('SELECT license_doc FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]);
+    if (!current.length) {
+      try { fs.unlinkSync(uploadedPath); } catch (error) {}
+      return res.status(404).render('error', { title: 'Farmacia no encontrada', message: 'No encontramos la farmacia asociada a esta cuenta.' });
+    }
+    if (current[0].license_doc) {
+      try { fs.unlinkSync(uploadedPath); } catch (error) {}
+      return res.redirect(303, '/panel/perfil?permit=already-received#permiso-sanitario');
+    }
+    const saved = await query(
+      "UPDATE pharmacies SET license_number = ?, license_doc = ?, verified = 0 WHERE id = ? AND (license_doc IS NULL OR license_doc = '')",
+      [licenseNumber, req.file.filename, req.currentUser.pharmacy_id]
+    );
+    if (!saved.affectedRows) {
+      try { fs.unlinkSync(uploadedPath); } catch (error) {}
+      return res.redirect(303, '/panel/perfil?permit=already-received#permiso-sanitario');
+    }
+    const ph = (await query('SELECT name, city, license_number FROM pharmacies WHERE id = ? LIMIT 1', [req.currentUser.pharmacy_id]))[0] || {};
+    mail.notifyAdminPermitUploaded(ph, { nombre: req.currentUser.nombre, email: req.currentUser.email }).catch((error) => {
+      console.error('[mail] No se pudo avisar del permiso pendiente:', error.message);
+    });
+    return res.redirect(303, '/panel/perfil?permit=received#permiso-sanitario');
+  } catch (error) {
+    if (uploadedPath) { try { fs.unlinkSync(uploadedPath); } catch (cleanupError) {} }
+    return next(error);
+  }
 });
 
 app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, next) => {
@@ -1294,7 +1351,7 @@ app.post('/panel/cuenta/telefono', auth.requireAuth, requirePharmacy, async (req
 });
 
 // ----- Servicios y precios -----
-app.get('/panel/servicios', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+app.get('/panel/servicios', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     const phId = req.currentUser.pharmacy_id;
     const items = await query(
@@ -1306,7 +1363,7 @@ app.get('/panel/servicios', auth.requireAuth, requirePharmacy, async (req, res, 
   } catch (e) { next(e); }
 });
 
-app.post('/panel/servicios', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+app.post('/panel/servicios', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     const phId = req.currentUser.pharmacy_id;
     const sid = (req.body.servicio_id || '').trim();
@@ -1326,14 +1383,14 @@ app.post('/panel/servicios', auth.requireAuth, requirePharmacy, async (req, res,
   } catch (e) { next(e); }
 });
 
-app.post('/panel/servicios/:id/borrar', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+app.post('/panel/servicios/:id/borrar', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     await query('DELETE FROM pharmacy_services WHERE id=? AND farmacia_id=?', [req.params.id, req.currentUser.pharmacy_id]);
     res.redirect('/panel/servicios?ok=1');
   } catch (e) { next(e); }
 });
 
-app.post('/panel/servicios/:id', auth.requireAuth, requirePharmacy, async (req, res, next) => {
+app.post('/panel/servicios/:id', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     const precio = req.body.precio_xaf ? parseInt(req.body.precio_xaf, 10) : null;
     const horario = (req.body.horario || '').trim() || null;
@@ -1669,7 +1726,11 @@ app.get('/selema', async (req, res, next) => {
        FROM pharmacy_users u LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
        ORDER BY (u.estado='pendiente') DESC, u.created_date DESC LIMIT 200`
     );
-    const c1 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE rol='farmacia' AND estado='activa'"))[0];
+    const c1 = (await query(
+      `SELECT COUNT(*) AS n FROM pharmacy_users u JOIN pharmacies p ON p.id = u.pharmacy_id
+       WHERE u.rol = 'farmacia' AND u.estado = 'activa' AND p.admin_deactivated_at IS NULL
+         AND p.estado IN ('activa','aprobada','verificada','listada')`
+    ))[0];
     const c2 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE rol='farmacia' AND estado='pendiente'"))[0];
     const c3 = (await query('SELECT COUNT(*) AS n FROM pharmacies'))[0];
     const c4 = (await query("SELECT COUNT(*) AS n FROM pharmacy_users WHERE rol='farmacia' AND estado='rechazada'"))[0];
@@ -1677,7 +1738,7 @@ app.get('/selema', async (req, res, next) => {
       `SELECT p.id, p.name, p.tipo_establecimiento, p.owner_name, p.legal_representative,
               p.city, p.address, p.street, p.reference_point, p.latitude, p.longitude,
               p.phone, p.whatsapp, p.email, p.license_number, p.license_doc,
-              p.estado, p.verified,
+              p.estado, p.verified, p.admin_previous_estado, p.admin_deactivated_at,
               (SELECT u.id FROM pharmacy_users u WHERE u.pharmacy_id = p.id AND u.rol = 'farmacia' ORDER BY u.id LIMIT 1) AS account_id,
               (SELECT u.nombre FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_name,
               (SELECT u.email FROM pharmacy_users u WHERE u.pharmacy_id = p.id ORDER BY u.id LIMIT 1) AS account_email,
@@ -1841,18 +1902,58 @@ app.get('/selema/doc/:phId', requireAdminArea, async (req, res, next) => {
   try {
     const rows = await query('SELECT license_doc FROM pharmacies WHERE id = ?', [req.params.phId]);
     if (!rows.length || !rows[0].license_doc) return res.status(404).send('Sin documento');
-    res.set('Content-Type', 'application/pdf');
-    res.set('Content-Disposition', 'inline; filename="autorizacion.pdf"');
+    const fileName = path.basename(rows[0].license_doc);
+    const ext = path.extname(fileName).toLowerCase();
+    const contentType = LICENSE_DOCUMENT_MIME[ext];
+    if (!contentType) return res.status(415).send('Formato de documento no admitido');
+    res.set('Content-Type', contentType);
+    res.set('Content-Disposition', `inline; filename="permiso-sanidad${ext}"`);
     res.set('Cache-Control', 'private, no-store');
-    return res.sendFile(path.join(UPLOAD_DIR, path.basename(rows[0].license_doc)));
+    return res.sendFile(path.join(UPLOAD_DIR, fileName));
   } catch (e) { next(e); }
+});
+
+app.post('/selema/farmacias/:phId/desactivar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
+  try {
+    await query(
+      "UPDATE pharmacies SET admin_previous_estado = estado, estado = 'desactivada', admin_deactivated_at = NOW() WHERE id = ? AND COALESCE(estado, '') <> 'desactivada' AND admin_deactivated_at IS NULL",
+      [req.params.phId]
+    );
+    return res.redirect('/selema?ok=farmacia-desactivada#fg-panel-farmacias');
+  } catch (error) { return next(error); }
+});
+
+app.post('/selema/farmacias/desactivar-todas', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
+  try {
+    await query(
+      "UPDATE pharmacies SET admin_previous_estado = estado, estado = 'desactivada', admin_deactivated_at = NOW() WHERE COALESCE(estado, '') <> 'desactivada' AND admin_deactivated_at IS NULL"
+    );
+    return res.redirect('/selema?ok=todas-desactivadas#fg-panel-farmacias');
+  } catch (error) { return next(error); }
+});
+
+app.post('/selema/farmacias/:phId/reactivar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
+  try {
+    await query(
+      "UPDATE pharmacies SET estado = COALESCE(NULLIF(admin_previous_estado, ''), CASE WHEN verified = 1 THEN 'activa' ELSE 'pendiente' END), admin_previous_estado = NULL, admin_deactivated_at = NULL WHERE id = ? AND estado = 'desactivada' AND admin_deactivated_at IS NOT NULL",
+      [req.params.phId]
+    );
+    return res.redirect('/selema?ok=farmacia-reactivada#fg-panel-farmacias');
+  } catch (error) { return next(error); }
 });
 
 app.post('/selema/usuarios/:id/activar', requireAdminArea, requireAdminCsrf, async (req, res, next) => {
   try {
-    const u = await query("SELECT * FROM pharmacy_users WHERE id = ? AND rol = 'farmacia' AND estado IN ('pendiente','rechazada')", [req.params.id]);
+    const u = await query(
+      `SELECT u.*, p.license_number, p.license_doc, p.admin_deactivated_at FROM pharmacy_users u
+       LEFT JOIN pharmacies p ON p.id = u.pharmacy_id
+       WHERE u.id = ? AND u.rol = 'farmacia' AND u.estado IN ('pendiente','rechazada') LIMIT 1`,
+      [req.params.id]
+    );
     if (u.length) {
-      await query("UPDATE pharmacy_users SET estado='activa', session_version=session_version+1 WHERE id = ?", [u[0].id]);
+      if (u[0].admin_deactivated_at) return res.redirect('/selema?ok=farmacia-desactivada#fg-panel-farmacias');
+      if (!u[0].license_number || !u[0].license_doc) return res.redirect('/selema?ok=permiso-pendiente');
+      await query("UPDATE pharmacy_users SET estado='activa', session_version=CASE WHEN estado='rechazada' THEN session_version+1 ELSE session_version END WHERE id = ?", [u[0].id]);
       let ph = null;
       if (u[0].pharmacy_id) {
         await query("UPDATE pharmacies SET estado='activa', verified=1 WHERE id = ?", [u[0].pharmacy_id]);
@@ -1888,6 +1989,7 @@ app.post('/selema/usuarios/:id/rechazar', requireAdminArea, requireAdminCsrf, as
       if (user.pharmacy_id) {
         await query(
           `UPDATE pharmacies SET estado='rechazada', verified=0 WHERE id = ?
+           AND admin_deactivated_at IS NULL
            AND NOT EXISTS (SELECT 1 FROM pharmacy_users active_user WHERE active_user.pharmacy_id = pharmacies.id AND active_user.rol = 'farmacia' AND active_user.estado = 'activa')`,
           [user.pharmacy_id]
         );
@@ -1905,6 +2007,7 @@ app.post('/selema/usuarios/:id/reabrir', requireAdminArea, requireAdminCsrf, asy
       if (users[0].pharmacy_id) {
         await query(
           `UPDATE pharmacies SET estado='pendiente', verified=0 WHERE id = ?
+           AND admin_deactivated_at IS NULL
            AND NOT EXISTS (SELECT 1 FROM pharmacy_users active_user WHERE active_user.pharmacy_id = pharmacies.id AND active_user.rol = 'farmacia' AND active_user.estado = 'activa')`,
           [users[0].pharmacy_id]
         );

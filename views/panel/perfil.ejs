@@ -8,6 +8,33 @@
   <% if (flash) { %><div class="note" style="margin-bottom:14px">✓ Cambios guardados.</div><% } %>
   <% if (typeof error !== 'undefined' && error) { %><div class="alert urgente" role="alert" style="margin-bottom:14px"><%= error %></div><% } %>
 
+  <section class="permit-onboarding" id="permiso-sanitario" aria-labelledby="permit-onboarding-title">
+    <div>
+      <h2 id="permit-onboarding-title">Autorización sanitaria</h2>
+      <% if (pharmacy.license_doc || Number(pharmacy.verified) === 1) { %>
+        <p><strong><%= Number(pharmacy.verified) === 1 ? 'Permiso verificado' : 'Permiso recibido' %></strong><br><span><%= Number(pharmacy.verified) === 1 ? 'Tu farmacia está verificada.' : 'Administración revisará el documento. Ya puedes preparar tu stock y servicios.' %></span></p>
+        <p class="permit-onboarding-number">N.º <%= pharmacy.license_number || '—' %></p>
+      <% } else { %>
+        <p><strong>Sube el permiso para empezar</strong><br><span>Al adjuntarlo podrás editar stock y servicios. Tu farmacia seguirá privada hasta que administración lo apruebe.</span></p>
+        <% if (typeof permitFlash !== 'undefined' && permitFlash) { %>
+          <div class="alert <%= permitFlash === 'received' ? '' : 'urgente' %>" role="status" style="margin:10px 0">
+            <%= permitFlash === 'received' ? 'Permiso recibido. Administración lo revisará; ya puedes gestionar stock y servicios.' : permitFlash === 'number' ? 'Indica el número de autorización del Ministerio.' : permitFlash === 'invalid' ? 'El archivo no parece un permiso PDF, PNG, JPG o WEBP válido.' : permitFlash === 'missing' ? 'Adjunta una copia del permiso para continuar.' : permitFlash === 'upload-error' ? 'No se pudo aceptar el archivo. Usa PDF, PNG, JPG o WEBP de hasta 3 MB.' : permitFlash === 'already-received' ? 'Ya recibimos un permiso para esta farmacia.' : 'Revisa los datos y el archivo del permiso.' %>
+          </div>
+        <% } %>
+        <form class="permit-upload-form" method="post" action="/panel/perfil/permiso" enctype="multipart/form-data">
+          <label class="fld">Número de autorización *
+            <input class="inp" name="license_number" required maxlength="60" autocomplete="off" placeholder="Ej.: MS-2025-00123">
+          </label>
+          <label class="fld">Documento del permiso *
+            <input class="inp permit-file-input" name="documento" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp">
+            <small class="muted">PDF, PNG, JPG o WEBP · Máximo 3 MB</small>
+          </label>
+          <button class="btn wa" type="submit">Subir permiso</button>
+        </form>
+      <% } %>
+    </div>
+  </section>
+
   <form method="post" action="/panel/perfil" class="profile-form">
 
     <!-- Datos esenciales -->
@@ -29,11 +56,6 @@
       <% if (pharmacy.city && !cities.some(function(c){ return c.name === pharmacy.city; })) { %>
         <p class="muted small" style="margin:0">La ciudad guardada no figura en la lista. Selecciona una ciudad disponible para guardar los cambios.</p>
       <% } %>
-      <div class="profile-permit-card">
-        <span>Permiso del Ministerio de Sanidad</span>
-        <strong><%= pharmacy.license_number || 'N\u00famero no registrado' %></strong>
-        <small><%= Number(pharmacy.verified) === 1 ? 'Permiso verificado por administraci\u00f3n.' : 'Pendiente de revisi\u00f3n administrativa.' %> <%= pharmacy.license_doc ? 'Documento recibido.' : 'No consta un documento adjunto.' %></small>
-      </div>
       <label class="fld">Barrio <span class="muted small">(opcional)</span>
         <input class="inp" name="street" maxlength="255" value="<%= pharmacy.street || '' %>">
       </label>

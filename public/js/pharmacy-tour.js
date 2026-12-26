@@ -6,9 +6,15 @@
   try { if (localStorage.getItem(key)) return; } catch { return; }
   const steps = [
     ['welcome', 'Este es el inicio de tu panel. Desde aquí puedes abrir cada área de tu farmacia.'],
-    ['stock', 'En Stock añade medicamentos del catálogo, registra su caducidad y actualiza cantidades y precios.'],
-    ['profile', 'En Perfil mantén tus datos al día y confirma cada mes las guardias que te corresponden.'],
-    ['services', 'En Servicios publica lo que ofrece tu farmacia y sus precios.'],
+    ['profile', root.dataset.tourPermit === 'yes'
+      ? 'En Perfil mantén tus datos al día y confirma cada mes las guardias que te corresponden.'
+      : 'Empieza aquí: sube el permiso del Ministerio. Cuando lo recibamos, podrás gestionar stock y servicios.'],
+    ['stock', root.dataset.tourPermit === 'yes'
+      ? 'En Stock añade medicamentos del catálogo, registra su caducidad y actualiza cantidades y precios.'
+      : 'Al subir el permiso sanitario desde Perfil, se habilitará aquí la gestión de medicamentos y productos.'],
+    ['services', root.dataset.tourPermit === 'yes'
+      ? 'En Servicios publica lo que ofrece tu farmacia y sus precios.'
+      : 'Cuando subas el permiso, también podrás configurar aquí los servicios de tu farmacia.'],
   ];
   let index = 0;
   const overlay = document.createElement('div');
