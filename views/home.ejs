@@ -65,40 +65,51 @@
 </div>
 
 <section class="hero home-hero">
-  <div class="home-search-copy">
-    <h1>¿Qué necesitas?</h1>
-  </div>
+  <div class="home-content">
+    <div class="home-search-copy">
+      <h1>Encuentra tus medicamentos cerca de ti</h1>
+    </div>
 
-  <div class="home-search-panel">
-    <div class="search-wrap" data-search data-max-terms="<%= maxSearchTerms %>">
-      <div class="search-autocomplete">
-        <form id="home-medicine-search" class="search" action="/medicamentos" method="get" autocomplete="off">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>
-          </svg>
-          <input name="q" data-search-input type="search" enterkeyhint="search" placeholder="Ej. paracetamol o leche" autocomplete="off"
-            aria-label="Buscar medicamentos y productos" aria-autocomplete="list" aria-controls="medicine-search-suggestions" aria-expanded="false">
-          <button class="search-add" type="button" data-search-add>Añadir</button>
-        </form>
-        <div id="medicine-search-suggestions" class="search-suggestions hidden" data-search-suggestions role="listbox" aria-label="Sugerencias de búsqueda"></div>
+    <div class="home-search-panel">
+      <div class="search-wrap" data-search data-max-terms="<%= maxSearchTerms %>">
+        <div class="home-search-controls">
+          <div class="search-autocomplete">
+            <form id="home-medicine-search" class="search" action="/medicamentos" method="get" autocomplete="off">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>
+              </svg>
+              <input name="q" data-search-input type="search" enterkeyhint="search" placeholder="Nombre del medicamento o producto" autocomplete="off"
+                aria-label="Buscar medicamentos y productos" aria-autocomplete="list" aria-controls="medicine-search-suggestions" aria-expanded="false">
+              <button class="search-add" type="button" data-search-add>Añadir</button>
+            </form>
+            <div id="medicine-search-suggestions" class="search-suggestions hidden" data-search-suggestions role="listbox" aria-label="Sugerencias de búsqueda"></div>
+          </div>
+          <div class="search-actions">
+            <button class="btn" type="submit" form="home-medicine-search">Buscar</button>
+          </div>
+        </div>
+        <ul class="search-selected hidden" data-search-selected aria-label="Artículos añadidos"></ul>
+        <div class="chips" aria-label="Búsquedas rápidas">
+          <a class="chip" href="/medicamentos?q=paracetamol">Paracetamol</a>
+          <a class="chip" href="/medicamentos?sintoma=fiebre">Fiebre</a>
+          <a class="chip" href="/medicamentos?sintoma=acidez">Acidez</a>
+        </div>
+        <p class="search-status" data-search-status role="status" aria-live="polite"></p>
+        <div class="history hidden" data-history></div>
       </div>
-      <ul class="search-selected hidden" data-search-selected aria-label="Artículos añadidos"></ul>
-      <div class="search-actions">
-        <button class="btn" type="submit" form="home-medicine-search">Buscar</button>
-      </div>
-      <div class="chips" style="margin-top:14px" aria-label="Búsquedas rápidas">
-        <a class="chip" href="/farmacias?guardia=1">De guardia hoy</a>
-        <a class="chip" href="/medicamentos?q=paracetamol">Paracetamol</a>
-        <a class="chip" href="/medicamentos?sintoma=fiebre">Fiebre</a>
-        <a class="chip" href="/medicamentos?sintoma=acidez">Acidez</a>
-      </div>
-      <p class="search-status" data-search-status role="status" aria-live="polite"></p>
-      <div class="history hidden" data-history></div>
     </div>
   </div>
 </section>
 
 <div class="home-sections">
+  <a class="home-duty-link" href="/farmacias?guardia=1" aria-label="Ver farmacias de guardia hoy">
+    <span class="home-duty-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </span>
+    <span><strong>Farmacias de guardia</strong><small>Consulta cuáles están de guardia hoy</small></span>
+    <span class="home-duty-arrow" aria-hidden="true">→</span>
+  </a>
+
   <section class="home-pharmacies" aria-labelledby="home-pharmacies-title">
     <div class="home-section-heading">
       <div>
@@ -107,13 +118,14 @@
       </div>
       <a class="home-section-link" href="/farmacias">Ver todas <span aria-hidden="true">→</span></a>
     </div>
-    <% if (location && pharmacies.length) { %>
+    <% var publicPharmacies = pharmacies.filter(function(pharmacy){ return pharmacy.estado !== 'demo'; }); %>
+    <% if (location && publicPharmacies.length) { %>
       <ul class="home-pharmacy-list">
-        <% pharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; %>
+        <% publicPharmacies.forEach(function(pharmacy){ var status = pharmacy.estadoCalc || {}; %>
           <li>
             <a class="home-pharmacy-item" href="/farmacias/<%= pharmacy.id %>">
               <span class="home-pharmacy-main">
-                <strong><%= pharmacy.name %><% if (pharmacy.estado === 'demo') { %> <span class="demo-badge">Demo</span><% } %></strong>
+                <strong><%= pharmacy.name %></strong>
                 <span><%= pharmacy.street || pharmacy.address || 'Dirección no indicada' %></span>
               </span>
               <span class="home-pharmacy-meta">
@@ -136,7 +148,7 @@
       <strong>¿Tienes una farmacia?</strong>
       <p>Únete gratis y ayuda a más personas a encontrarte.</p>
     </div>
-    <a class="btn ghost" href="/publica">Conocer FarmaGuinea</a>
+    <a class="btn" href="/registro">Registrar farmacia</a>
   </section>
 </div>
 

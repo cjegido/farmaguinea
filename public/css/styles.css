@@ -1030,3 +1030,67 @@ body{-webkit-tap-highlight-color:transparent}
 
 /* FarmaGuinea brand assets */
 @media (min-width:880px){.hdr .brand-logo{width:220px;max-width:220px;flex-basis:220px}}
+
+/* Inicio: búsqueda clara y directorio responsive */
+.app.app--home{width:100%;max-width:1200px}
+.hero.home-hero{padding:0;background:#eff8f3}
+.home-content{width:min(100%,1200px);margin:0 auto;padding:26px 16px 20px}
+.home-search-copy{max-width:none;margin:0 0 15px;text-align:left}
+.hero.home-hero .home-search-copy h1{max-width:900px;margin:0;font-size:clamp(1.9rem,5vw,2.8rem);font-weight:750;letter-spacing:-.045em;line-height:1.12}
+.home-search-panel{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.home-search-panel .search-autocomplete{min-width:0}
+.home-search-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px}
+.home-search-panel .search{min-height:54px;padding:11px 13px;border:1px solid var(--border);border-radius:12px;box-shadow:none}
+.home-search-panel .search-actions{margin:0}
+.home-search-panel .search-actions .btn{width:auto;min-width:112px;min-height:54px;padding:12px 20px;border-radius:12px}
+.home-search-panel .search-selected{margin-top:10px}
+.home-search-panel .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px!important}
+.home-search-panel .chip{min-height:34px;padding:6px 11px;font-size:.8rem}
+.home-search-panel .search-status{margin-top:7px}
+.home-sections{display:grid;gap:12px;width:min(100%,1200px);max-width:none;margin:0 auto;padding:16px 16px 26px}
+.home-duty-link{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 15px;border:1px solid #cfe8db;border-radius:13px;background:#f7fbf8;color:var(--fg)}
+.home-duty-link:hover{border-color:#a8d5bd;background:#f2faf5;text-decoration:none}
+.home-duty-link:focus-visible,.home-pharmacy-item:focus-visible{outline:3px solid #75c49b;outline-offset:3px}
+.home-duty-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:var(--primary-tint);color:var(--primary);font-size:.78rem;font-weight:800}
+.home-duty-link>span:nth-child(2){display:grid;gap:1px;min-width:0;flex:1}
+.home-duty-link strong{font-size:.9rem}
+.home-duty-link small{color:var(--muted);font-size:.78rem}
+.home-duty-arrow{flex:0 0 auto;color:var(--primary);font-size:1.15rem}
+.home-pharmacies{min-width:0;padding:15px;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(11,83,56,.035)}
+.home-section-heading{align-items:center;margin-bottom:0}
+.home-section-heading h2{font-size:1.05rem}
+.home-pharmacy-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:12px 0 0;padding:0;border:0;list-style:none}
+.home-pharmacy-list li{min-width:0;border:0}
+.home-pharmacy-item{display:flex;height:100%;min-width:0;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;padding:13px;border:1px solid var(--border);border-radius:11px;background:#fff}
+.home-pharmacy-item:hover{border-color:#b9d9c7;color:var(--fg);text-decoration:none}
+.home-pharmacy-main{width:100%;gap:4px}
+.home-pharmacy-main strong{white-space:normal;overflow-wrap:anywhere}
+.home-pharmacy-main>span{white-space:normal;overflow-wrap:anywhere}
+.home-pharmacy-meta{justify-items:start;gap:4px;font-size:.74rem}
+.home-pharmacy-empty{margin:12px 0 0;padding:11px 0 0;border-top:1px solid var(--border);line-height:1.45}
+.home-pharmacy-invite{min-width:0;gap:12px;margin:0;padding:12px 15px;border-radius:13px}
+.home-pharmacy-invite .btn{min-height:42px;padding:9px 14px;font-size:.82rem;white-space:nowrap}
+@media(min-width:600px){
+  .home-content{padding:34px 26px 22px}
+  .home-sections{padding:18px 26px 30px}
+  .home-pharmacy-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:880px){
+  .hero.home-hero{padding:0}
+  .home-content{padding:38px 34px 24px}
+  .home-search-copy{margin-bottom:18px}
+  .home-search-panel .search{min-height:56px;padding-inline:15px}
+  .home-search-panel .search-actions .btn{min-width:128px;min-height:56px}
+  .home-sections{gap:14px;padding:18px 34px 34px}
+  .home-pharmacies{padding:17px}
+  .home-pharmacy-item{min-height:116px}
+}
+@media(min-width:1024px){
+  .home-pharmacy-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+}
+@media(max-width:599px){
+  .home-search-controls{grid-template-columns:minmax(0,1fr);gap:8px}
+  .home-search-panel .search-actions .btn{width:100%;min-height:48px}
+  .home-pharmacy-invite{align-items:stretch;flex-direction:column}
+  .home-pharmacy-invite .btn{width:100%;text-align:center}
+}

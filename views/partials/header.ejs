@@ -17,7 +17,7 @@
   <% if (typeof extraCss !== 'undefined' && Array.isArray(extraCss)) { extraCss.forEach(function(href){ %><link rel="stylesheet" href="<%= href %>"><% }); } %>
 </head>
 <body data-offline-city="<%= typeof location !== 'undefined' && location ? location.city : '' %>">
-<div class="app<%= typeof privatePanel !== 'undefined' && privatePanel ? ' app--private-panel' : '' %>">
+<div class="app<%= typeof privatePanel !== 'undefined' && privatePanel ? ' app--private-panel' : '' %><%= typeof active !== 'undefined' && active === 'home' ? ' app--home' : '' %>">
   <% var headerHasLocation = (typeof active !== 'undefined' && active === 'home') || (typeof showLocation !== 'undefined' && showLocation); %>
   <header class="hdr<%= headerHasLocation ? ' hdr--location' : '' %>">
     <a class="brand" href="<%= typeof privatePanel !== 'undefined' && privatePanel ? '/panel' : '/' %>">
