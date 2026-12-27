@@ -58,6 +58,7 @@
         <span class="registration-password"><input class="inp" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" data-registration-password><button type="button" class="registration-password-toggle" data-password-toggle aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span>
       </label>
       <p class="registration-review-note">Guarda tus datos de acceso en un lugar seguro. Después del registro entrarás al panel para subir el permiso sanitario.</p>
+      <label class="registration-consent"><input type="checkbox" name="legal_acceptance" value="1" required <%= f.legalAccepted ? 'checked' : '' %>><span>He leído la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a> y acepto los <a href="/terminos" target="_blank" rel="noopener">Términos de uso</a>.</span></label>
 
       <div class="registration-actions">
         <button class="btn registration-back" type="button" data-registration-back>← Volver</button>
@@ -66,6 +67,7 @@
     </section>
   </form>
 
+  <p class="registration-legal"><a href="/privacidad">Política de privacidad</a> · <a href="/terminos">Términos de uso</a></p>
   <p class="registration-login">¿Ya tienes una cuenta? <a href="/acceder">Inicia sesión</a></p>
 </section>
 

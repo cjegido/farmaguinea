@@ -903,6 +903,7 @@ app.post('/registro', async (req, res, next) => {
       nombre: (b.nombre || '').trim(),
       email: (b.email || '').trim().toLowerCase(),
       telefono: (b.telefono || '').trim(),
+      legalAccepted: b.legal_acceptance === '1',
     };
     const password = b.password || '';
     const fail = async (msg, step = 1) => {
@@ -914,6 +915,7 @@ app.post('/registro', async (req, res, next) => {
     if (!locations.findCity(form.city, await getCities())) return fail('Selecciona una ciudad disponible para tu farmacia.', 1);
     if (form.ph_phone && !auth.normalizePhone(tel240(form.ph_phone))) return fail('Indica un teléfono de contacto válido.', 1);
     if (!form.nombre || !form.email || !password) return fail('Completa los datos de tu cuenta.', 2);
+    if (!form.legalAccepted) return fail('Acepta los términos de uso para crear la cuenta.', 2);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return fail('Indica un correo electrónico válido.', 2);
     if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.', 2);
     const exists = await auth.findUserByEmail(form.email);
@@ -2091,6 +2093,16 @@ app.get('/mis-listas', (req, res) => res.redirect('/'));
 
 app.get('/publica', (req, res) => {
   res.render('publica', { title: 'Acceso de farmacias · FarmaGuinea', active: 'farmacias' });
+});
+
+app.get('/privacidad', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.render('privacidad', { title: 'Política de privacidad · FarmaGuinea' });
+});
+
+app.get('/terminos', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.render('terminos', { title: 'Términos de uso · FarmaGuinea' });
 });
 
 // ---------- API JSON (opcional) ----------
