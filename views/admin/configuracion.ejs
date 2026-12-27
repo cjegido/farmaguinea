@@ -1,0 +1,22 @@
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin }) %>
+<section class="admin-page-heading"><div><p class="admin-eyebrow">SISTEMA</p><h1>Configuración</h1><p class="admin-muted">Herramientas técnicas para revisar servicios de FarmaGuinea.</p></div></section>
+<section class="admin-surface admin-settings-card">
+  <div class="admin-section-heading"><div><h2>Prueba de notificaciones push</h2><p>Envía una notificación a los seguidores de una farmacia. Úsalo solo para diagnóstico.</p></div></div>
+  <% if (pushTestResult) { %><div class="admin-alert <%= ['sent','partial'].includes(pushTestResult.status) ? 'is-success' : 'is-warning' %>" role="status">
+    <% if (pushTestResult.status === 'sent') { %>Enviada a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>.
+    <% } else if (pushTestResult.status === 'partial') { %>Enviada a <%= pushTestResult.sent %> de <%= pushTestResult.subscriberCount %> seguidores de <%= pushTestResult.pharmacyName %>; fallos: <%= pushTestResult.failed %>.
+    <% } else if (pushTestResult.status === 'no-subscribers') { %><%= pushTestResult.pharmacyName %> no tiene suscriptores.
+    <% } else if (pushTestResult.status === 'not-found') { %>No se encontró la farmacia seleccionada.
+    <% } else if (pushTestResult.status === 'rate-limited') { %>Espera un minuto antes de otra prueba.
+    <% } else { %>No se pudo enviar. Revisa los registros del servidor.<% } %>
+  </div><% } %>
+  <% if (pharmaciesForPushTest.length) { %>
+    <form method="post" action="/selema/notificaciones/test" class="admin-settings-form" onsubmit="return confirm('Se enviará una notificación de prueba a todos los seguidores de la farmacia. ¿Continuar?')">
+      <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><input type="hidden" name="push_test_token" value="<%= pushTestToken %>">
+      <label>Farmacia<select name="pharmacy_id" required><option value="">Selecciona una farmacia</option><% pharmaciesForPushTest.forEach(function(pharmacy){ %><option value="<%= pharmacy.id %>"><%= pharmacy.name %> · <%= pharmacy.follower_count %> seguidores</option><% }) %></select></label>
+      <button type="submit" class="admin-button admin-button-primary">Enviar prueba</button>
+    </form>
+  <% } else { %><p class="admin-empty-inline">No hay farmacias públicas disponibles para la prueba.</p><% } %>
+</section>
+<section class="admin-surface admin-settings-card"><div class="admin-section-heading"><div><h2>Geolocalización de país</h2><p>El país se registra como conteo diario cuando llega `CF-IPCountry` desde Cloudflare.</p></div><a href="/selema/estadisticas">Abrir estadísticas →</a></div><p class="admin-muted">Activa <strong>Network → IP Geolocation</strong> en Cloudflare, o el Managed Transform “Add visitor location headers”, y verifica que el registro DNS de farmaguinea.com esté proxied. La Home de estadísticas mostrará cuántas cargas llegaron sin encabezado válido. No se guardan IP ni ubicación precisa.</p></section>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>

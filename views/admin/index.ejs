@@ -1,421 +1,47 @@
-<%- include('../partials/admin-header', { title: (typeof title !== 'undefined' ? title : 'Administración'), isAdmin:true, adminLayout:true }) %>
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin }) %>
+<section class="admin-page-heading">
+  <div><p class="admin-eyebrow">OPERACIONES</p><h1>Resumen</h1><p class="admin-muted">Estado actual de la red y revisiones que requieren atención.</p></div>
+  <a class="admin-primary-link" href="/selema/farmacias">Gestionar farmacias <span aria-hidden="true">→</span></a>
+</section>
 
-<%
-  const listaUsuarios = (typeof usuarios !== 'undefined' && Array.isArray(usuarios)) ? usuarios : [];
-  const listaFarmacias = (typeof farmacias !== 'undefined' && Array.isArray(farmacias)) ? farmacias : [];
-  const listaPendientes = (typeof pendientes !== 'undefined' && Array.isArray(pendientes)) ? pendientes : [];
-  const statsObj = (typeof stats !== 'undefined' && stats) ? stats : {};
-  const pushResult = (typeof pushTestResult !== 'undefined') ? pushTestResult : null;
-  const pushToken = (typeof pushTestToken !== 'undefined') ? pushTestToken : '';
-  const pushPharmacies = (typeof pharmaciesForPushTest !== 'undefined' && Array.isArray(pharmaciesForPushTest)) ? pharmaciesForPushTest : [];
-  const flashMsg = (typeof flash !== 'undefined') ? flash : null;
+<% if (flash === 'permiso-pendiente') { %><p class="admin-alert is-warning" role="status">No se puede aprobar: primero revisa y valida el permiso sanitario.</p><% } %>
 
-  const cuentasOperativas = listaUsuarios.filter(u => ((u && u.rol) || '').toLowerCase() !== 'admin');
-  const cuentasAdmin = listaUsuarios.filter(u => ((u && u.rol) || '').toLowerCase() === 'admin');
+<section class="admin-metrics" aria-label="Resumen operativo">
+  <a class="admin-metric admin-metric-attention" href="/selema/farmacias?estado=pendiente">
+    <span>Solicitudes pendientes</span><strong><%= Number(stats.pending_accounts) || 0 %></strong><small>Requieren revisión</small>
+  </a>
+  <a class="admin-metric" href="/selema/farmacias?estado=permiso-pendiente">
+    <span>Permisos por revisar</span><strong><%= Number(stats.pending_documents) || 0 %></strong><small>Documento recibido, aún sin validar</small>
+  </a>
+  <a class="admin-metric" href="/selema/farmacias?estado=activa">
+    <span>Farmacias activas</span><strong><%= Number(stats.active_pharmacies) || 0 %></strong><small>Publicadas actualmente</small>
+  </a>
+  <a class="admin-metric" href="/selema/farmacias">
+    <span>Total de fichas</span><strong><%= Number(stats.total_pharmacies) || 0 %></strong><small>Incluye fichas sin cuenta</small>
+  </a>
+</section>
 
-  const kpiPendientes = (statsObj.pendientes != null) ? statsObj.pendientes : listaPendientes.length;
-  const kpiActivas = (statsObj.activas != null)
-    ? statsObj.activas
-    : listaFarmacias.filter(ph => ['activa', 'aprobada'].includes(((ph && ph.estado) || '').toLowerCase())).length;
-  const kpiFarmacias = (statsObj.farmacias != null) ? statsObj.farmacias : listaFarmacias.length;
-
-  const initialTab = pushResult ? 'push' : 'resumen';
-%>
-
-<div class="fg-shell">
-  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-resumen"      <%= initialTab === 'resumen'      ? 'checked' : '' %>>
-  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-aprobaciones" <%= initialTab === 'aprobaciones' ? 'checked' : '' %>>
-  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-farmacias"   <%= initialTab === 'farmacias'    ? 'checked' : '' %>>
-  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-cuentas"     <%= initialTab === 'cuentas'      ? 'checked' : '' %>>
-  <input class="fg-radio" type="radio" name="fg_tab" id="fg-tab-push"        <%= initialTab === 'push'         ? 'checked' : '' %>>
-
-  <aside class="fg-sidebar" aria-label="Navegación de administración">
-    <nav class="fg-nav">
-      <label for="fg-tab-resumen" class="fg-nav-item" id="fg-nav-resumen">• Resumen</label>
-      <label for="fg-tab-aprobaciones" class="fg-nav-item" id="fg-nav-aprobaciones">
-        • Aprobaciones
-        <% if (listaPendientes.length) { %><span class="fg-pill"><%= listaPendientes.length %></span><% } %>
-      </label>
-      <label for="fg-tab-farmacias" class="fg-nav-item" id="fg-nav-farmacias">
-        • Farmacias (<%= listaFarmacias.length %>)
-      </label>
-      <label for="fg-tab-cuentas" class="fg-nav-item" id="fg-nav-cuentas">
-        • Cuentas (<%= cuentasOperativas.length %>)
-      </label>
-      <a class="fg-nav-item" href="/selema/codigos-qr">• Distintivos QR</a>
-      <a class="fg-nav-item" href="/selema/medicamentos/sugerencias">• Nombres de medicamentos</a>
-      <a class="fg-nav-item" href="/selema/estadisticas">• Estadísticas</a>
-
-      <hr class="fg-nav-sep">
-
-      <label for="fg-tab-push" class="fg-nav-item" id="fg-nav-push">• Push Test</label>
-      <form method="post" action="/selema/salir" class="fg-nav-logout">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="fg-nav-item fg-nav-exit" type="submit">• Salir</button></form>
-    </nav>
-  </aside>
-
-  <div class="fg-main">
-    <header class="fg-topbar">
-      <div>
-        <h1>Administración</h1>
-        <p class="muted small">Aprueba farmacias, revisa documentos y gestiona cuentas.</p>
-      </div>
-      <div class="fg-topbar-actions">
-        <input id="fgSearch" class="inp fg-search" type="search" placeholder="Buscar..." aria-label="Buscar farmacia, ciudad o cuenta">
-        <button type="button" class="btn" id="fgExportCsv">+ Exportar</button>
-      </div>
-    </header>
-
-    <% if (flashMsg) { %>
-      <div class="note" role="status" style="margin-bottom:14px">
-        <% if (flashMsg === 'rechazada') { %>Solicitud rechazada; la farmacia ya no aparece en el sitio público.
-        <% } else if (flashMsg === 'reabierta') { %>Solicitud reabierta y devuelta a revisión.
-        <% } else if (flashMsg === 'reactivada') { %>Cuenta reactivada.
-        <% } else { %>Cambios guardados.<% } %>
-      </div>
-    <% } %>
-
-    <section class="fg-kpis" aria-label="Indicadores">
-      <label for="fg-tab-aprobaciones" class="fg-kpi">
-        <b><%= kpiPendientes %></b>
-        <span>Pendientes</span>
-      </label>
-      <label for="fg-tab-farmacias" class="fg-kpi">
-        <b><%= kpiActivas %></b>
-        <span>Activas</span>
-      </label>
-      <label for="fg-tab-farmacias" class="fg-kpi">
-        <b><%= kpiFarmacias %></b>
-        <span>Farmacias</span>
-      </label>
-    </section>
-
-    <div class="fg-shortcuts">
-      <span class="muted small">Atajos:</span>
-      <a class="btn" href="/selema/estadisticas">Estadísticas del sitio →</a>
-      <a class="btn" href="/selema/codigos-qr">QR →</a>
-      <a class="btn" href="/selema/medicamentos/sugerencias">Revisar nombres de medicamentos →</a>
+<div class="admin-overview-grid">
+  <section class="admin-surface">
+    <div class="admin-section-heading"><div><h2>Prioridad de revisión</h2><p>Empieza por las solicitudes y documentos pendientes.</p></div><a href="/selema/farmacias?estado=pendiente">Abrir cola →</a></div>
+    <div class="admin-priority-list">
+      <a href="/selema/farmacias?estado=pendiente"><span class="admin-priority-icon">01</span><span><strong>Solicitudes de farmacia</strong><small>Comprueba identidad, ficha y autorización sanitaria.</small></span><span class="admin-priority-count"><%= Number(stats.pending_accounts) || 0 %></span></a>
+      <a href="/selema/farmacias?estado=permiso-pendiente"><span class="admin-priority-icon">02</span><span><strong>Permisos recibidos</strong><small>Valida el documento antes de aprobar una cuenta.</small></span><span class="admin-priority-count"><%= Number(stats.pending_documents) || 0 %></span></a>
     </div>
-
-    <section class="fg-panel" id="fg-panel-resumen">
-      <div class="fg-panel-head">
-        <h2 class="section-title">Tabla / Lista filtrable</h2>
-        <select id="fgEstadoFilter" class="inp fg-filter-select" aria-label="Filtrar por estado">
-          <option value="">Todos los estados</option>
-          <option value="pendiente">Pendiente</option>
-          <option value="activa">Activa</option>
-          <option value="desactivada">Desactivada</option>
-          <option value="suspendida">Suspendida</option>
-          <option value="rechazada">Rechazada</option>
-          <option value="sin-cuenta">Sin cuenta</option>
-        </select>
-      </div>
-
-      <% if (!listaFarmacias.length) { %>
-        <div class="empty">Todavía no hay farmacias registradas.</div>
-      <% } else { %>
-        <div class="fg-table-wrap">
-          <table class="fg-table" id="fgPharmaciesTable">
-            <thead>
-              <tr>
-                <th>Farmacia</th>
-                <th>Ciudad</th>
-                <th>Estado</th>
-                <th>Doc</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% listaFarmacias.forEach(function(ph){ %>
-                <% const est = ph.admin_deactivated_at || String(ph.estado || '').toLowerCase() === 'desactivada' ? 'desactivada' : String(ph.account_status || ph.estado || 'sin-cuenta').toLowerCase(); %>
-                <% const isActiva = ['activa', 'aprobada', 'verificada', 'listada', 'demo'].includes(est); %>
-                <% const ciudad = (ph && (ph.city || ph.address)) || '—'; %>
-                <tr
-                  data-search="<%= [ph.name, ph.city, ph.address, ph.owner_name, ph.license_number, ph.email, ph.account_email].filter(Boolean).join(' ').toLowerCase() %>"
-                  data-estado="<%= est %>"
-                  data-csv-name="<%= ph.name || '' %>"
-                  data-csv-city="<%= ciudad %>"
-                  data-csv-estado="<%= est %>"
-                  data-csv-license="<%= ph.license_number || '' %>"
-                >
-                  <td>
-                    <strong><%= ph.name %></strong>
-                    <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
-                    <details class="fg-row-details">
-                      <summary>Detalles</summary>
-                      <div class="small muted">
-                        Titular: <%= ph.owner_name || 'No indicado' %> · Rep.: <%= ph.legal_representative || 'No indicado' %><br>
-                        Permiso: <%= ph.license_number || 'No indicado' %> · Tel: <%= ph.phone || '—' %> · WA: <%= ph.whatsapp || '—' %><br>
-                        Cuenta: <%= ph.account_name || 'Sin usuario' %> <%= ph.account_email ? '(' + ph.account_email + ')' : '' %>
-                      </div>
-                    </details>
-                  </td>
-                  <td><%= ciudad %></td>
-                  <td>
-                    <span class="badge <%= est === 'activa' ? 'open' : est === 'pendiente' || est === 'sin-cuenta' ? 'unknown' : 'closed' %>">
-                      <%= isActiva && est !== 'activa' ? (est === 'demo' ? 'Prueba' : 'Activa') : est === 'activa' ? 'Activa' : est === 'pendiente' ? 'Pendiente' : est === 'suspendida' ? 'Suspendida' : est === 'desactivada' ? 'Desactivada' : est === 'rechazada' ? 'Rechazada' : 'Sin cuenta' %>
-                    </span>
-                  </td>
-                  <td>
-                    <% if (ph.license_doc) { %>
-                      <a class="fg-link" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">Ver permiso</a>
-                    <% } else { %>
-                      <span class="muted small">—</span>
-                    <% } %>
-                  </td>
-                  <td class="fg-actions-cell">
-                    <% if (est === 'pendiente' && ph.account_id) { %>
-                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/activar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit" <%= ph.license_doc && ph.license_number ? '' : 'disabled title="Falta subir el permiso sanitario"' %>>Aprobar</button></form>
-                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud y ocultar su ficha pública?')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Rechazar</button></form>
-                    <% } else if (est === 'activa' && ph.account_id) { %>
-                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/suspender" onsubmit="return confirm('¿Suspender la cuenta de esta farmacia?')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm" type="submit">Suspender</button></form>
-                    <% } else if (est === 'suspendida' && ph.account_id) { %>
-                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reactivar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit">Reactivar</button></form>
-                    <% } else if (est === 'rechazada' && ph.account_id) { %>
-                      <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reabrir">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm" type="submit">Reabrir</button></form>
-                    <% } %>
-                    <% if (est === 'desactivada') { %>
-                      <form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/reactivar">
-                        <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit">Reactivar ficha</button>
-                      </form>
-                    <% } else { %>
-                      <form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/desactivar" onsubmit="return confirm('La farmacia dejará de aparecer públicamente y no podrá modificar stock ni servicios. No se borrarán sus datos. ¿Continuar?')">
-                        <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Desactivar ficha</button>
-                      </form>
-                    <% } %>
-                    <% if (ph.latitude != null && ph.longitude != null) { %>
-                      <a class="btn fg-btn-sm" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
-                    <% } %>
-                  </td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-      <% } %>
-    </section>
-
-    <section class="fg-panel" id="fg-panel-aprobaciones">
-      <h2 class="section-title">Pendientes de aprobación (<%= listaPendientes.length %>)</h2>
-      <% if (!listaPendientes.length) { %>
-        <div class="empty">No hay solicitudes pendientes.</div>
-      <% } else { %>
-        <div class="fg-table-wrap">
-          <table class="fg-table">
-            <thead>
-              <tr>
-                <th>Farmacia</th>
-                <th>Ciudad</th>
-                <th>Estado</th>
-                <th>Doc</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% listaPendientes.forEach(function(u){ %>
-                <tr data-search="<%= [u.ph_name, u.ph_city, u.owner_name, u.nombre, u.email, u.license_number].filter(Boolean).join(' ').toLowerCase() %>" data-estado="pendiente">
-                  <td>
-                    <strong><%= u.ph_name || '(sin farmacia)' %></strong>
-                    <div class="muted small">Responsable: <%= u.owner_name || u.nombre %> · <%= u.email %></div>
-                  </td>
-                  <td><%= u.ph_city || '—' %></td>
-                  <td><span class="badge unknown"><%= u.license_doc ? 'Documento recibido' : 'Falta documento' %></span></td>
-                  <td>
-                    <% if (u.license_doc) { %>
-                      <a class="fg-link" href="/selema/doc/<%= u.ph_id %>" target="_blank" rel="noopener">Ver permiso</a>
-                    <% } else { %>
-                      <span class="muted small">Pendiente de subida</span>
-                    <% } %>
-                  </td>
-                  <td>
-                    <div class="fg-actions-cell">
-                      <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit" <%= u.license_doc && u.license_number ? '' : 'disabled title="La farmacia debe subir su permiso antes de la aprobación"' %>>Aprobar</button></form>
-                      <form method="post" action="/selema/usuarios/<%= u.id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud? Su ficha dejará de aparecer públicamente.')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Rechazar</button></form>
-                    </div>
-                  </td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-      <% } %>
-    </section>
-
-    <section class="fg-panel" id="fg-panel-farmacias">
-      <div class="fg-panel-head">
-        <h2 class="section-title">Farmacias registradas (<%= listaFarmacias.length %>)</h2>
-        <% if (listaFarmacias.length) { %>
-          <form method="post" action="/selema/farmacias/desactivar-todas" onsubmit="return confirm('Se ocultarán TODAS las farmacias, incluidas las de prueba. Se bloquearán sus cambios de stock y servicios, pero no se borrarán datos. Podrás reactivar cada ficha después. ¿Continuar?')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-            <button class="btn fg-btn-danger fg-btn-sm" type="submit">Desactivar todas</button>
-          </form>
-        <% } %>
-      </div>
-      <% if (!listaFarmacias.length) { %>
-        <div class="empty">Todavía no hay farmacias registradas.</div>
-      <% } else { %>
-        <div class="list fg-gallery">
-          <% listaFarmacias.forEach(function(ph){ %>
-            <% const est = ph.admin_deactivated_at || String(ph.estado || '').toLowerCase() === 'desactivada' ? 'desactivada' : String(ph.account_status || ph.estado || 'sin-cuenta').toLowerCase(); %>
-            <% const isActiva = ['activa', 'aprobada', 'verificada', 'listada', 'demo'].includes(est); %>
-            <article class="row-item fg-card" data-search="<%= [ph.name, ph.city, ph.address, ph.owner_name, ph.license_number, ph.email].filter(Boolean).join(' ').toLowerCase() %>" data-estado="<%= isActiva ? 'activa' : est %>">
-              <div>
-                <strong><%= ph.name %></strong>
-                <% if (ph.tipo_establecimiento) { %><span class="tag"><%= ph.tipo_establecimiento %></span><% } %>
-                <span class="badge <%= isActiva ? 'open' : est === 'suspendida' || est === 'desactivada' ? 'closed' : 'unknown' %>"><%= isActiva && est !== 'activa' ? (est === 'demo' ? 'Prueba' : 'Activa') : est === 'activa' ? 'Activa' : est === 'sin-cuenta' ? 'Sin cuenta' : est %></span>
-                <div class="muted small">
-                  <%= [ph.city, ph.address].filter(Boolean).join(' · ') || 'Sin dirección' %>
-                  <% if (ph.license_number) { %> · Permiso: <%= ph.license_number %><% } %>
-                </div>
-              </div>
-              <div class="fg-actions-cell">
-                <% if (est === 'pendiente' && ph.account_id) { %>
-                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/activar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit" <%= ph.license_doc && ph.license_number ? '' : 'disabled title="Falta subir el permiso sanitario"' %>>Aprobar</button></form>
-                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud?')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Rechazar</button></form>
-                <% } else if (est === 'activa' && ph.account_id) { %>
-                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/suspender" onsubmit="return confirm('¿Suspender esta cuenta?')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm" type="submit">Suspender</button></form>
-                <% } else if (est === 'suspendida' && ph.account_id) { %>
-                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reactivar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit">Reactivar</button></form>
-                <% } else if (est === 'rechazada' && ph.account_id) { %>
-                  <form method="post" action="/selema/usuarios/<%= ph.account_id %>/reabrir">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm" type="submit">Reabrir</button></form>
-                <% } %>
-                <% if (est === 'desactivada') { %>
-                  <form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/reactivar">
-                    <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit">Reactivar ficha</button>
-                  </form>
-                <% } else { %>
-                  <form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/desactivar" onsubmit="return confirm('La farmacia dejará de aparecer públicamente y no podrá modificar stock ni servicios. No se borrarán sus datos. ¿Continuar?')">
-                    <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn fg-btn-sm fg-btn-danger" type="submit">Desactivar ficha</button>
-                  </form>
-                <% } %>
-                <% if (ph.license_doc) { %><a class="btn fg-btn-sm" href="/selema/doc/<%= ph.id %>" target="_blank" rel="noopener">Ver permiso</a><% } %>
-                <% if (ph.latitude != null && ph.longitude != null) { %>
-                  <a class="btn fg-btn-sm" href="https://www.openstreetmap.org/?mlat=<%= ph.latitude %>&amp;mlon=<%= ph.longitude %>#map=17/<%= ph.latitude %>/<%= ph.longitude %>" target="_blank" rel="noopener">Mapa</a>
-                <% } %>
-              </div>
-            </article>
-          <% }) %>
-        </div>
-      <% } %>
-    </section>
-
-    <section class="fg-panel" id="fg-panel-cuentas">
-      <h2 class="section-title">Cuentas operativas (<%= cuentasOperativas.length %>)</h2>
-      <% if (!cuentasOperativas.length) { %>
-        <div class="empty" style="margin-bottom:16px">No hay cuentas operativas.</div>
-      <% } else { %>
-        <div class="list" style="margin-bottom:18px">
-          <% cuentasOperativas.forEach(function(u){ %>
-            <% const est = ((u && u.estado) || '').toLowerCase(); %>
-            <div class="row-item fg-card" data-search="<%= [u.ph_name, u.nombre, u.email, u.rol].filter(Boolean).join(' ').toLowerCase() %>" data-estado="<%= est %>">
-              <div>
-                <strong><%= u.ph_name || u.nombre %></strong>
-                <div class="muted small"><%= u.email %> · <%= u.rol %></div>
-              </div>
-              <div class="fg-actions-cell">
-                <% if (est === 'activa') { %>
-                  <span class="badge open">Activa</span>
-                  <form method="post" action="/selema/usuarios/<%= u.id %>/suspender">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-                    <button class="btn fg-btn-sm" type="submit">Suspender</button>
-                  </form>
-                <% } else if (est === 'pendiente') { %>
-                  <span class="badge unknown">Pendiente</span>
-                  <form method="post" action="/selema/usuarios/<%= u.id %>/activar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-                    <button class="btn wa fg-btn-sm" type="submit">Activar</button>
-                  </form>
-                <% } else if (est === 'rechazada') { %>
-                  <span class="badge closed">Rechazada</span>
-                  <form method="post" action="/selema/usuarios/<%= u.id %>/reabrir">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button class="btn wa fg-btn-sm" type="submit">Reabrir</button></form>
-                <% } else { %>
-                  <span class="badge closed">Suspendida</span>
-                  <form method="post" action="/selema/usuarios/<%= u.id %>/reactivar">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-                    <button class="btn wa fg-btn-sm" type="submit">Activar</button>
-                  </form>
-                <% } %>
-              </div>
-            </div>
-          <% }) %>
-        </div>
-      <% } %>
-
-      <details class="fg-admin-box">
-        <summary class="small" style="cursor:pointer;font-weight:600">
-          Cuentas de administración del sistema (<%= cuentasAdmin.length %>) · Solo lectura
-        </summary>
-        <div class="list" style="margin-top:10px">
-          <% cuentasAdmin.forEach(function(u){ %>
-            <div class="row-item fg-card">
-              <div>
-                <strong><%= u.nombre || 'Admin' %></strong>
-                <div class="muted small"><%= u.email %> · admin</div>
-              </div>
-              <span class="badge open">Activa</span>
-            </div>
-          <% }) %>
-        </div>
-      </details>
-    </section>
-
-    <section class="fg-panel" id="fg-panel-push">
-      <div class="detail-card">
-        <h2 class="section-title" style="margin:0 0 6px">Prueba de notificaciones push</h2>
-        <p class="muted small" style="margin:0 0 12px">Envía un aviso de prueba a los seguidores de una farmacia sin modificar su catálogo.</p>
-
-        <% if (pushResult) { %>
-          <div class="note" role="status" style="margin-bottom:12px">
-            <% if (pushResult.status === 'sent') { %>
-              Enviado a <%= pushResult.sent %> de <%= pushResult.subscriberCount %> seguidores de <%= pushResult.pharmacyName %>.
-            <% } else if (pushResult.status === 'partial') { %>
-              Enviado a <%= pushResult.sent %> de <%= pushResult.subscriberCount %> seguidores de <%= pushResult.pharmacyName %>; fallos: <%= pushResult.failed %>.
-            <% } else if (pushResult.status === 'no-subscribers') { %>
-              <%= pushResult.pharmacyName %> no tiene seguidores suscritos a notificaciones.
-            <% } else if (pushResult.status === 'not-found') { %>
-              No se encontró la farmacia seleccionada.
-            <% } else if (pushResult.status === 'rate-limited') { %>
-              Espera un minuto antes de enviar otra notificación de prueba.
-            <% } else { %>
-              No se pudo enviar el aviso a los seguidores de <%= pushResult.pharmacyName %>. Revisa los registros del servidor.
-            <% } %>
-          </div>
-        <% } %>
-
-        <% if (pushPharmacies.length) { %>
-          <form method="post" action="/selema/notificaciones/test" class="fg-push-form" onsubmit="return confirm('Se enviará un aviso de prueba a todos los seguidores de la farmacia seleccionada. ¿Continuar?')">
-            <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-            <input type="hidden" name="push_test_token" value="<%= pushToken %>">
-            <label class="fld" style="flex:1">Farmacia
-              <select class="inp" name="pharmacy_id" required>
-                <option value="">Selecciona una farmacia</option>
-                <% pushPharmacies.forEach(function(pharmacy){ %>
-                  <option value="<%= pharmacy.id %>"><%= pharmacy.name %> · <%= pharmacy.follower_count %> seguidores</option>
-                <% }) %>
-              </select>
-            </label>
-            <button class="btn wa" type="submit">Enviar notificación de prueba</button>
-          </form>
-        <% } else { %>
-          <div class="empty">No hay farmacias disponibles para la prueba.</div>
-        <% } %>
-      </div>
-    </section>
-  </div>
+  </section>
+  <section class="admin-surface">
+    <div class="admin-section-heading"><div><h2>Actividad administrativa</h2><p>Acciones recientes y responsables.</p></div></div>
+    <% if (recentActions.length) { %>
+      <ol class="admin-audit-list">
+        <% recentActions.forEach(function(item){ %>
+          <li><span class="admin-audit-dot" aria-hidden="true"></span><div><strong><%= item.pharmacy_name || 'Ficha de farmacia' %></strong><p><%= item.action.replaceAll('_', ' ') %><% if (item.to_status) { %> · <%= item.to_status %><% } %></p><small><%= item.admin_name || 'Administrador' %> · <%= new Date(item.created_at).toLocaleString('es-GQ') %></small><% if (item.note) { %><small class="admin-audit-note"><%= item.note %></small><% } %></div></li>
+        <% }) %>
+      </ol>
+    <% } else { %><p class="admin-empty-inline">Todavía no hay acciones administrativas registradas.</p><% } %>
+  </section>
 </div>
 
-<script src="/js/admin-toolbar.js" defer></script>
-<%- include('../partials/admin-footer') %>
+<% if (Number(missingCountryHeaders) > 0) { %>
+  <section class="admin-alert is-warning admin-country-status" role="status"><strong>País: Cloudflare aún no envía el encabezado</strong><span>En los últimos 30 días, <%= Number(missingCountryHeaders) %> cargas llegaron sin un código de país válido. Activa la geolocalización IP de Cloudflare o el Managed Transform «Add visitor location headers» y confirma que el DNS está proxied.</span><a href="/selema/estadisticas">Ver estadísticas</a></section>
+<% } %>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>

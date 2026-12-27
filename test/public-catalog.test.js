@@ -255,14 +255,47 @@ test('admin analytics view presents aggregate usage and PWA installation metrics
       phone: 2,
     },
     pages: [{ label: 'Inicio', count: 25 }],
+    countries: [],
+    devices: [{ label: 'Móvil', count: 12 }],
+    platforms: [],
+    browsers: [],
     days: [{ date: '2026-12-17', label: '17', views: 10, installs: 1 }],
   });
 
-  assert.match(html, /Visitas a páginas/);
+  assert.match(html, /Cargas de página/);
   assert.match(html, /Instalaciones confirmadas/);
   assert.match(html, /Búsquedas realizadas/);
   assert.match(html, /Páginas más visitadas/);
-  assert.match(html, /no recogen IP, identificadores de usuario, ubicación exacta ni el texto buscado/);
+  assert.match(html, /no guardan IP, identificadores de usuario, ubicación exacta ni el texto buscado/);
+});
+
+test('admin overview and pharmacy console render real operational data and permit gate', async () => {
+  const overview = await ejs.renderFile(path.join(views, 'admin', 'index.ejs'), {
+    ...common, title: 'Resumen · Administración', activeAdmin: 'overview',
+    stats: { pending_accounts: 1, pending_documents: 1, active_pharmacies: 3, total_pharmacies: 12 },
+    recentActions: [], missingCountryHeaders: 2, flash: null,
+  });
+  assert.match(overview, /Solicitudes pendientes/);
+  assert.match(overview, /Cloudflare aún no envía el encabezado/);
+  assert.doesNotMatch(overview, /Push Test|Atajos:/);
+
+  const pharmacies = await ejs.renderFile(path.join(views, 'admin', 'farmacias.ejs'), {
+    ...common, title: 'Farmacias · Administración', activeAdmin: 'pharmacies',
+    farmacias: [{ id: 'ph1', name: 'Farmacia Uno', city: 'Bata', estado: 'pendiente', account_id: 7,
+      account_status: 'pendiente', license_number: 'MS-1', license_doc: 'permit.pdf', license_review_status: 'pending' }],
+    cities: [{ name: 'Bata' }], auditByPharmacy: {}, flash: null,
+  });
+  assert.match(pharmacies, /data-admin-city/);
+  assert.match(pharmacies, /data-admin-drawer/);
+  assert.match(pharmacies, /Marcar permiso verificado/);
+  assert.match(pharmacies, /disabled title=&#34;Verifica el permiso sanitario antes de aprobar&#34;/);
+
+  const settings = await ejs.renderFile(path.join(views, 'admin', 'configuracion.ejs'), {
+    ...common, title: 'Configuración · Administración', activeAdmin: 'settings',
+    pharmaciesForPushTest: [], pushTestToken: 'test-token', pushTestResult: null,
+  });
+  assert.match(settings, /Prueba de notificaciones push/);
+  assert.match(settings, /Network → IP Geolocation/);
 });
 
 test('mobile navigation keeps search and pharmacies without the unfinished lists section', async () => {

@@ -19,3 +19,10 @@ test('accepts only known client-side usage events', () => {
   assert.equal(analytics.clientEvent('Paracetamol'), null);
   assert.equal(analytics.clientEvent({ event: 'pwa_installed' }), null);
 });
+
+test('normalizes Cloudflare country codes and rejects missing or non-country markers', () => {
+  assert.equal(analytics.countryCode('gq'), 'GQ');
+  assert.equal(analytics.countryCode('XX'), null);
+  assert.equal(analytics.countryCode(''), null);
+  assert.equal(analytics.countryCode('Equatorial Guinea'), null);
+});

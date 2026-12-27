@@ -1,4 +1,4 @@
-<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin: 'badges' }) %>
 
 <div class="wrap" style="padding-top:16px">
   <h1 style="margin:6px 0 2px">Distintivo de farmacia destacada</h1>
@@ -58,4 +58,4 @@
   <% } %>
 </div>
 
-<%- include('../partials/admin-footer') %>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>

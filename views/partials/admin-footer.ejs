@@ -1,4 +1,10 @@
-  </main>
+<% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+    </main>
+  </div>
 </div>
+<script src="/js/admin-console.js?v=<%= typeof adminJsV !== 'undefined' ? adminJsV : '1' %>" defer></script>
+<% } else { %>
+</main></div>
+<% } %>
 </body>
 </html>

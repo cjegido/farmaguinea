@@ -1,4 +1,4 @@
-<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin: (typeof activeAdmin !== 'undefined' ? activeAdmin : 'analytics') }) %>
 <% var maxViews = Math.max(1, ...days.map(function(day){ return day.views; })); %>
 <% var maxInstalls = Math.max(1, ...days.map(function(day){ return day.installs; })); %>
 
@@ -13,7 +13,7 @@
   </div>
 
   <div class="admin-analytics-summary">
-    <article class="stat-tile"><b><%= totals.visits %></b><span>Visitas a páginas</span></article>
+    <article class="stat-tile"><b><%= totals.visits %></b><span>Cargas de página</span></article>
     <article class="stat-tile"><b><%= totals.installs %></b><span>Instalaciones confirmadas</span></article>
     <article class="stat-tile"><b><%= totals.searches %></b><span>Búsquedas realizadas</span></article>
     <article class="stat-tile"><b><%= totals.noResultSearches %></b><span>Búsquedas sin resultados</span></article>
@@ -25,9 +25,9 @@
   </div>
 
   <section class="detail-card admin-analytics-card">
-    <h2 class="section-title">Visitas por día</h2>
+    <h2 class="section-title">Cargas de página por día</h2>
     <% if (days.some(function(day){ return day.views > 0; })) { %>
-      <div class="bars analytics-bars" aria-label="Visitas diarias durante los últimos 30 días">
+      <div class="bars analytics-bars" aria-label="Cargas de página diarias durante los últimos 30 días">
         <% days.forEach(function(day){ %>
           <div class="bar-col" title="<%= day.date %>: <%= day.views %> visitas">
             <div class="bar" style="height:<%= Math.round(day.views / maxViews * 100) %>%"></div>
@@ -71,16 +71,16 @@
   </section>
 
   <section class="detail-card admin-analytics-card">
-    <h2 class="section-title">Visitas por país</h2>
+    <h2 class="section-title">Cargas por país</h2>
     <% if (countries.length) { %>
       <ul class="analytics-list">
         <% countries.forEach(function(country){ %>
           <li><span><%= country.label %></span><strong><%= country.count %></strong></li>
         <% }) %>
       </ul>
-      <p class="muted small admin-analytics-note">Conteo agregado de páginas vistas en los últimos 30 días. El país se estima desde la red; no se guarda la IP ni se cuentan personas únicas.</p>
+      <p class="muted small admin-analytics-note">Conteo agregado de cargas con país válido en los últimos 30 días. Cargas sin código válido: <strong><%= totals.countryHeadersMissing || 0 %></strong>. El país es aproximado; no se guarda la IP ni se cuentan personas únicas.</p>
     <% } else { %>
-      <p class="muted small">Todavía no hay datos de país. Comprueba que el tráfico pase por Cloudflare y que envíe CF-IPCountry.</p>
+      <p class="muted small"><% if (totals.countryHeadersMissing > 0) { %>No llegó un código de país válido en <strong><%= totals.countryHeadersMissing %></strong> cargas recientes. Activa IP Geolocation en Cloudflare (Network → IP Geolocation) o el Managed Transform «Add visitor location headers», y confirma que el DNS de farmaguinea.com esté proxied.<% } else { %>Aún no hay visitas con país disponible. Comprueba que el tráfico pase por Cloudflare y que IP Geolocation esté activa.<% } %></p>
     <% } %>
   </section>
 
@@ -91,7 +91,8 @@
       <div><h3>Sistema operativo</h3><ul class="analytics-list"><% platforms.forEach(function(item){ %><li><span><%= item.label %></span><strong><%= item.count %></strong></li><% }) %></ul></div>
       <div><h3>Navegador</h3><ul class="analytics-list"><% browsers.forEach(function(item){ %><li><span><%= item.label %></span><strong><%= item.count %></strong></li><% }) %></ul></div>
     </div>
-    <p class="muted small admin-analytics-note">Conteos agregados de páginas vistas durante los últimos 30 días. El servidor clasifica la petición al recibirla y no conserva el agente de usuario original.</p>
+    <% var classifiedViews = devices.reduce(function(sum, item){ return sum + Number(item.count || 0); }, 0); %>
+    <p class="muted small admin-analytics-note">Tipo de dispositivo clasificado en <strong><%= classifiedViews %></strong> de <strong><%= totals.visits %></strong> cargas de página de este periodo. Se cuentan cargas, no personas únicas, y pueden incluir bots o rastreadores. El servidor no conserva el agente de usuario original.</p>
   </section>
 
   <section class="detail-card admin-analytics-card">
@@ -109,4 +110,4 @@
   <p class="admin-analytics-privacy">Privacidad: estas estadísticas solo recopilan contadores diarios agregados y un país aproximado facilitado por la red; no guardan IP, identificadores de usuario, ubicación exacta ni el texto buscado. Las respuestas son voluntarias y señalan que la persona encontró una opción en la plataforma; no confirman una compra.</p>
 </div>
 
-<%- include('../partials/admin-footer') %>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>

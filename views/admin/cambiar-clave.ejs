@@ -1,4 +1,4 @@
-<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin: 'settings' }) %>
 
 <div class="wrap" style="padding-top:40px;max-width:420px">
   <h1 style="text-align:center;margin:6px 0 4px">Cambiar contraseña</h1>
@@ -27,4 +27,4 @@
   </form>
 </div>
 
-<%- include('../partials/admin-footer') %>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>

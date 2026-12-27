@@ -1,4 +1,4 @@
-<%- include('../partials/admin-header', { title, isAdmin:true }) %>
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin: 'aliases' }) %>
 
 <div class="wrap medicine-review-page">
   <header class="medicine-review-heading">
@@ -103,4 +103,4 @@
   @media(max-width:600px) { .medicine-review-heading { display:grid; } .medicine-review-new-fields,.medicine-review-actions { grid-template-columns:1fr; } }
 </style>
 
-<%- include('../partials/admin-footer') %>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>

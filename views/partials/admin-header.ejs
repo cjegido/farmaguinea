@@ -2,29 +2,44 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#0f1729">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f7">
   <meta name="robots" content="noindex, nofollow">
   <title><%= typeof title !== 'undefined' ? title : 'Admin · FarmaGuinea' %></title>
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
-  <% if (typeof adminLayout !== 'undefined' && adminLayout) { %><link rel="stylesheet" href="/css/admin-panel.css"><% } %>
+  <link rel="stylesheet" href="/css/admin-panel.css?v=<%= typeof adminCssV !== 'undefined' ? adminCssV : '1' %>">
 </head>
-<body>
-<div class="app">
-  <header class="hdr" style="background:#0f1729;border-bottom:0">
-    <span class="brand admin-brand">
-      <img class="admin-brand-logo" src="/brand-wordmark.jpg" width="190" height="49" alt="FarmaGuinea">
-      <span style="font-weight:600;opacity:.6;font-size:.78rem;margin-left:6px">Admin</span>
-    </span>
-    <% if (typeof isAdmin !== 'undefined' && isAdmin && !(typeof adminLayout !== 'undefined' && adminLayout)) { %>
-      <a href="/selema/medicamentos/sugerencias" class="admin-nav-link">Nombres de medicamentos</a>
-      <a href="/selema/codigos-qr" class="admin-nav-link">Distintivos QR</a>
-      <a href="/selema/estadisticas" class="admin-nav-link">Estadísticas</a>
-      <form method="post" action="/selema/salir" style="margin:0">
+<body class="admin-body">
+<% if (!(typeof isAdmin !== 'undefined' && isAdmin)) { %>
+<div class="admin-login-shell"><a class="admin-login-brand" href="/" aria-label="FarmaGuinea"><img src="/brand-wordmark.jpg" width="190" height="49" alt="FarmaGuinea"></a><main class="admin-login-content">
+<% } else { %>
+<div class="admin-shell" data-admin-shell>
+  <aside class="admin-sidebar" id="admin-sidebar" aria-label="Navegación de administración">
+    <a class="admin-brand" href="/selema" aria-label="FarmaGuinea, resumen de administración">
+      <img src="/brand-wordmark.jpg" width="190" height="49" alt="FarmaGuinea">
+    </a>
+    <p class="admin-nav-label">OPERACIONES</p>
+    <nav class="admin-nav">
+      <a class="admin-nav-link <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'overview' ? 'is-active' : '' %>" href="/selema" <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'overview' ? 'aria-current="page"' : '' %>><span aria-hidden="true">▦</span> Resumen</a>
+      <a class="admin-nav-link <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'pharmacies' ? 'is-active' : '' %>" href="/selema/farmacias" <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'pharmacies' ? 'aria-current="page"' : '' %>><span aria-hidden="true">⌂</span> Farmacias</a>
+      <a class="admin-nav-link <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'aliases' ? 'is-active' : '' %>" href="/selema/medicamentos/sugerencias" <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'aliases' ? 'aria-current="page"' : '' %>><span aria-hidden="true">✚</span> Nombres de medicamentos</a>
+      <a class="admin-nav-link <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'badges' ? 'is-active' : '' %>" href="/selema/codigos-qr" <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'badges' ? 'aria-current="page"' : '' %>><span aria-hidden="true">▦</span> Distintivos QR</a>
+      <a class="admin-nav-link <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'analytics' ? 'is-active' : '' %>" href="/selema/estadisticas" <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'analytics' ? 'aria-current="page"' : '' %>><span aria-hidden="true">◷</span> Estadísticas</a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+      <a class="admin-nav-link <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'settings' ? 'is-active' : '' %>" href="/selema/configuracion" <%= typeof activeAdmin !== 'undefined' && activeAdmin === 'settings' ? 'aria-current="page"' : '' %>><span aria-hidden="true">⚙</span> Configuración</a>
+      <form method="post" action="/selema/salir">
         <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>">
-        <button type="submit" style="background:none;border:0;cursor:pointer;color:#cbd5e1;font-size:.9rem;font-weight:600">Salir</button>
+        <button class="admin-nav-link admin-logout" type="submit"><span aria-hidden="true">↪</span> Salir</button>
       </form>
-    <% } %>
-  </header>
-  <main style="padding-bottom:40px">
+    </div>
+  </aside>
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <button class="admin-sidebar-toggle" type="button" data-admin-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="true" aria-label="Contraer menú">☰</button>
+      <div class="admin-topbar-label"><span>FarmaGuinea</span><span aria-hidden="true">/</span><strong><%= typeof title !== 'undefined' ? title.replace(' · Administración', '').replace(' · Admin', '') : 'Administración' %></strong></div>
+      <span class="admin-role">Administración</span>
+    </header>
+    <main class="admin-content">
+<% } %>

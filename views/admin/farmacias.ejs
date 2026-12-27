@@ -1,0 +1,66 @@
+<%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin }) %>
+<%
+  function stateOf(ph) {
+    if (ph.admin_deactivated_at || String(ph.estado || '').toLowerCase() === 'desactivada') return 'desactivada';
+    return String(ph.account_status || ph.estado || 'sin-cuenta').toLowerCase();
+  }
+  function stateLabel(value) {
+    return ({ pendiente:'Pendiente', activa:'Activa', suspendida:'Suspendida', rechazada:'Rechazada', desactivada:'Desactivada', 'sin-cuenta':'Sin cuenta' })[value] || value;
+  }
+  function actionLabel(value) {
+    return ({ license_approved:'Permiso verificado', pharmacy_approved:'Farmacia aprobada', pharmacy_disabled:'Ficha desactivada', pharmacy_reenabled:'Ficha reactivada', account_suspended:'Cuenta suspendida', account_reenabled:'Cuenta reactivada', application_rejected:'Solicitud rechazada', application_reopened:'Solicitud reabierta' })[value] || String(value || '').replaceAll('_', ' ');
+  }
+%>
+<section class="admin-page-heading">
+  <div><p class="admin-eyebrow">DIRECTORIO</p><h1>Farmacias</h1><p class="admin-muted">Busca, filtra y revisa solicitudes, permisos y estados.</p></div>
+  <form method="post" action="/selema/farmacias/desactivar-todas" class="admin-danger-form" onsubmit="return confirm('Se desactivarán todas las fichas, incluidas las de prueba. No se borrarán datos. ¿Continuar?')">
+    <input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><button type="submit" class="admin-button admin-button-danger">Desactivar todas</button>
+  </form>
+</section>
+<% if (flash) { %><p class="admin-alert <%= flash === 'permiso-pendiente' || flash === 'permiso-incompleto' ? 'is-warning' : 'is-success' %>" role="status"><%= ({ 'aprobada':'Farmacia aprobada y publicada.', 'permiso-verificado':'Autorización marcada como verificada.', 'permiso-pendiente':'Aprobación bloqueada: verifica primero el permiso del Ministerio.', 'permiso-incompleto':'Falta el número de autorización o el archivo del permiso.', 'rechazada':'Solicitud rechazada.', 'reabierta':'Solicitud reabierta.', 'suspendida':'Cuenta suspendida.', 'reactivada':'Cuenta reactivada.', 'farmacia-desactivada':'Ficha desactivada.', 'farmacia-reactivada':'Ficha reactivada.', 'todas-desactivadas':'Se desactivaron las fichas.' })[flash] || 'Cambios guardados.' %></p><% } %>
+
+<section class="admin-toolbar" aria-label="Buscar y filtrar farmacias">
+  <label class="admin-search-field"><span>Buscar</span><input type="search" data-admin-search placeholder="Farmacia, responsable, permiso o teléfono" autocomplete="off"></label>
+  <label class="admin-filter-field"><span>Ciudad</span><select data-admin-city><option value="">Todas las ciudades</option><% cities.forEach(function(city){ %><option value="<%= city.name %>"><%= city.name %></option><% }) %></select></label>
+  <label class="admin-filter-field"><span>Estado</span><select data-admin-status><option value="">Todos</option><option value="pendiente">Pendiente</option><option value="permiso-pendiente">Permiso por revisar</option><option value="activa">Activa</option><option value="suspendida">Suspendida</option><option value="rechazada">Rechazada</option><option value="desactivada">Desactivada</option><option value="sin-cuenta">Sin cuenta</option></select></label>
+  <label class="admin-filter-field"><span>Ordenar</span><select data-admin-sort><option value="priority">Prioridad</option><option value="name">Nombre A–Z</option><option value="city">Ciudad A–Z</option><option value="newest">Más recientes</option></select></label>
+</section>
+<div class="admin-results-line"><span data-admin-result-count><%= farmacias.length %> fichas</span><div class="admin-results-actions"><button class="admin-button admin-button-quiet" type="button" data-admin-export>Exportar CSV</button><label>Por página <select data-admin-page-size><option>12</option><option>24</option><option>48</option></select></label></div></div>
+
+<section class="admin-pharmacy-grid" data-admin-pharmacy-list>
+  <% farmacias.forEach(function(ph){ const state=stateOf(ph); const licenseReviewed=ph.license_review_status === 'approved'; const docState=ph.license_doc ? (licenseReviewed ? 'Verificado' : 'Por revisar') : 'Falta permiso'; const searchable=[ph.name,ph.city,ph.owner_name,ph.legal_representative,ph.license_number,ph.phone,ph.whatsapp,ph.account_email].filter(Boolean).join(' ').toLowerCase(); %>
+    <article class="admin-pharmacy-card" data-admin-pharmacy-card data-search="<%= searchable %>" data-city="<%= ph.city || '' %>" data-status="<%= state %>" data-license-status="<%= ph.license_doc ? (licenseReviewed ? 'approved' : 'pending') : 'missing' %>" data-name="<%= ph.name || '' %>" data-created="<%= ph.created_date ? new Date(ph.created_date).getTime() : 0 %>" data-license="<%= ph.license_number || '' %>">
+      <div class="admin-pharmacy-card-head"><div class="admin-pharmacy-title"><h2><%= ph.name %></h2><p><%= ph.city || 'Ciudad sin indicar' %><% if (ph.street) { %> · <%= ph.street %><% } %></p></div><span class="admin-state-pill state-<%= state %>"><%= stateLabel(state) %></span></div>
+      <div class="admin-pharmacy-card-meta"><span class="admin-doc-pill <%= licenseReviewed ? 'is-verified' : ph.license_doc ? 'is-pending' : 'is-missing' %>"><span aria-hidden="true"><%= licenseReviewed ? '✓' : ph.license_doc ? '◷' : '!' %></span> Permiso: <%= docState %></span><% if (ph.tipo_establecimiento) { %><span class="admin-type-pill"><%= ph.tipo_establecimiento %></span><% } %></div>
+      <p class="admin-pharmacy-contact"><strong><%= ph.owner_name || ph.legal_representative || ph.account_name || 'Responsable sin indicar' %></strong><span><%= ph.phone || ph.account_phone || ph.whatsapp || 'Sin teléfono' %></span></p>
+      <div class="admin-pharmacy-card-actions">
+        <button type="button" class="admin-button admin-button-quiet" data-admin-open-drawer
+          data-name="<%= ph.name || '' %>" data-city="<%= ph.city || '' %>" data-owner="<%= ph.owner_name || ph.legal_representative || ph.account_name || '' %>" data-email="<%= ph.account_email || ph.email || '' %>" data-phone="<%= ph.phone || ph.account_phone || '' %>" data-whatsapp="<%= ph.whatsapp || '' %>" data-street="<%= ph.street || ph.address || '' %>" data-reference="<%= ph.reference_point || '' %>" data-license="<%= ph.license_number || '' %>" data-doc="<%= ph.license_doc ? '/selema/doc/' + encodeURIComponent(String(ph.id)) : '' %>" data-license-status="<%= docState %>" data-status="<%= stateLabel(state) %>" data-reviewed-at="<%= ph.license_reviewed_at ? new Date(ph.license_reviewed_at).toLocaleString('es-GQ') : '' %>" data-review-note="<%= ph.license_review_note || '' %>" data-map="<%= ph.latitude != null && ph.longitude != null ? 'https://www.openstreetmap.org/?mlat=' + ph.latitude + '&mlon=' + ph.longitude + '#map=17/' + ph.latitude + '/' + ph.longitude : '' %>">Ver ficha</button>
+        <details class="admin-action-menu"><summary aria-label="Más acciones">⋯</summary><div class="admin-action-popover">
+          <% if (ph.license_doc && !licenseReviewed) { %><form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/verificar-permiso"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Nota de revisión <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button type="submit">Marcar permiso verificado</button></form><% } %>
+          <% if (ph.account_id && state === 'pendiente') { %>
+            <form method="post" action="/selema/usuarios/<%= ph.account_id %>/activar"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Observación <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button type="submit" <%= licenseReviewed ? '' : 'disabled title="Verifica el permiso sanitario antes de aprobar"' %>>Aprobar y publicar</button></form>
+            <form method="post" action="/selema/usuarios/<%= ph.account_id %>/rechazar" onsubmit="return confirm('¿Rechazar esta solicitud?')"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Motivo <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button class="is-danger" type="submit">Rechazar solicitud</button></form>
+          <% } else if (ph.account_id && state === 'activa') { %><form method="post" action="/selema/usuarios/<%= ph.account_id %>/suspender"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Observación <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button class="is-danger" type="submit">Suspender cuenta</button></form>
+          <% } else if (ph.account_id && state === 'suspendida') { %><form method="post" action="/selema/usuarios/<%= ph.account_id %>/reactivar"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Observación <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button type="submit">Reactivar cuenta</button></form>
+          <% } else if (ph.account_id && state === 'rechazada') { %><form method="post" action="/selema/usuarios/<%= ph.account_id %>/reabrir"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Observación <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button type="submit">Reabrir solicitud</button></form><% } %>
+          <% if (state === 'desactivada') { %><form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/reactivar"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Observación <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button type="submit">Reactivar ficha</button></form><% } else { %><form method="post" action="/selema/farmacias/<%= encodeURIComponent(String(ph.id)) %>/desactivar" onsubmit="return confirm('La ficha dejará de ser pública y no podrá gestionar stock ni servicios. ¿Continuar?')"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><label>Motivo <input name="admin_note" maxlength="500" placeholder="Opcional"></label><button class="is-danger" type="submit">Desactivar ficha</button></form><% } %>
+        </div></details>
+      </div>
+      <div class="admin-card-hidden-data" hidden data-admin-audit>
+        <% (auditByPharmacy[String(ph.id)] || []).forEach(function(entry){ %><p><strong><%= actionLabel(entry.action) %></strong><span><%= entry.admin_name || 'Administrador' %> · <%= new Date(entry.created_at).toLocaleString('es-GQ') %></span><% if (entry.note) { %><small><%= entry.note %></small><% } %></p><% }) %>
+      </div>
+    </article>
+  <% }) %>
+</section>
+<nav class="admin-pagination" aria-label="Paginación de farmacias" data-admin-pagination></nav>
+<p class="admin-empty admin-no-results" data-admin-no-results hidden>No encontramos farmacias con esos filtros.</p>
+
+<dialog class="admin-drawer" data-admin-drawer aria-labelledby="admin-drawer-title">
+  <div class="admin-drawer-head"><div><p class="admin-eyebrow">FICHA Y VERIFICACIONES</p><h2 id="admin-drawer-title" data-drawer-name>Farmacia</h2></div><button class="admin-drawer-close" type="button" data-admin-close-drawer aria-label="Cerrar">×</button></div>
+  <div class="admin-drawer-body"><dl class="admin-detail-list"><div><dt>Estado</dt><dd data-drawer-status></dd></div><div><dt>Responsable</dt><dd data-drawer-owner></dd></div><div><dt>Ciudad</dt><dd data-drawer-city></dd></div><div><dt>Barrio / dirección</dt><dd data-drawer-street></dd></div><div><dt>Punto de referencia</dt><dd data-drawer-reference></dd></div><div><dt>Teléfono</dt><dd data-drawer-phone></dd></div><div><dt>WhatsApp</dt><dd data-drawer-whatsapp></dd></div><div><dt>Correo de cuenta</dt><dd data-drawer-email></dd></div><div><dt>Nº autorización</dt><dd data-drawer-license></dd></div><div><dt>Revisión del permiso</dt><dd data-drawer-license-status></dd></div><div><dt>Revisado el</dt><dd data-drawer-reviewed-at></dd></div><div><dt>Observación de revisión</dt><dd data-drawer-review-note></dd></div></dl>
+    <div class="admin-drawer-links"><a class="admin-button" data-drawer-doc target="_blank" rel="noopener" hidden>Ver documento</a><a class="admin-button admin-button-quiet" data-drawer-map target="_blank" rel="noopener" hidden>Ver mapa</a></div>
+    <section class="admin-drawer-history"><h3>Historial administrativo</h3><div data-drawer-audit><p class="admin-empty-inline">No hay acciones registradas.</p></div></section>
+  </div>
+</dialog>
+<%- include('../partials/admin-footer', { isAdmin:true }) %>
