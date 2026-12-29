@@ -21,7 +21,7 @@ class Element {
 async function render(query, { permission = 'prompt', stored = '', accuracy = 10, fixture } = {}) {
   const data = fixture || {
     cities: [{ name: 'Bata', lat: 1.86, lon: 9.76 }],
-    medications: ['Alpha', 'Beta', 'Alpha plus'].map((nombre_comercial,id) => ({id,nombre_comercial,activo:1,categoria:'dolor'})),
+    medications: ['Alpha', 'Beta', 'Alpha plus'].map((nombre_comercial,id) => ({id,nombre_comercial,activo:1,categoria:'dolor',laboratorio:'Ejemplo'})),
     pharmacies: ['Completa','Cercana','Agotada','Demo','Otra','SinGPS'].map((name,id) => ({
       name,id,street:id === 5 ? 'Bikuy' : 'Alep',city:id === 4 ? 'Malabo' : 'Bata',
       latitude:id === 5 ? null : 1.86,longitude:id === 0 ? 9.79 : 9.76,estado:id === 3 ? 'demo':'active'
@@ -110,9 +110,10 @@ test('el servidor presenta una tarjeta por farmacia disponible y guarda las fich
   const pharmacyResults = require('../src/pharmacyResults')(rows,meds,meds.map(m=>[m]),()=>null);
   assert.deepEqual(pharmacyResults.map(p=>p.name),['Completa','Cercana']);
   const html = await require('ejs').renderFile('views/medicamentos.ejs',{
-    title:'Farmacias',q:'',queryTerms:['Alpha','Beta'],laboratorios:[],location:null,
+    title:'Farmacias',q:'',queryTerms:['Alpha','Beta'],laboratorios:['Ejemplo'],location:null,
     contexto:{tipo:'texto'},resultados:meds,pharmacyResults,cities:[],nextPath:'/'
   });
+  assert.doesNotMatch(html, /laboratory-filter|Filtrar (por )?laboratorio/);
   assert.equal(html.match(/<article class="pharmacy-result card">/g).length,2);
   assert.match(html,/Completa[\s\S]+Alep[\s\S]+500 XAF[\s\S]+2 de 2/);
   assert.match(html,/data-pharmacy-details>[\s\S]+Más detalles[\s\S]+Alpha[\s\S]+Beta/);
@@ -187,4 +188,11 @@ test('todas las fichas usan el barrio de su ciudad y conservan el GPS del local'
   assert.equal(resolve({city:'Bata',street:'Otro',address:'Mondong'}).locationSource,null);
   const gps = resolve({city:'Bata',street:'Mondong',latitude:'1.83',longitude:'9.78'});
   assert.deepEqual([gps.latitude,gps.longitude,gps.locationSource],[1.83,9.78,'gps']);
+});
+
+test('un enlace antiguo con laboratorio conserva todas las farmacias disponibles', async () => {
+  const {output} = await render('q=Alpha&laboratorio=Otro');
+  assert.doesNotMatch(output.text(), /Filtrar (por )?laboratorio/);
+  assert.match(output.text(), /Completa/);
+  assert.match(output.text(), /Cercana/);
 });

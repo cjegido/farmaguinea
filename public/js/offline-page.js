@@ -359,35 +359,6 @@
       if (symptom && symptom.aviso) output.appendChild(el('p', 'note', symptom.aviso));
     } else if (params.get('categoria')) results = results.filter(function (medicine) { return medicine.categoria === params.get('categoria'); });
 
-    var labs = Array.from(new Set(catalog.medications.flatMap(function (medicine) {
-      return String(medicine.laboratorio || '').split('·').map(function (lab) { return lab.trim(); }).filter(Boolean);
-    }))).sort(function (a, b) { return a.localeCompare(b, 'es', { sensitivity: 'base' }); });
-    if (labs.length && (!results.length || results.some(function (m) { return !m.service; }))) {
-      var labForm = el('form', 'laboratory-filter');
-      labForm.action = '/'; labForm.method = 'get';
-      terms.forEach(function (term) { var input = el('input'); input.type = 'hidden'; input.name = 'q'; input.value = term; labForm.appendChild(input); });
-      var label = el('label', 'small muted', 'Filtrar laboratorio'); label.htmlFor = 'offline-laboratory'; labForm.appendChild(label);
-      var select = el('select', 'inp'); select.id = 'offline-laboratory'; select.name = 'laboratorio';
-      select.add(new Option('Todos', ''));
-      labs.forEach(function (lab) { select.add(new Option(lab, lab)); });
-      select.value = params.get('laboratorio') || '';
-      select.addEventListener('change', function () {
-        var next = new URLSearchParams(location.search);
-        if (select.value) next.set('laboratorio', select.value); else next.delete('laboratorio');
-        go('/' + (next.toString() ? '?' + next : ''));
-      });
-      labForm.appendChild(select);
-      if (terms.length) {
-        var filter = el('details', 'pharmacy-more');
-        filter.appendChild(el('summary', '', select.value ? 'Laboratorio: ' + select.value : 'Filtrar por laboratorio'));
-        filter.appendChild(labForm);
-        output.appendChild(filter);
-      } else output.appendChild(labForm);
-    }
-    if (params.get('laboratorio')) {
-      var wantedLab = search.normalize(params.get('laboratorio'));
-      results = results.filter(function (medicine) { return String(medicine.laboratorio || '').split('·').some(function (lab) { return search.normalize(lab) === wantedLab; }); });
-    }
     return renderPharmacyMatches(terms, groups || [], results);
   }
   function pharmacyCard(pharmacy) {

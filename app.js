@@ -530,7 +530,6 @@ app.get('/medicamentos', async (req, res, next) => {
     }
     const meds = searchData.medications;
     const searchableMeds = searchData.searchMedications;
-    const selectedLaboratory = typeof req.query.laboratorio === 'string' ? req.query.laboratorio.trim().slice(0, 255) : '';
     const location = getLocation(req, cities);
     let resultados = [];
     let contexto = null;
@@ -592,25 +591,19 @@ app.get('/medicamentos', async (req, res, next) => {
            AND (? IS NULL OR p.city = ?) AND ps.medicine_id IN (${placeholders}) AND ${publicPharmacyWhere('p')}`,
         [location?.city || null, location?.city || null, ...ids]
       ));
-      const labNames = [...new Set(inventoryRows.flatMap((row) => String(row.laboratories || '').split('||').map((lab) => lab.trim()).filter(Boolean)))];
-      stockRows = sortAvailability(selectedLaboratory
-        ? inventoryRows.filter((row) => String(row.laboratories || '').split('||').some((lab) => search.normalize(lab) === search.normalize(selectedLaboratory)))
-        : inventoryRows, location);
-      if (selectedLaboratory) resultados = resultados.filter((medicine) => stockRows.some((row) => String(row.medicine_id) === String(medicine.id)));
-      res.locals.publicLaboratories = labNames.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+      stockRows = sortAvailability(inventoryRows, location);
     }
     const noSearchResults = queryTerms.length > 0 && resultados.length === 0;
-    if (noSearchResults || selectedLaboratory) {
+    if (noSearchResults) {
       res.on('finish', () => {
         if (res.statusCode >= 400 || analyticsOptedOut(req)) return;
-        if (noSearchResults) incrementAnalytics('search_no_results').catch(() => {});
-        if (selectedLaboratory) incrementAnalytics('laboratory_filter_used').catch(() => {});
+        incrementAnalytics('search_no_results').catch(() => {});
       });
     }
     const pharmacyResults = require('./src/pharmacyResults')(stockRows, resultados, resultGroups, oh.pharmacyStatus);
     res.render('medicamentos', {
       title: 'Farmacias con disponibilidad · FarmaGuinea',
-      q, sintoma, categoria, contexto, resultados, laboratorios: res.locals.publicLaboratories || [], selectedLaboratory,
+      q, sintoma, categoria, contexto, resultados,
       location, cities, nextPath: req.originalUrl, queryTerms, pharmacyResults,
       categorias: CATEGORIAS,
     });

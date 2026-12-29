@@ -7,18 +7,6 @@
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
     <input name="q" value="<%= q %>" type="search" enterkeyhint="search" placeholder="Medicamento, principio activo o síntoma" autocomplete="off">
   </form>
-  <% if (laboratorios && laboratorios.length) { %>
-    <form class="laboratory-filter" action="/medicamentos" method="get" style="display:flex;align-items:center;gap:8px;margin-top:10px">
-      <% terms.forEach(function(term){ %><input type="hidden" name="q" value="<%= term %>"><% }) %>
-      <% if (sintoma) { %><input type="hidden" name="sintoma" value="<%= sintoma %>"><% } %>
-      <% if (categoria) { %><input type="hidden" name="categoria" value="<%= categoria %>"><% } %>
-      <label for="medicine-laboratory" class="small muted">Filtrar laboratorio</label>
-      <select id="medicine-laboratory" name="laboratorio" class="inp" onchange="this.form.submit()" style="min-width:0;flex:1">
-        <option value="">Todos</option>
-        <% laboratorios.forEach(function(lab){ %><option value="<%= lab %>" <%= selectedLaboratory === lab ? 'selected' : '' %>><%= lab %></option><% }) %>
-      </select>
-    </form>
-  <% } %>
 </section>
 
 <div class="wrap">
