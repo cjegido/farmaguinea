@@ -131,7 +131,10 @@
     catalog.pharmacies.forEach(function (p) {
       if (p.estado !== 'demo' && (!city || p.city === city)) pharmacies.set(String(p.id), p);
     });
-    catalog.availability.forEach(function (row) {
+    var offers = (catalog.offers || []).map(function (offer) {
+      return Object.assign({}, offer, { medicine_id: 'service:' + offer.servicio_id, is_available: 1 });
+    });
+    catalog.availability.concat(offers).forEach(function (row) {
       if (Number(row.is_available) !== 1 || Number(row.is_demo) === 1) return;
       var id = String(row.farmacia_id);
       var match = byId.get(String(row.medicine_id));
@@ -199,6 +202,9 @@
       if (terms.length > 1) {
         card.appendChild(el('strong', 'small', ' · ' + hit.covered.size + ' de ' + terms.length));
       }
+      if (p.openingStatus && p.openingStatus.label) {
+        card.appendChild(el('span','small muted',' · ' + p.openingStatus.label));
+      }
       var area = String(p.street || '').trim() || 'Barrio sin indicar';
       var locationLine = el('div', 'small muted', area + (!city && p.city ? ', ' + p.city : '') + ' · ');
       hit.distance = el('span', '');
@@ -220,8 +226,9 @@
         var li = el('li', 'pharmacy-medicine-main pharmacy-result-name');
         var name = m.nombre_comercial;
         if (m.concentracion && !search.normalize(name).includes(search.normalize(m.concentracion))) name += ' · ' + m.concentracion;
-        li.appendChild(anchor(name, '/medicamentos/' + encodeURIComponent(m.id), 'pharmacy-medicine-name'));
-        var detail = [m.forma, m.presentacion, Number(m.requiere_receta) === 1 ? 'Receta' : ''].filter(Boolean).join(' · ');
+        if (m.service) li.appendChild(el('strong', '', name));
+        else li.appendChild(anchor(name, '/medicamentos/' + encodeURIComponent(m.id), 'pharmacy-medicine-name'));
+        var detail = [row.horario, m.forma, m.presentacion, Number(m.requiere_receta) === 1 ? 'Receta' : ''].filter(Boolean).join(' · ');
         if (detail) li.appendChild(el('div', 'small muted', detail));
         var price = Number(row.precio_xaf);
         var priceLabel = Number.isFinite(price) && price > 0
@@ -233,6 +240,11 @@
       });
       if (prices.size === 1) {
         locationLine.appendChild(el('strong', 'small', ' · ' + prices.values().next().value));
+      }
+      if (prices.size > 1) {
+        var amounts = Array.from(hit.items.values()).map(function (item) { return Number(item.row.precio_xaf); })
+          .filter(function (n) { return Number.isFinite(n) && n > 0; });
+        if (amounts.length) locationLine.appendChild(el('strong','small',' · Desde ≈ ' + Math.min.apply(null, amounts) + ' XAF'));
       }
       extra.appendChild(items);
       card.appendChild(extra);
@@ -326,7 +338,17 @@
     var groups;
     if (terms.length) {
       terms = Array.from(new Map(terms.map(function (t) { return [search.normalize(t), t]; })).values());
-      groups = terms.map(function (term) { return search.searchMedications(catalog.medications, term); });
+      groups = terms.map(function (term) {
+        var services = (catalog.services || []).filter(function (service) {
+          return search.matchesService ? search.matchesService(service, term) :
+            [service.nombre].concat(service.sinonimos || []).some(function (label) {
+              return search.normalize(term).length >= 2 && search.normalize(label).includes(search.normalize(term));
+            });
+        }).map(function (service) {
+          return { id: 'service:' + service.id, nombre_comercial: service.nombre, service: true };
+        });
+        return search.searchMedications(catalog.medications, term).concat(services);
+      });
       results = search.combineMedicationResults(groups);
     }
     else if (params.get('sintoma')) {
@@ -338,7 +360,7 @@
     var labs = Array.from(new Set(catalog.medications.flatMap(function (medicine) {
       return String(medicine.laboratorio || '').split('·').map(function (lab) { return lab.trim(); }).filter(Boolean);
     }))).sort(function (a, b) { return a.localeCompare(b, 'es', { sensitivity: 'base' }); });
-    if (labs.length) {
+    if (labs.length && (!results.length || results.some(function (m) { return !m.service; }))) {
       var labForm = el('form', 'laboratory-filter');
       labForm.action = '/'; labForm.method = 'get';
       terms.forEach(function (term) { var input = el('input'); input.type = 'hidden'; input.name = 'q'; input.value = term; labForm.appendChild(input); });

@@ -523,6 +523,10 @@ app.get('/medicamentos', async (req, res, next) => {
     // empieza en la búsqueda de Inicio; las consultas filtradas conservan esta ruta.
     if (!queryTerms.length && !sintoma && !categoria) return res.redirect(302, '/');
     const [searchData, cities] = await Promise.all([getPublicSearchData(), getCities()]);
+    if (queryTerms.length === 1 && searchData.services.some(s => search.matchesService(s,queryTerms[0])) &&
+        !search.searchMedications(searchData.searchMedications,queryTerms[0]).length) {
+      return res.redirect('/servicios?q=' + encodeURIComponent(queryTerms[0]));
+    }
     const meds = searchData.medications;
     const searchableMeds = searchData.searchMedications;
     const selectedLaboratory = typeof req.query.laboratorio === 'string' ? req.query.laboratorio.trim().slice(0, 255) : '';
@@ -715,17 +719,31 @@ app.get('/farmacias/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+async function availableServices(city = null) {
+  return hydrate('pharmacies', await query(
+    `SELECT ps.servicio_id, ps.precio_xaf, ps.horario, p.id AS farmacia_id, p.name, p.city,
+            p.street, p.latitude, p.longitude, p.weekly_schedule, p.duty_shifts, p.is_24h
+     FROM pharmacy_services ps JOIN pharmacies p ON p.id = ps.farmacia_id
+     JOIN services_catalog sc ON sc.id = ps.servicio_id AND sc.activo = 1
+     WHERE ps.disponible = 'si' AND p.estado <> 'demo' AND ${publicPharmacyWhere('p')}
+       AND (? IS NULL OR p.city = ?) ORDER BY p.name, sc.orden`, [city,city]
+  ));
+}
+
 app.get('/servicios', async (req, res, next) => {
   try {
-    const servicios = hydrate('services_catalog', await query('SELECT * FROM services_catalog WHERE activo = 1 ORDER BY orden'));
-    const porServicio = await query(
-      `SELECT ps.servicio_id, p.id AS pid, p.name, p.city, p.estado
-       FROM pharmacy_services ps JOIN pharmacies p ON p.id = ps.farmacia_id
-       WHERE ps.disponible = 'si' AND ${publicPharmacyWhere('p')}`
-    );
-    const mapa = {};
-    for (const r of porServicio) (mapa[r.servicio_id] = mapa[r.servicio_id] || []).push(r);
-    res.render('servicios', { title: 'Servicios · FarmaGuinea', servicios, mapa });
+    const cities = await getCities();
+    const location = getLocation(req,cities);
+    const id = String(req.query.id || '');
+    const q = String(req.query.q || '').trim().slice(0,150);
+    const [catalog, rows] = await Promise.all([getServices(), availableServices(location?.city)]);
+    const services = catalog.filter(s => id ? String(s.id) === id : !q || search.matchesService(s,q));
+    const available = sortAvailability(rows, location).map(row => ({
+      ...row, medicine_id:row.servicio_id, is_available:1
+    }));
+    const pharmacies = require('./src/pharmacyResults')(available,services,[],oh.pharmacyStatus);
+    res.render('servicios', { title:'Farmacias con servicios · FarmaGuinea', pharmacies,
+      q:id ? services[0]?.nombre || '' : q, location, cities, nextPath:req.originalUrl });
   } catch (e) { next(e); }
 });
 
@@ -2129,7 +2147,7 @@ app.get('/terminos', (req, res) => {
 // ---------- API JSON (opcional) ----------
 app.get('/api/offline-catalog', async (req, res, next) => {
   try {
-    const [searchData, pharmacies, cities, availability] = await Promise.all([
+    const [searchData, pharmacies, cities, availability, offers] = await Promise.all([
       getPublicSearchData(),
       query(`SELECT p.id, p.name, p.city, p.street, p.address, p.reference_point, p.estado,
                     weekly_schedule, duty_shifts, is_24h,
@@ -2140,6 +2158,7 @@ app.get('/api/offline-catalog', async (req, res, next) => {
       query(`SELECT i.medicine_id, i.farmacia_id, i.is_available, i.is_demo, i.precio_xaf, i.unidad_precio
              FROM pharmacy_public_inventory i JOIN pharmacies p ON p.id = i.farmacia_id
              WHERE i.is_demo = 0 AND ${publicPharmacyWhere('p')} AND p.estado <> 'demo' ORDER BY i.farmacia_id, i.medicine_id`),
+      availableServices(),
     ]);
     const { searchMedications, symptoms } = searchData;
     res.json({
@@ -2169,6 +2188,8 @@ app.get('/api/offline-catalog', async (req, res, next) => {
         laboratorio: m.laboratorio, requiere_receta: m.requiere_receta, excluir_de_busqueda_por_sintoma: m.excluir_de_busqueda_por_sintoma,
         activo: m.activo, is_product: m.is_product, nota_ficha: m.nota_ficha,
       })),
+      services: searchData.services.map(({id,nombre,sinonimos}) => ({id,nombre,sinonimos})),
+      offers: offers.map(({servicio_id,farmacia_id,precio_xaf,horario}) => ({servicio_id,farmacia_id,precio_xaf,horario})),
       symptoms: symptoms.map((s) => ({
         nombre: s.nombre, sinonimos: s.sinonimos, principios: s.principios, aviso: s.aviso, activo: s.activo,
       })),
@@ -2314,7 +2335,7 @@ app.get('/api/sugerencias', async (req, res, next) => {
     for (const v of servs) {
       if (nv >= 3) break;
       const hit = search.normalize(v.nombre).includes(nq) || search.asArray(v.sinonimos).some((x) => search.normalize(x).includes(nq));
-      if (hit) { out.push({ tipo: 'servicio', label: v.nombre, sub: 'Servicio', href: '/servicios' }); nv++; }
+      if (hit) { out.push({ tipo: 'servicio', label: v.nombre, sub: 'Servicio', href: '/servicios?id=' + encodeURIComponent(v.id) }); nv++; }
     }
 
     res.json(out.slice(0, 10));

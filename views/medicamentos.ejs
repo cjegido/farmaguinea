@@ -50,7 +50,7 @@
         <a class="btn ghost auto" href="/farmacias">Ver farmacias</a>
       </div>
     <% } else { %>
-    <div class="pharmacy-results">
+    <div class="pharmacy-results compact-stock">
       <% pharmacyResults.forEach(function(pharmacy){ %>
         <% var statusLabel = pharmacy.estadoCalc && pharmacy.estadoCalc.onDuty ? 'De guardia' : (pharmacy.estadoCalc ? pharmacy.estadoCalc.label : ''); %>
         <article class="pharmacy-result card">

@@ -1,29 +1,37 @@
-<%- include('partials/header', { title, active:'farmacias' }) %>
-
-<section class="hero plain">
-  <h1 style="margin-top:6px">Servicios</h1>
-  <p class="muted small" style="margin:2px 2px 0">Pruebas y servicios disponibles en las farmacias.</p>
-</section>
-
-<div class="wrap">
-  <% var pastel=[['#efeafc','#7c5cdb'],['#e7f0fe','#2f73e0'],['#fdeaf3','#d6459a']]; %>
-  <div class="list" style="margin-top:6px">
-    <% servicios.forEach(function(s,idx){ var c=pastel[idx%3]; var ofrecen=mapa[s.id]||[]; %>
-      <div class="card" style="padding:16px">
-        <div style="display:flex;align-items:center;gap:12px">
-          <span class="tile-ico" style="background:<%=c[0]%>;color:<%=c[1]%>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 4v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8l4-4V3z"/></svg></span>
-          <div class="t"><%= s.nombre %></div>
-        </div>
-        <% if (ofrecen.length) { %>
-          <ul class="plain" style="margin-top:10px">
-            <% ofrecen.forEach(function(p){ %><li><a href="/farmacias/<%= p.pid %>"><%= p.name %></a> <span class="muted small">· <%= p.city %></span><% if (p.estado === 'demo') { %> <span class="demo-badge">Servicio simulado</span><% } %></li><% }) %>
-          </ul>
-        <% } else { %>
-          <p class="muted small" style="margin:10px 0 0">Ninguna farmacia ha publicado este servicio todavía.</p>
-        <% } %>
-      </div>
-    <% }) %>
-  </div>
-</div>
-
+<%- include('partials/header', { title, active:'farmacias', showLocation:true }) %>
+<main class="wrap service-search">
+  <h1>Farmacias con servicios</h1>
+  <form class="search" action="/servicios" method="get" role="search">
+    <input type="search" name="q" value="<%= q %>" placeholder="Buscar un servicio" aria-label="Servicio">
+    <button class="btn auto" type="submit">Buscar</button>
+  </form>
+  <% if (!pharmacies.length) { %>
+    <p class="empty">Ninguna farmacia ha publicado disponibilidad para esta búsqueda<%= location ? ' en ' + location.city : '' %>.</p>
+  <% } else { %>
+    <p class="small muted"><%= pharmacies.length %> <%= pharmacies.length === 1 ? 'farmacia' : 'farmacias' %><%= location ? ' · Distancias desde el centro de ' + location.city : '' %></p>
+    <div class="pharmacy-results compact-stock">
+      <% pharmacies.forEach(function(p){ %>
+        <article class="pharmacy-result">
+          <a class="pharmacy-result-name" href="/farmacias/<%= encodeURIComponent(p.id) %>"><strong><%= p.name %></strong></a>
+          <% if (p.estadoCalc && p.estadoCalc.label) { %><span class="small muted"> · <%= p.estadoCalc.label %></span><% } %>
+          <div class="small muted">
+            <%= [p.street,p.city].filter(Boolean).join(', ') %>
+            <% if (p.distance != null) { %> · ≈ <%= p.distance.toFixed(1) %> km<% } %>
+            · <%= p.price == null ? 'Precio a consultar' : (p.medicines.length > 1 ? 'Desde ≈ ' : '≈ ') + p.price + ' XAF' %>
+          </div>
+          <details class="pharmacy-more" data-pharmacy-details>
+            <summary aria-label="Más detalles de <%= p.name %>">Más detalles</summary>
+            <ul class="pharmacy-medicine-list">
+              <% p.medicines.forEach(function(item){ %>
+                <li><strong><%= item.medicine.nombre %></strong> · <%= item.stock.precio_xaf == null ? 'Precio a consultar' : '≈ ' + item.stock.precio_xaf + ' XAF' %>
+                  <% if (item.stock.horario) { %> · <%= item.stock.horario %><% } %>
+                </li>
+              <% }) %>
+            </ul>
+          </details>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
 <%- include('partials/footer', { active:'farmacias' }) %>

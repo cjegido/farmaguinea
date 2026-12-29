@@ -26,6 +26,8 @@ async function render(query, { permission = 'prompt', stored = '', accuracy = 10
       name,id,street:id === 5 ? 'Bikuy' : 'Alep',city:id === 4 ? 'Malabo' : 'Bata',
       latitude:id === 5 ? null : 1.86,longitude:id === 0 ? 9.79 : 9.76,estado:id === 3 ? 'demo':'active'
     })),
+    services: [{id:'s1',nombre:'Test de paludismo',sinonimos:['malaria']},{id:'s2',nombre:'Test de embarazo'}],
+    offers: [{servicio_id:'s1',farmacia_id:0,precio_xaf:800,horario:'Lunes'},{servicio_id:'s2',farmacia_id:0},{servicio_id:'s1',farmacia_id:3}],
     availability: [[0,0],[0,1],[0,2],[1,0],[1,2],[2,1],[3,1],[4,1],[5,1]].map(([farmacia_id,medicine_id]) =>
       ({farmacia_id,medicine_id,is_available:farmacia_id !== 2,precio_xaf:medicine_id ? null : 500}))
   };
@@ -125,4 +127,27 @@ test('las categorías y las búsquedas simples también muestran solo farmacias 
     assert.doesNotMatch(output.text(), /Agotada|Sin disponibilidad guardada/);
     for (const card of cards) assert.match(card.text(), /Más detalles/);
   }
+});
+
+test('servicios por sinónimo, texto y búsquedas mixtas se agrupan por farmacia', async () => {
+  for (const q of ['q=malaria','q=test','q=malaria&q=Beta']) {
+    const {output} = await render(q);
+    const cards = output.children.find(e => e.className?.includes('pharmacy-results')).children;
+    assert.equal(cards.length, q.includes('Beta') ? 2 : 1);
+    assert.match(cards[0].text(), /Completa.*Más detalles.*Test de paludismo.*Lunes/);
+    assert.doesNotMatch(output.text(),/Demo|Agotada/);
+    if (q === 'q=test') assert.match(cards[0].text(),/embarazo/);
+    else assert.doesNotMatch(output.text(),/embarazo/);
+    if (q.includes('Beta')) assert.match(cards[0].text(),/2 de 2/);
+  }
+});
+
+test('la página de servicios muestra cada farmacia una vez y los servicios dentro de detalles',async () => {
+  const services = [{id:'a',nombre:'Test rápido de paludismo'},{id:'b',nombre:'Medición de glucosa'}];
+  const rows = services.map(s => ({medicine_id:s.id,farmacia_id:'p',name:'San Gabriel',city:'Bata',street:'Alep',is_available:1,precio_xaf:500}));
+  const pharmacies = require('../src/pharmacyResults')(rows,services,[],()=>null);
+  const html = await require('ejs').renderFile('views/servicios.ejs',{title:'Servicios',q:'',pharmacies,location:null,cities:[],nextPath:'/servicios'});
+  assert.equal(html.match(/<article /g).length,1);
+  assert.match(html,/San Gabriel[\s\S]+Alep[\s\S]+500 XAF[\s\S]+Más detalles[\s\S]+paludismo[\s\S]+glucosa/);
+  assert.doesNotMatch(html.replace(/<details[\s\S]*?<\/details>/g,''),/paludismo|glucosa/);
 });

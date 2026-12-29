@@ -441,14 +441,15 @@ test('demo pharmacy profile does not expose its medicine list without a subscrip
   assert.doesNotMatch(html, /data-pharmacy-follow/);
 });
 
-test('service listings identify simulated pharmacy services', async () => {
+test('service listings exclude simulated offers and show one empty state', async () => {
+  const service = { id: 's1', nombre: 'Toma de tensión' };
+  const demo = { medicine_id:'s1', farmacia_id:'p1', name:'Farmacia de prueba', pharmacy_estado:'demo', is_available:1 };
+  const pharmacies = require('../src/pharmacyResults')([demo],[service],[],()=>null);
   const html = await ejs.renderFile(path.join(views, 'servicios.ejs'), {
-    ...common,
-    servicios: [{ id: 's1', nombre: 'Toma de tensión' }],
-    mapa: { s1: [{ pid: 'p1', name: 'Farmacia de prueba', city: 'Bata', estado: 'demo' }] },
+    ...common, pharmacies, q:service.nombre, location:null, cities:[], nextPath:'/servicios',
   });
-  assert.match(html, /Farmacia de prueba/);
-  assert.match(html, /Servicio simulado/);
+  assert.doesNotMatch(html, /Farmacia de prueba|Servicio simulado|<article/);
+  assert.match(html, /Ninguna farmacia ha publicado disponibilidad/);
 });
 
 test('pharmacy profile hides medicines until browser follow is active', async () => {

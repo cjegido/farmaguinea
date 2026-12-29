@@ -144,7 +144,14 @@ function medicationsForPrincipios(meds, principios) {
   });
 }
 
+function matchesService(service, query) {
+  const term = normalize(query);
+  return term.length >= 2 && [service.nombre, ...asArray(service.sinonimos)]
+    .some(label => normalize(label).includes(term));
+}
+
 const searchApi = {
+  matchesService,
   MAX_SEARCH_TERMS,
   normalize,
   asArray,
