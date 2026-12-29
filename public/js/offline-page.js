@@ -25,7 +25,9 @@
     node.href = href;
     return node;
   }
+  var testingBata = document.body.dataset.testBata !== undefined;
   function currentCity() {
+    if (testingBata) return 'Bata';
     try { return localStorage.getItem('fg_offline_city') || document.body.dataset.offlineCity || ''; }
     catch (error) { return document.body.dataset.offlineCity || ''; }
   }
@@ -160,7 +162,7 @@
       'Precios orientativos. Confirma la presentación, el precio y las existencias con la farmacia.');
     var center = cityOrigin();
     var areas = areaPoints.filter(function (a) { return city && search.normalize(city) === search.normalize(a.ciudad); });
-    var areaKey = 'fg_search_area_v1:' + search.normalize(city || '');
+    var areaKey = (testingBata ? 'fg_test_area:' : 'fg_search_area_v1:') + search.normalize(city || '');
     function rememberArea(area) {
       manualArea = area;
       try {
@@ -323,7 +325,7 @@
     output.appendChild(list);
     output.appendChild(notice);
     draw(userOrigin || fallback(), Boolean(userOrigin));
-    if (!manualArea && !userOrigin && navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+    if (!testingBata && !manualArea && !userOrigin && navigator.geolocation && navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'geolocation' }).then(function (permission) {
         if (permission.state === 'granted' && !manualArea && !userOrigin && list.isConnected) requestPosition();
       }).catch(function () { /* El botón permite solicitar la ubicación manualmente. */ });

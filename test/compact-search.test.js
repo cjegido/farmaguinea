@@ -18,8 +18,8 @@ class Element {
   text() { return [this.textContent, ...this.children.map(c => c.text())].join(' '); }
 }
 
-async function render(query, { permission = 'prompt', stored = '', accuracy = 10 } = {}) {
-  const data = {
+async function render(query, { permission = 'prompt', stored = '', accuracy = 10, fixture } = {}) {
+  const data = fixture || {
     cities: [{ name: 'Bata', lat: 1.86, lon: 9.76 }],
     medications: ['Alpha', 'Beta', 'Alpha plus'].map((nombre_comercial,id) => ({id,nombre_comercial,activo:1,categoria:'dolor'})),
     pharmacies: ['Completa','Cercana','Agotada','Demo','Otra','SinGPS'].map((name,id) => ({
@@ -150,4 +150,21 @@ test('la página de servicios muestra cada farmacia una vez y los servicios dent
   assert.equal(html.match(/<article /g).length,1);
   assert.match(html,/San Gabriel[\s\S]+Alep[\s\S]+500 XAF[\s\S]+Más detalles[\s\S]+paludismo[\s\S]+glucosa/);
   assert.doesNotMatch(html.replace(/<details[\s\S]*?<\/details>/g,''),/paludismo|glucosa/);
+});
+
+test('Bata: cada una de las diez búsquedas devuelve ambas farmacias con precios distintos', async () => {
+  const fixture = require('../public/js/prueba-bata');
+  assert.equal(fixture.medications.length,10);
+  assert.equal(fixture.availability.length,20);
+  for (const m of fixture.medications) {
+    const {output} = await render(new URLSearchParams({q:m.nombre_comercial+' '+m.concentracion}), {fixture});
+    const cards = output.children.find(e=>e.className?.includes('pharmacy-results')).children;
+    assert.equal(cards.length,2);
+    const prices = fixture.availability.filter(r=>r.medicine_id===m.id);
+    assert.notEqual(prices[0].precio_xaf,prices[1].precio_xaf);
+    for (const [i,p] of fixture.pharmacies.entries()) {
+      const card = cards.find(c=>c.text().includes(p.name));
+      assert.ok(card.text().includes(prices[i].precio_xaf.toLocaleString('fr-FR')));
+    }
+  }
 });

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Prueba de búsqueda · FarmaGuinea</title>
+<link rel="stylesheet" href="/css/styles.css">
+<style>
+body{background:#f5faf9;color:#102840;padding:0 14px 70px}
+main{max-width:760px;margin:auto}
+aside{position:sticky;top:0;z-index:5;background:#fff1ca;color:#62450a;padding:12px;font-size:14px}
+h1{font-size:clamp(21px,5vw,30px);margin:16px 0}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:10px 0}
+input,button{font:inherit;border-radius:10px;padding:10px;min-width:0}
+input{border:1px solid #a7bcb6}
+button{background:#006745;color:white;border:none;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px;background:white}
+td,th{padding:9px 5px;text-align:right;border-bottom:1px solid #dae6e1}
+td:first-child,th:first-child{text-align:left}
+td button{color:#006745;text-align:left;background:none;padding:0;font-weight:600}
+h2{font-size:18px}
+</style>
+<body data-offline-city="Bata" data-test-bata>
+<main>
+<aside><b>SIMULACIÓN · BATA</b> &nbsp; Precios y existencias ficticios. Sin pedidos ni reservas.</aside>
+<section data-public-home-shell>
+<h1>Farmacias con disponibilidad</h1>
+<label for="terms">Busca hasta cinco medicamentos separados por comas</label>
+<form><input id="terms" value="Paracetamol" type="search"><button>Buscar</button></form>
+</section>
+<div class="home-sections" hidden></div>
+<section data-public-results aria-live="polite"></section>
+<h2>Comparar precios por envase · XAF</h2>
+<p>Elige un medicamento para probar la búsqueda. Las distancias se estiman hasta el barrio.</p>
+<table><thead><tr><th>Medicamento</th><th>Silbia</th><th>San Gabriel</th></tr></thead><tbody></tbody></table>
+</main>
+<script src="/js/catalog-search.js"></script>
+<script src="/js/areas.js"></script>
+<script src="/js/prueba-bata.js"></script>
+<script src="/js/offline-page.js"></script>
+</body></html>
