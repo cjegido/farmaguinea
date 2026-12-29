@@ -184,16 +184,9 @@
     var list = el('div', 'pharmacy-results compact-stock');
     var cards = Array.from(hits.values());
     function nearbyReference(origin) {
-      var nearest = null, best = Infinity, second = Infinity;
-      areas.forEach(function (area) {
-        var km = distanceKm(origin, { latitude: area.lat, longitude: area.lng });
-        if (km == null) return;
-        if (km < best) { second = best; best = km; nearest = area; }
-        else second = Math.min(second, km);
+      return window.FarmaNearbyArea && window.FarmaNearbyArea(city, origin.accuracy, function (area) {
+        return distanceKm(origin, { latitude: area.lat, longitude: area.lng });
       });
-      // No asignar barrio cuando el margen del GPS solapa dos referencias.
-      var uncertainty = (origin.accuracy || 100) / 1000;
-      return best + uncertainty <= 1 && second - best > 2 * uncertainty ? nearest : null;
     }
     cards.forEach(function (hit) {
       var p = hit.p;
@@ -265,6 +258,9 @@
         return b.covered.size - a.covered.size || a.km - b.km || a.p.name.localeCompare(b.p.name, 'es');
       }).forEach(function (hit) { list.appendChild(hit.card); });
       var near = personal && nearbyReference(origin);
+      if (!testingBata && window.fgDisplayArea && (personal || manualArea)) {
+        window.fgDisplayArea(city || (near && near.ciudad), personal ? near : manualArea, personal);
+      }
       hint.textContent = cards.length + (cards.length === 1 ? ' farmacia' : ' farmacias') +
         (origin ? ' · En línea recta desde ' + (personal ? 'tu ubicación' + (near ? ' · Cerca de ' + near.barrio : '') : manualArea ? 'la referencia de ' + manualArea.barrio : 'el centro de ' + city) : ' · Selecciona una ciudad o activa tu ubicación.');
     }
@@ -301,6 +297,7 @@
       var choose = el('details', 'pharmacy-more');
       choose.appendChild(el('summary', '', 'Elegir barrio sin GPS'));
       picker = el('select', 'inp');
+      picker.setAttribute('data-area-origin','');
       picker.setAttribute('aria-label', 'Punto de partida en ' + city);
       var first = el('option', '', 'Centro de ' + city);
       first.value = '';
@@ -313,6 +310,7 @@
       });
       picker.addEventListener('change', function () {
         rememberArea(lookupArea(city, picker.value) || null);
+        if (!testingBata && !manualArea && window.fgDisplayArea) window.fgDisplayArea(city,null,false);
         userOrigin = null;
         draw(fallback(), false);
         choose.open = false;

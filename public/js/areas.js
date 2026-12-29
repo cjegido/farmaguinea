@@ -27,5 +27,19 @@
     {"ciudad": "Bata", "barrio": "Zona Sanitaria", "lat": 1.857363, "lng": 9.769828}
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = areas;
-  else window.FarmaAreas = areas;
+  else {
+    window.FarmaAreas = areas;
+    window.FarmaNearbyArea = function (city, accuracy, distanceTo) {
+      let nearest = null, best = Infinity, second = Infinity;
+      for (const area of areas) {
+        if (city && city !== area.ciudad) continue;
+        const km = distanceTo(area);
+        if (!Number.isFinite(km)) continue;
+        if (km < best) { second = best; best = km; nearest = area; }
+        else second = Math.min(second, km);
+      }
+      const margin = Number.isFinite(accuracy) && accuracy > 0 ? accuracy / 1000 : 0.1;
+      return best + margin <= 1 && second - best > 2 * margin ? nearest : null;
+    };
+  }
 })();

@@ -196,3 +196,16 @@ test('un enlace antiguo con laboratorio conserva todas las farmacias disponibles
   assert.match(output.text(), /Completa/);
   assert.match(output.text(), /Cercana/);
 });
+
+test('el selector solo estima el barrio cuando hay una referencia cercana inequívoca', () => {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../public/js/areas'),'utf8'), {window});
+  const estimate = window.FarmaNearbyArea;
+  const distances = area => area.barrio === 'Mondong' ? 0.2 : 1;
+  assert.equal(estimate('Bata',20,distances).barrio,'Mondong');
+  assert.equal(estimate('',20,distances).ciudad,'Bata');
+  assert.equal(estimate('Malabo',20,distances),null);
+  assert.equal(estimate('Bata',900,distances),null);
+  assert.equal(estimate('Bata',20,a=>a.barrio === 'Mondong' ? 0.2 : 0.22),null);
+  assert.equal(estimate('Bata',20,a=>a.barrio === 'Mondong' ? 1.2 : 3),null);
+});

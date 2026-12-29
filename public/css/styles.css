@@ -1157,3 +1157,8 @@ body{-webkit-tap-highlight-color:transparent}
   .compact-stock article .pharmacy-more summary {position:absolute;top:9px;right:8px;min-height:40px}
   .compact-stock article .pharmacy-more[open] {margin-top:10px}
 }
+
+.hdr .location-trigger-copy:has(small){max-width:156px}
+.location-trigger-copy small{display:block;font-size:.73rem;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-area-field] small{display:block;margin-top:4px;color:var(--muted)}
+[data-area-field] select{margin-top:5px;max-width:100%}
