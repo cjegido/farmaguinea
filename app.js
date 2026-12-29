@@ -528,6 +528,7 @@ app.get('/medicamentos', async (req, res, next) => {
     const location = getLocation(req, cities);
     let resultados = [];
     let contexto = null;
+    const resultGroups = [];
 
     if (sintoma) {
       const syms = searchData.symptoms;
@@ -538,7 +539,6 @@ app.get('/medicamentos', async (req, res, next) => {
       }
     } else if (queryTerms.length) {
       let symptoms = null;
-      const resultGroups = [];
       for (const term of queryTerms) {
         if (search.normalize(term).length < 2) { resultGroups.push([]); continue; }
         let matches = search.searchMedications(searchableMeds, term);
@@ -564,14 +564,13 @@ app.get('/medicamentos', async (req, res, next) => {
       const placeholders = ids.map(() => '?').join(', ');
       const inventoryRows = hydrate('pharmacies', await query(
         `SELECT ps.medicine_id, ps.is_available,
-                ps.is_demo, ps.precio_xaf, ps.unidad_precio, p.id AS farmacia_id, p.name, p.city, p.estado AS pharmacy_estado,
+                ps.is_demo, ps.precio_xaf, ps.unidad_precio, p.id AS farmacia_id, p.name, p.city, p.street, p.estado AS pharmacy_estado,
                 COALESCE(ml.laboratories, '') AS laboratories,
                 p.weekly_schedule, p.demo_weekly_schedule, p.duty_shifts, p.demo_on_duty, p.is_24h,
-                COALESCE(p.latitude, c.lat) AS latitude,
-                COALESCE(p.longitude, c.lon) AS longitude
+                p.latitude,
+                p.longitude
          FROM pharmacy_public_inventory ps
          JOIN pharmacies p ON p.id = ps.farmacia_id
-         LEFT JOIN cities c ON c.name = p.city
          LEFT JOIN (
            SELECT pharmacy_id, medication_id, GROUP_CONCAT(DISTINCT pharmacy_laboratory SEPARATOR '||') AS laboratories
            FROM (
@@ -583,8 +582,9 @@ app.get('/medicamentos', async (req, res, next) => {
            WHERE pharmacy_laboratory IS NOT NULL AND pharmacy_laboratory <> '' AND ${publicPharmacyWhere('lab_pharmacy')}
            GROUP BY pharmacy_id, medication_id
          ) ml ON ml.pharmacy_id=p.id AND ml.medication_id=ps.medicine_id
-         WHERE ps.medicine_id IN (${placeholders}) AND ${publicPharmacyWhere('p')}`,
-        ids
+         WHERE ps.is_available = 1 AND COALESCE(ps.is_demo,0) = 0 AND p.estado <> 'demo'
+           AND (? IS NULL OR p.city = ?) AND ps.medicine_id IN (${placeholders}) AND ${publicPharmacyWhere('p')}`,
+        [location?.city || null, location?.city || null, ...ids]
       ));
       const labNames = [...new Set(inventoryRows.flatMap((row) => String(row.laboratories || '').split('||').map((lab) => lab.trim()).filter(Boolean)))];
       stockRows = sortAvailability(selectedLaboratory
@@ -601,40 +601,11 @@ app.get('/medicamentos', async (req, res, next) => {
         if (selectedLaboratory) incrementAnalytics('laboratory_filter_used').catch(() => {});
       });
     }
-    const stockByMedicine = Object.create(null);
-    const medicationById = contexto ? new Map(resultados.map((med) => [String(med.id), med])) : new Map();
-    const medicationOrder = contexto ? new Map(resultados.map((med, index) => [String(med.id), index])) : new Map();
-    const pharmacyResultsById = new Map();
-    for (const stock of stockRows) {
-      if (!stockByMedicine[stock.medicine_id]) stockByMedicine[stock.medicine_id] = [];
-      stockByMedicine[stock.medicine_id].push(stock);
-      if (!contexto) continue;
-      const medicine = medicationById.get(String(stock.medicine_id));
-      if (!medicine) throw new Error(`Inventory returned an unknown medicine: ${stock.medicine_id}`);
-      let pharmacy = pharmacyResultsById.get(stock.farmacia_id);
-      if (!pharmacy) {
-        pharmacy = {
-          id: stock.farmacia_id,
-          name: stock.name,
-          city: stock.city,
-          estado: stock.pharmacy_estado,
-          estadoCalc: oh.pharmacyStatus(stock),
-          medicines: [],
-        };
-        pharmacyResultsById.set(stock.farmacia_id, pharmacy);
-      }
-      pharmacy.medicines.push({ medicine, stock });
-    }
-    const pharmacyResults = [...pharmacyResultsById.values()];
-    for (const pharmacy of pharmacyResults) {
-      pharmacy.medicines.sort((a, b) =>
-        medicationOrder.get(String(a.medicine.id)) - medicationOrder.get(String(b.medicine.id))
-      );
-    }
+    const pharmacyResults = require('./src/pharmacyResults')(stockRows, resultados, resultGroups, oh.pharmacyStatus);
     res.render('medicamentos', {
-      title: 'Medicamentos y productos · FarmaGuinea',
+      title: 'Farmacias con disponibilidad · FarmaGuinea',
       q, sintoma, categoria, contexto, resultados, laboratorios: res.locals.publicLaboratories || [], selectedLaboratory,
-      location, cities, nextPath: req.originalUrl, stockByMedicine, pharmacyResults,
+      location, cities, nextPath: req.originalUrl, queryTerms, pharmacyResults,
       categorias: CATEGORIAS,
     });
   } catch (e) { next(e); }

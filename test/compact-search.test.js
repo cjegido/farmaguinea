@@ -99,3 +99,20 @@ test('captura de farmacia valida un par completo', () => {
   }
   assert.deepEqual(coordinates({latitude:'1.83',longitude:'9.78'}),{latitude:1.83,longitude:9.78});
 });
+
+test('el servidor presenta una tarjeta por farmacia disponible y guarda las fichas en Más detalles', async () => {
+  const meds = [{id:1,nombre_comercial:'Alpha'},{id:2,nombre_comercial:'Beta'}];
+  const row = {farmacia_id:1,name:'Cercana',medicine_id:1,is_available:1,precio_xaf:500,street:'Alep',city:'Bata'};
+  const full = {...row,farmacia_id:2,name:'Completa'};
+  const rows = [row,full,{...full,medicine_id:2},{...row,farmacia_id:3,is_available:0},{...row,farmacia_id:4,is_demo:1}];
+  const pharmacyResults = require('../src/pharmacyResults')(rows,meds,meds.map(m=>[m]),()=>null);
+  assert.deepEqual(pharmacyResults.map(p=>p.name),['Completa','Cercana']);
+  const html = await require('ejs').renderFile('views/medicamentos.ejs',{
+    title:'Farmacias',q:'',queryTerms:['Alpha','Beta'],laboratorios:[],location:null,
+    contexto:{tipo:'texto'},resultados:meds,pharmacyResults,cities:[],nextPath:'/'
+  });
+  assert.equal(html.match(/<article class="pharmacy-result card">/g).length,2);
+  assert.match(html,/Completa[\s\S]+Alep[\s\S]+500 XAF[\s\S]+2 de 2/);
+  assert.match(html,/data-pharmacy-details>[\s\S]+Más detalles[\s\S]+Alpha[\s\S]+Beta/);
+  assert.doesNotMatch(html.replace(/<details[\s\S]*?<\/details>/g,''),/pharmacy-medicine-row/);
+});

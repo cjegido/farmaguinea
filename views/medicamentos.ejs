@@ -1,14 +1,17 @@
+<% const terms = locals.queryTerms || (q ? [q] : []); %>
 <%- include('partials/header', { title, active:'buscar', showLocation: true }) %>
 
 <section class="hero plain">
-  <h1 style="margin-top:6px">Medicamentos y productos</h1>
+  <h1 style="margin-top:6px">Farmacias con disponibilidad</h1>
   <form class="search" action="/" method="get" role="search">
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
     <input name="q" value="<%= q %>" type="search" enterkeyhint="search" placeholder="Medicamento, principio activo o síntoma" autocomplete="off">
   </form>
   <% if (laboratorios && laboratorios.length) { %>
     <form class="laboratory-filter" action="/medicamentos" method="get" style="display:flex;align-items:center;gap:8px;margin-top:10px">
-      <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
+      <% terms.forEach(function(term){ %><input type="hidden" name="q" value="<%= term %>"><% }) %>
+      <% if (sintoma) { %><input type="hidden" name="sintoma" value="<%= sintoma %>"><% } %>
+      <% if (categoria) { %><input type="hidden" name="categoria" value="<%= categoria %>"><% } %>
       <label for="medicine-laboratory" class="small muted">Filtrar laboratorio</label>
       <select id="medicine-laboratory" name="laboratorio" class="inp" onchange="this.form.submit()" style="min-width:0;flex:1">
         <option value="">Todos</option>
@@ -34,21 +37,16 @@
     </p>
   <% } %>
 
-  <% if (Object.values(stockByMedicine).some(function(rows){ return rows.some(function(row){ return Number(row.is_demo) === 1; }); })) { %>
-    <p class="small muted" style="margin:6px 2px 10px;padding:8px 12px;background:var(--slate50);border-radius:10px;border:1px solid var(--border)">
-      Los elementos marcados como <strong>Demo</strong> son ejemplos y no confirman precio ni stock real.
-    </p>
-  <% } %>
-
+  <% if (terms.length > 1) { %><p><%= terms.join(' · ') %></p><% } %>
   <% if (!resultados.length) { %>
     <div class="empty" style="text-align:center;padding:28px 16px">
       <p style="margin:0 0 12px">No encontramos resultados para esa búsqueda.</p>
-      <a class="btn ghost auto" href="/medicamentos">Ver catálogo completo</a>
+      <a class="btn ghost auto" href="/medicamentos">Nueva búsqueda</a>
     </div>
   <% } else if (contexto) { %>
     <% if (!pharmacyResults.length) { %>
       <div class="empty" style="text-align:center;padding:28px 16px">
-        <p style="margin:0 0 12px">Hay coincidencias en el catálogo, pero ninguna farmacia ha publicado disponibilidad todavía.</p>
+        <p style="margin:0 0 12px">Ninguna farmacia ha publicado disponibilidad para esta búsqueda<%= location ? " en " + location.city : "" %>.</p>
         <a class="btn ghost auto" href="/farmacias">Ver farmacias</a>
       </div>
     <% } else { %>
@@ -69,22 +67,23 @@
               <% } %>
             </div>
           </div>
-          <% var visibleMedicines = pharmacy.medicines.slice(0, 3); var additionalMedicines = pharmacy.medicines.slice(3); %>
-          <ul class="pharmacy-medicine-list">
-            <% visibleMedicines.forEach(function(item){ %>
-              <%- include('partials/pharmacy-medicine-row', { item: item }) %>
-            <% }) %>
-          </ul>
-          <% if (additionalMedicines.length) { %>
-            <details class="pharmacy-more">
-              <summary><span class="more-open">Ver todos (<%= additionalMedicines.length %> más)</span><span class="more-close">Mostrar menos</span></summary>
-              <ul class="pharmacy-medicine-list">
-                <% additionalMedicines.forEach(function(item){ %>
-                  <%- include('partials/pharmacy-medicine-row', { item: item }) %>
-                <% }) %>
-              </ul>
-            </details>
-          <% } %>
+          <div class="small muted">
+            <%= pharmacy.street || 'Barrio sin indicar' %>
+            <% if (pharmacy.distance != null) { %> · ≈ <%= pharmacy.distance.toFixed(1) %> km desde el centro de <%= pharmacy.city %><% } %>
+            · <%= pharmacy.price == null ? 'Precio a consultar' : 'Desde ≈ ' + pharmacy.price + ' XAF' %>
+            <% if (pharmacy.total > 1) { %> · <strong><%= pharmacy.count %> de <%= pharmacy.total %></strong><% } %>
+          </div>
+          <details class="pharmacy-more" data-pharmacy-details>
+            <summary aria-label="Más detalles de <%= pharmacy.name %>">Más detalles</summary>
+            <% if (pharmacy.total > 1 && pharmacy.count < pharmacy.total) { %>
+              <p class="small">Sin disponibilidad publicada para <%= terms.filter((_, i) => !pharmacy.covered.has(i)).join(', ') %></p>
+            <% } %>
+            <ul class="pharmacy-medicine-list">
+              <% pharmacy.medicines.forEach(function(item){ %>
+                <%- include('partials/pharmacy-medicine-row', { item: item }) %>
+              <% }) %>
+            </ul>
+          </details>
         </article>
       <% }) %>
     </div>
@@ -92,7 +91,7 @@
   <% } else { %>
   <div class="list grid2" style="margin-top:6px">
     <% resultados.forEach(function(m){ %>
-      <% var farmaciasStock = stockByMedicine[m.id] || []; %>
+      <% var farmaciasStock = (locals.stockByMedicine || {})[m.id] || []; %>
       <% var nombreLower = String(m.nombre_comercial || '').toLowerCase(); %>
       <% var conc = String(m.concentracion || '').trim(); %>
       <% var mostrarConc = conc && !nombreLower.includes(conc.toLowerCase()); %>
