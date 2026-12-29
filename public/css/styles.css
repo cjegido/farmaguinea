@@ -1114,3 +1114,24 @@ body{-webkit-tap-highlight-color:transparent}
   .home-pharmacy-invite{align-items:stretch;flex-direction:column}
   .home-pharmacy-invite .btn{width:100%;text-align:center}
 }
+
+/* Resultados y captura del establecimiento */
+.fg-pharmacy-location,.fg-pharmacy-location *,.compact-stock,.compact-stock * {
+  box-sizing:border-box; min-width:0; max-width:100%; overflow-wrap:anywhere;
+}
+.fg-pharmacy-location summary {cursor:pointer;color:var(--primary);padding:10px 0}
+.fg-pharmacy-location .btn {width:100%;height:auto;white-space:normal}
+.fg-pharmacy-location .registration-field {margin-block:8px}
+.fg-pharmacy-location [hidden] {display:none}
+.compact-stock {grid-template-columns:minmax(0,1fr);padding-bottom:1rem}
+.compact-stock .pharmacy-more {margin-top:5px}
+.compact-stock .pharmacy-more summary {padding:8px 0;min-height:36px}
+.compact-stock li {padding-block:6px;border-top:1px solid var(--border)}
+.public-offline-results {padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.public-offline-results .pharmacy-more .inp {width:100%;min-width:0;max-width:100%}
+/* El grid de inicio no debe anular el atributo hidden al mostrar resultados. */
+.home-sections[hidden],.public-offline-results[hidden],.home-hero[hidden] {display:none!important}
+.home-hero:has(~ .public-offline-results:not([hidden])) .home-content {padding-block:12px;gap:10px}
+.home-hero:has(~ .public-offline-results:not([hidden])) .home-search-copy h1 {font-size:1.2rem;margin:0}
+.home-hero:has(~ .public-offline-results:not([hidden])) .home-search-panel .chips {display:none}
+.public-offline-results .compact-stock {margin-top:4px}

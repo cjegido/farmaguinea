@@ -22,6 +22,7 @@ const oh = require('./src/openingHours');
 const search = require('./src/search');
 const analytics = require('./src/analytics');
 const locations = require('./src/location');
+const pharmacyCoordinates = require('./src/pharmacy-coordinates');
 const pharmacyDirectory = require('./src/pharmacy-directory');
 const { sortAvailability } = require('./src/availability');
 const push = require('./src/push');
@@ -924,10 +925,8 @@ app.post('/registro', async (req, res, next) => {
     if (form.telefono && !accountPhone) return fail('Indica un teléfono válido para la cuenta.', 2);
     if (accountPhone && await auth.phoneExists(accountPhone)) return fail('Ese teléfono ya está asociado a otra cuenta.', 2);
 
-    // Coordenadas (opcionales, del mapa)
-    const lat = parseFloat(b.latitude); const lng = parseFloat(b.longitude);
-    const latitude = Number.isFinite(lat) ? lat : null;
-    const longitude = Number.isFinite(lng) ? lng : null;
+    // Captura opcional en el establecimiento.
+    const { latitude, longitude } = pharmacyCoordinates(b) || { latitude: null, longitude: null };
 
     // Horario semanal
     const weekly = {};
@@ -1318,8 +1317,11 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         error: 'Selecciona una ciudad disponible para tu farmacia.',
       });
     }
+    const captured = pharmacyCoordinates(b);
+    const movedCity = city !== existingRows[0].city;
     await query(
       `UPDATE pharmacies SET
+        latitude=IF(?, ?, latitude), longitude=IF(?, ?, longitude),
         name=?, tipo_establecimiento=?, owner_name=?, street=?, city=?,
         reference_point=?, phone=?, whatsapp=?, email=?, is_24h=?,
         weekly_schedule=?, duty_shifts=?,
@@ -1327,6 +1329,8 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         demo_on_duty=CASE WHEN ?=1 THEN 0 ELSE demo_on_duty END, updated_date=NOW()
        WHERE id=?`,
       [
+        Boolean(captured || movedCity), captured?.latitude ?? null,
+        Boolean(captured || movedCity), captured?.longitude ?? null,
         (b.name || '').trim() || 'Mi farmacia',
         'farmacia',
         (b.owner_name || '').trim() || null,

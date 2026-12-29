@@ -1072,3 +1072,59 @@
     if (!pwaOpenRecorded) trackAnalytics('pwa_opened');
   }
 })();
+
+// Registro y edición: no solicitar la posición del personal sin una acción explícita.
+(function () {
+  const box = document.querySelector('[data-fg-position]');
+  if (!box) return;
+  const fields = box.closest('form').elements;
+  const options = box.querySelector('datalist');
+  const capture = box.querySelector('[data-capture]');
+  const undo = box.querySelector('[data-undo]');
+  const status = box.querySelector('[role="status"]');
+  fields.street.setAttribute('list', options.id);
+  function updateOptions() {
+    options.replaceChildren();
+    for (const area of window.FarmaAreas || []) {
+      if (area.ciudad.toLowerCase() !== fields.city.value.trim().toLowerCase()) continue;
+      const item = document.createElement('option');
+      item.value = area.barrio;
+      options.appendChild(item);
+    }
+  }
+  function clearCapture() {
+    fields.latitude.value = fields.longitude.value = '';
+    undo.hidden = true;
+    status.textContent = '';
+  }
+  updateOptions();
+  fields.city.addEventListener('input', updateOptions);
+  fields.city.addEventListener('change', () => {
+    updateOptions();
+    clearCapture();
+    fields.street.value = '';
+    fields.reference_point.value = '';
+  });
+  undo.addEventListener('click', clearCapture);
+  capture.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      status.textContent = 'GPS no disponible. Puedes indicar el barrio y la referencia.';
+      return;
+    }
+    const city = fields.city.value;
+    clearCapture();
+    capture.disabled = true;
+    status.textContent = 'Obteniendo ubicación…';
+    navigator.geolocation.getCurrentPosition(({coords}) => {
+      capture.disabled = false;
+      if (city !== fields.city.value) return;
+      fields.latitude.value = coords.latitude.toFixed(6);
+      fields.longitude.value = coords.longitude.toFixed(6);
+      status.textContent = 'Posición capturada. Precisión estimada: ' + Math.ceil(coords.accuracy) + ' m.';
+      undo.hidden = false;
+    }, () => {
+      capture.disabled = false;
+      status.textContent = 'No se pudo obtener la ubicación. Puedes guardar sin captura.';
+    }, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+  });
+})();

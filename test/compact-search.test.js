@@ -1,0 +1,101 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const coordinates = require('../src/pharmacy-coordinates');
+const search = require('../src/search');
+
+class Element {
+  constructor(tag) { this.tag = tag; this.children = []; this.isConnected = true; }
+  querySelector(selector) { return selector === 'h1' ? this.heading : null; }
+  appendChild(child) {
+    this.children = this.children.filter(c => c !== child);
+    this.children.push(child);
+  }
+  setAttribute() {}
+  addEventListener(name, fn) { this[name] = fn; }
+  text() { return [this.textContent, ...this.children.map(c => c.text())].join(' '); }
+}
+
+async function render(query, { permission = 'prompt', stored = '', accuracy = 10 } = {}) {
+  const data = {
+    cities: [{ name: 'Bata', lat: 1.86, lon: 9.76 }],
+    medications: ['Alpha', 'Beta', 'Alpha plus'].map((nombre_comercial,id) => ({id,nombre_comercial,activo:1})),
+    pharmacies: ['Completa','Cercana','Agotada','Demo','Otra','SinGPS'].map((name,id) => ({
+      name,id,street:id === 5 ? 'Bikuy' : 'Alep',city:id === 4 ? 'Malabo' : 'Bata',
+      latitude:id === 5 ? null : 1.86,longitude:id === 0 ? 9.79 : 9.76,estado:id === 3 ? 'demo':'active'
+    })),
+    availability: [[0,0],[0,1],[0,2],[1,0],[1,2],[2,1],[3,1],[4,1],[5,1]].map(([farmacia_id,medicine_id]) =>
+      ({farmacia_id,medicine_id,is_available:farmacia_id !== 2,precio_xaf:medicine_id ? null : 500}))
+  };
+  const output = new Element('div'), home = new Element('section');
+  home.heading = new Element('h1');
+  const document = {
+    body:{dataset:{}}, createElement: t => new Element(t), addEventListener() {},
+    querySelector: s => s.includes('results') ? output : home
+  };
+  const window = { FarmaSearch:search, FarmaOffline:{loadWithMeta:async () => ({fresh:true,data})}, addEventListener() {} };
+  let calls = 0;
+  const navigator = {
+    permissions:{query:async () => ({state:permission})},
+    geolocation:{getCurrentPosition(fn) {
+      calls++;
+      fn({coords:{latitude:1.830188, longitude:9.779578, accuracy}});
+    }}
+  };
+  const localStorage = new Map([['fg_offline_city','Bata'],['fg_search_area_v1:bata',stored]]);
+  localStorage.getItem = localStorage.get.bind(localStorage);
+  localStorage.setItem = localStorage.set.bind(localStorage);
+  localStorage.removeItem = localStorage.delete.bind(localStorage);
+  const context = vm.createContext({window,document,navigator,localStorage,URL,URLSearchParams,
+    location:{pathname:'/',search:''}});
+  for (const filename of ['areas','offline-page']) {
+    vm.runInContext(fs.readFileSync(require.resolve('../public/js/' + filename), 'utf8'),context);
+  }
+  await new Promise(resolve => setImmediate(resolve));
+  window.FarmaOfflinePages.search(new URLSearchParams(query));
+  await new Promise(resolve => setImmediate(resolve));
+  return { output, calls, localStorage };
+}
+
+test('la cobertura prima sobre distancia y se excluyen agotados, demos y otras ciudades', async () => {
+  const {output,calls} = await render('q=Alpha&q=Beta');
+  assert.equal(calls,0);
+  const cards = output.children.find(e => e.className?.includes('pharmacy-results')).children;
+  assert.equal(cards.length,3);
+  assert.match(cards[0].text(),/Completa.*2 de 2/);
+  assert.match(cards[1].text(),/Cercana.*1 de 2.*Sin disponibilidad publicada: Beta/);
+  assert.doesNotMatch(output.text(),/Agotada|Demo|Otra/);
+  const details = cards[0].children.find(e => e.tag === 'details');
+  assert.ok(!details.open);
+  assert.match(details.text(),/Más detalles.*500 XAF.*Precio a consultar/);
+  assert.match(output.text(),/hasta el barrio/);
+});
+
+test('barrio recordado, sin pedir permiso y con 24 referencias', async () => {
+  const {output,calls,localStorage} = await render('q=Beta',{stored:'Mondong',permission:'granted'});
+  assert.equal(calls,0);
+  assert.match(output.text(),/referencia de Mondong/);
+  const picker = output.children.find(e => e.tag === 'details').children[1];
+  assert.equal(picker.children.length,25);
+  picker.value = 'Alep';
+  picker.change();
+  assert.equal(localStorage.get('fg_search_area_v1:bata'),'Alep');
+  assert.match(output.text(),/160 m hasta el barrio/);
+});
+
+test('GPS autorizado: Mondong corregido, se omite la referencia si la lectura es imprecisa', async () => {
+  const {output,calls} = await render('q=Beta',{permission:'granted'});
+  assert.equal(calls,1);
+  assert.match(output.text(),/Cerca de Mondong/);
+  const uncertain = await render('q=Beta',{permission:'granted',accuracy:2000});
+  assert.doesNotMatch(uncertain.output.text(),/Cerca de/);
+});
+
+test('captura de farmacia valida un par completo', () => {
+  for (const [latitude,longitude] of [['',''],['0','0'],['1',null],['91','8'],['1','181'],['1abc','9']]) {
+    assert.equal(coordinates({latitude,longitude}), null);
+  }
+  assert.deepEqual(coordinates({latitude:'1.83',longitude:'9.78'}),{latitude:1.83,longitude:9.78});
+});

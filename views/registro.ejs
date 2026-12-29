@@ -33,6 +33,17 @@
         <datalist id="registration-cities"><% cities.forEach(function(c){ %><option value="<%= c.name %>"><% }) %></datalist>
       </label>
 
+      <details class="fg-pharmacy-location">
+        <summary>Barrio y ubicación de la farmacia (opcional)</summary>
+        <label class="registration-field">Barrio
+          <input class="inp" name="street" maxlength="255" value="<%= f.street || '' %>">
+        </label>
+        <label class="registration-field">Punto de referencia
+          <input class="inp" name="reference_point" maxlength="255" value="<%= f.reference_point || '' %>">
+        </label>
+        <%- include('partials/pharmacy-position') %>
+      </details>
+
       <label class="registration-field">Teléfono de contacto <span class="registration-optional">Opcional · preferiblemente WhatsApp</span>
         <span class="registration-phone"><span aria-hidden="true">+240</span><input class="inp" name="ph_phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel-national" value="<%= (f.ph_phone||'').replace(/^\+?240\s*/, '') %>" placeholder="555 123 456" aria-label="Teléfono de contacto sin prefijo"></span>
       </label>

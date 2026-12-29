@@ -452,7 +452,7 @@ test('registration and profile accept only catalog cities and save the pharmacy 
     redirect(url) { this.url = url; return this; },
   });
   const next = (error) => { throw error; };
-  const registration = { farmacia: 'Farmacia', city: 'Otra', nombre: 'Nombre', email: 'test@example.com', password: '12345678', license_number: '123', tipo_establecimiento: 'parafarmacia' };
+  const registration = { legal_acceptance: '1', latitude: '1.83', longitude: '9.78', farmacia: 'Farmacia', city: 'Otra', nombre: 'Nombre', email: 'test@example.com', password: '12345678', license_number: '123', tipo_establecimiento: 'parafarmacia' };
   let res = response();
   await handler('/registro')({ body: registration }, res, next);
   assert.equal(res.statusCode, 400);
@@ -464,18 +464,22 @@ test('registration and profile accept only catalog cities and save the pharmacy 
   assert.equal(res.view, 'registro-ok');
   assert.equal(writes[0].params[2], 'farmacia');
   assert.equal(writes[0].params[5], 'Malabo');
+  assert.deepEqual(writes[0].params.slice(13, 15), [1.83, 9.78]);
 
   const currentUser = { pharmacy_id: 'p1', email: 'test@example.com' };
   res = response();
-  await handler('/panel/perfil')({ body: { name: 'Nuevo nombre', city: 'Otra', open_mon: '08:00', close_mon: '12:00' }, currentUser }, res, next);
+  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Nuevo nombre', city: 'Otra', open_mon: '08:00', close_mon: '12:00' }, currentUser }, res, next);
   assert.equal(res.statusCode, 400);
   assert.equal(res.data.pharmacy.name, 'Nuevo nombre');
   assert.deepEqual(res.data.pharmacy.weekly_schedule.mon, [{ open: '08:00', close: '12:00' }]);
   assert.equal(writes.length, 1);
 
   res = response();
-  await handler('/panel/perfil')({ body: { city: 'Bata', tipo_establecimiento: 'parafarmacia' }, currentUser }, res, next);
+  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', tipo_establecimiento: 'parafarmacia' }, currentUser }, res, next);
   assert.equal(res.url, '/panel/perfil?ok=1');
-  assert.equal(writes[1].params[1], 'farmacia');
-  assert.equal(writes[1].params[6], 'Bata');
+  assert.equal(writes[1].params[5], 'farmacia');
+  assert.equal(writes[1].params[8], 'Bata');
+  assert.deepEqual(writes[1].params.slice(0, 4), [true, null, true, null]);
+  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', latitude: '1.86', longitude: '9.76' }, currentUser }, response(), next);
+  assert.deepEqual(writes[2].params.slice(0, 4), [true, 1.86, true, 9.76]);
 });
