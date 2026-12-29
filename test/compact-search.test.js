@@ -21,7 +21,7 @@ class Element {
 async function render(query, { permission = 'prompt', stored = '', accuracy = 10 } = {}) {
   const data = {
     cities: [{ name: 'Bata', lat: 1.86, lon: 9.76 }],
-    medications: ['Alpha', 'Beta', 'Alpha plus'].map((nombre_comercial,id) => ({id,nombre_comercial,activo:1})),
+    medications: ['Alpha', 'Beta', 'Alpha plus'].map((nombre_comercial,id) => ({id,nombre_comercial,activo:1,categoria:'dolor'})),
     pharmacies: ['Completa','Cercana','Agotada','Demo','Otra','SinGPS'].map((name,id) => ({
       name,id,street:id === 5 ? 'Bikuy' : 'Alep',city:id === 4 ? 'Malabo' : 'Bata',
       latitude:id === 5 ? null : 1.86,longitude:id === 0 ? 9.79 : 9.76,estado:id === 3 ? 'demo':'active'
@@ -115,4 +115,14 @@ test('el servidor presenta una tarjeta por farmacia disponible y guarda las fich
   assert.match(html,/Completa[\s\S]+Alep[\s\S]+500 XAF[\s\S]+2 de 2/);
   assert.match(html,/data-pharmacy-details>[\s\S]+Más detalles[\s\S]+Alpha[\s\S]+Beta/);
   assert.doesNotMatch(html.replace(/<details[\s\S]*?<\/details>/g,''),/pharmacy-medicine-row/);
+});
+
+test('las categorías y las búsquedas simples también muestran solo farmacias con stock', async () => {
+  for (const query of ['categoria=dolor', 'q=Alpha']) {
+    const {output} = await render(query);
+    const cards = output.children.find(e => e.className?.includes('pharmacy-results')).children;
+    assert.equal(cards.length, query === 'q=Alpha' ? 2 : 3);
+    assert.doesNotMatch(output.text(), /Agotada|Sin disponibilidad guardada/);
+    for (const card of cards) assert.match(card.text(), /Más detalles/);
+  }
 });

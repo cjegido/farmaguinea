@@ -144,7 +144,7 @@
       hit.items.set(key, { match: match, row: row });
     });
     home.querySelector('h1').textContent = 'Farmacias con disponibilidad';
-    if (!home.querySelector('[data-selected-term]')) output.appendChild(el('div', 'small', terms.join(' · ')));
+    if (terms.length && !home.querySelector('[data-selected-term]')) output.appendChild(el('div', 'small', terms.join(' · ')));
     if (!hits.size) {
       output.appendChild(el('p', 'empty public-offline-empty', results.length
         ? 'No hay disponibilidad publicada' + (city ? ' en ' + city : '') + ' para esta búsqueda.'
@@ -231,7 +231,7 @@
         li.appendChild(el('div', 'small', priceLabel));
         items.appendChild(li);
       });
-      if (terms.length === 1 && prices.size === 1) {
+      if (prices.size === 1) {
         locationLine.appendChild(el('strong', 'small', ' · ' + prices.values().next().value));
       }
       extra.appendChild(items);
@@ -364,11 +364,7 @@
       var wantedLab = search.normalize(params.get('laboratorio'));
       results = results.filter(function (medicine) { return String(medicine.laboratorio || '').split('·').some(function (lab) { return search.normalize(lab) === wantedLab; }); });
     }
-    if (terms.length) return renderPharmacyMatches(terms, groups, results);
-    if (!results.length) output.appendChild(el('div', 'empty public-offline-empty', terms.length ? 'No hay resultados en la copia guardada. Prueba otro nombre.' : 'No hay medicamentos guardados en esta categoría.'));
-    var list = el('div', 'list grid2 public-offline-list');
-    results.slice(0, 100).forEach(function (medicine) { list.appendChild(medicineCard(medicine)); });
-    output.appendChild(list);
+    return renderPharmacyMatches(terms, groups || [], results);
   }
   function pharmacyCard(pharmacy) {
     var li = el('li', 'pharmacy-directory-row');

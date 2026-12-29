@@ -87,6 +87,7 @@ function assetV(rel) {
 }
 app.locals.cssV = assetV('css/styles.css');
 app.locals.jsV = assetV('js/app.js');
+app.locals.searchV = assetV('js/offline-page.js');
 app.locals.inventoryV = assetV('js/inventory.js');
 app.locals.pharmacyTourV = assetV('js/pharmacy-tour.js');
 app.locals.adminCssV = assetV('css/admin-panel.css');

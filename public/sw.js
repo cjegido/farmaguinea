@@ -1,5 +1,5 @@
 /* FarmaGuinea · Service Worker (PWA: offline + instalable) */
-const CACHE = 'fg-cache-v53';
+const CACHE = 'fg-cache-v54';
 const PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v2';
 const LEGACY_PUBLIC_CATALOG_CACHE = 'fg-public-catalog-v1';
 const PUBLIC_PAGE_CACHE = 'fg-public-pages-v2';
@@ -126,13 +126,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // El inventario debe usar el código publicado cuando hay conexión y conservarlo para offline.
-  if (['/js/inventory.js', '/inventory-widget.html', '/css/pharmacy-stock-ux-v1.css'].includes(url.pathname)) {
+  // El buscador y el inventario deben usar el código publicado cuando hay conexión y conservarlo para offline.
+  if (['/js/offline-page.js', '/js/inventory.js', '/inventory-widget.html', '/css/pharmacy-stock-ux-v1.css'].includes(url.pathname)) {
     event.respondWith(
       fetch(req).then((res) => {
         if (res.ok && !res.redirected) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          caches.open(CACHE).then((c) => c.put(url.pathname === '/js/offline-page.js' ? url.pathname : req, copy)).catch(() => {});
         }
         return res;
       }).catch(async () => {
