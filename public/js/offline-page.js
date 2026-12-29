@@ -254,7 +254,7 @@
     function draw(origin, personal) {
       cards.forEach(function (hit) {
         var km = Number(hit.p.latitude) === 0 && Number(hit.p.longitude) === 0 ? null : distanceKm(origin, hit.p);
-        var area = km == null && origin && lookupArea(hit.p.city, hit.p.street);
+        var area = (km == null || hit.p.locationSource === 'neighborhood') && origin && lookupArea(hit.p.city, hit.p.street);
         if (area) km = distanceKm(origin, { latitude: area.lat, longitude: area.lng });
         hit.km = km == null ? Infinity : km;
         hit.distance.textContent = km == null ? 'Distancia no disponible' :
@@ -401,7 +401,7 @@
       meta.appendChild(el('span', 'pharmacy-list-status ' + openingClass, opening.label + ' · copia'));
     }
     var distance = distanceKm(cityOrigin(), pharmacy);
-    if (distance != null) meta.appendChild(el('span', 'pharmacy-distance', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km')));
+    if (distance != null) meta.appendChild(el('span', 'pharmacy-distance', 'Aprox. ' + (distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km') + (pharmacy.locationSource === 'neighborhood' ? ' hasta el barrio' : '')));
     main.appendChild(meta); main.appendChild(el('strong', 'pharmacy-card-name', pharmacy.name));
     main.appendChild(el('span', 'pharmacy-card-address', [pharmacy.street || pharmacy.address || 'Dirección no indicada', pharmacy.city].filter(Boolean).join(' · ')));
     link.appendChild(main);
@@ -453,6 +453,9 @@
     var card = el('article', 'ph-hero card');
     card.appendChild(el('h1', 'ph-name', pharmacy.name));
     card.appendChild(el('p', 'muted', [pharmacy.city, pharmacy.street || pharmacy.address, pharmacy.reference_point].filter(Boolean).join(' · ')));
+    if (pharmacy.locationSource) card.appendChild(el('p','muted small',
+      (pharmacy.locationSource === 'neighborhood' ? 'Referencia aproximada del barrio' : 'Ubicación del local') +
+      ' · ' + pharmacy.latitude + ', ' + pharmacy.longitude));
     if (pharmacy.schedule) card.appendChild(el('p', 'muted small', 'Horario guardado: ' + pharmacy.schedule));
     else if (Number(pharmacy.is_24h) === 1) card.appendChild(el('p', 'muted small', 'Horario guardado: 24 horas.'));
     output.appendChild(card);

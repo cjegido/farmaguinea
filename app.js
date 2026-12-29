@@ -22,6 +22,7 @@ const oh = require('./src/openingHours');
 const search = require('./src/search');
 const analytics = require('./src/analytics');
 const locations = require('./src/location');
+const resolvePharmacyLocation = require('./src/pharmacy-location');
 const pharmacyCoordinates = require('./src/pharmacy-coordinates');
 const neighborhood = require('./src/pharmacy-neighborhood');
 const pharmacyDirectory = require('./src/pharmacy-directory');
@@ -246,7 +247,7 @@ function hydrate(table, rows) {
   for (const row of rows) {
     for (const c of cols) if (c in row) row[c] = parseJSON(row[c], Array.isArray(row[c]) ? [] : null);
   }
-  return rows;
+  return table === 'pharmacies' ? rows.map(resolvePharmacyLocation) : rows;
 }
 
 async function getMedications() {
@@ -628,17 +629,15 @@ app.get('/medicamentos/:id', async (req, res, next) => {
     const cities = await getCities();
     const location = getLocation(req, cities);
     // Farmacias que han publicado disponibilidad para este medicamento.
-    const stock = sortAvailability(await query(
+    const stock = sortAvailability((await query(
       `SELECT ps.id, ps.is_demo, ps.precio_xaf, ps.unidad_precio, ps.is_available,
               p.id AS farmacia_id, p.name, p.city, p.phone, p.whatsapp,
-              COALESCE(p.latitude, c.lat) AS latitude,
-              COALESCE(p.longitude, c.lon) AS longitude
+              p.street, p.latitude, p.longitude
        FROM pharmacy_public_inventory ps JOIN pharmacies p ON p.id = ps.farmacia_id
-       LEFT JOIN cities c ON c.name = p.city
       WHERE ps.medicine_id = ? AND ${publicPharmacyWhere('p')}
       `,
       [req.params.id]
-    ), location);
+    )).map(resolvePharmacyLocation), location);
     res.render('medicamento', {
       title: `${med.nombre_comercial} · FarmaGuinea`,
       med, stock,
@@ -1826,7 +1825,7 @@ app.get('/selema/farmacias', requireAdminArea, async (req, res, next) => {
       if (auditByPharmacy[key].length < 5) auditByPharmacy[key].push(entry);
     }
     res.render('admin/farmacias', {
-      title: 'Farmacias · Administración', activeAdmin: 'pharmacies', farmacias, cities, auditByPharmacy,
+      title: 'Farmacias · Administración', activeAdmin: 'pharmacies', farmacias: farmacias.map(resolvePharmacyLocation), cities, auditByPharmacy,
       flash: req.query.ok || null,
     });
   } catch (error) { next(error); }
@@ -2169,7 +2168,7 @@ app.get('/api/offline-catalog', async (req, res, next) => {
         return {
           id: p.id, name: p.name, city: p.city, street: p.street, address: p.address,
           reference_point: p.reference_point, estado: p.estado,
-          latitude: p.latitude, longitude: p.longitude,
+          latitude: p.latitude, longitude: p.longitude, locationSource:p.locationSource,
           schedule: status.simulated ? null : oh.formatWeekly(oh.resolveSchedule(p)),
           is_24h: status.simulated ? 0 : p.is_24h,
           onDuty: !status.simulated && Boolean(status.onDuty),

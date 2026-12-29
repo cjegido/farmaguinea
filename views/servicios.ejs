@@ -16,7 +16,7 @@
           <% if (p.estadoCalc && p.estadoCalc.label) { %><span class="small muted"> · <%= p.estadoCalc.label %></span><% } %>
           <div class="small muted">
             <%= [p.street,p.city].filter(Boolean).join(', ') %>
-            <% if (p.distance != null) { %> · ≈ <%= p.distance.toFixed(1) %> km<% } %>
+            <% if (p.distance != null) { %> · ≈ <%= p.distance.toFixed(1) %> km<%= p.locationSource === "neighborhood" ? " hasta el barrio" : "" %><% } %>
             · <%= p.price == null ? 'Precio a consultar' : (p.medicines.length > 1 ? 'Desde ≈ ' : '≈ ') + p.price + ' XAF' %>
           </div>
           <details class="pharmacy-more" data-pharmacy-details>

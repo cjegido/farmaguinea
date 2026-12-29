@@ -112,6 +112,7 @@
           <li
             class="pharmacy-directory-row <%= statusClass %>"
             data-pharmacy-item
+            data-source="<%= pharmacy.locationSource || '' %>"
             data-lat="<%= pharmacy.latitude == null ? '' : pharmacy.latitude %>"
             data-lon="<%= pharmacy.longitude == null ? '' : pharmacy.longitude %>"
           >
@@ -130,7 +131,7 @@
 
                   <% if (distance) { %>
                     <span class="pharmacy-distance" data-pharmacy-distance>
-                      <%= distance %>
+                      <%= distance %><%= pharmacy.locationSource === 'neighborhood' ? ' hasta el barrio' : '' %>
                     </span>
                   <% } %>
                 </span>

@@ -69,7 +69,7 @@
           </div>
           <div class="small muted">
             <%= pharmacy.street || 'Barrio sin indicar' %>
-            <% if (pharmacy.distance != null) { %> · ≈ <%= pharmacy.distance.toFixed(1) %> km desde el centro de <%= pharmacy.city %><% } %>
+            <% if (pharmacy.distance != null) { %> · ≈ <%= pharmacy.distance.toFixed(1) %> km<%= pharmacy.locationSource === "neighborhood" ? " hasta el barrio" : "" %> desde el centro de <%= pharmacy.city %><% } %>
             · <%= pharmacy.price == null ? 'Precio a consultar' : 'Desde ≈ ' + pharmacy.price + ' XAF' %>
             <% if (pharmacy.total > 1) { %> · <strong><%= pharmacy.count %> de <%= pharmacy.total %></strong><% } %>
           </div>

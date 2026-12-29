@@ -1,6 +1,8 @@
 <div class="fg-pharmacy-location" data-fg-position>
   <input type="hidden" name="latitude">
   <input type="hidden" name="longitude">
+  <% const savedGps = typeof pharmacy !== 'undefined' && pharmacy && pharmacy.locationSource === 'gps' ? pharmacy : null; %>
+  <p class="small" data-position-reference data-city="<%= savedGps ? savedGps.city : '' %>" data-gps="<%= savedGps ? savedGps.latitude + ', ' + savedGps.longitude : '' %>"></p>
   <p class="small muted">Solo desde la farmacia. Al guardar, estas coordenadas serán públicas para calcular distancias.</p>
   <button type="button" class="btn ghost" data-capture>Capturar ubicación de la farmacia</button>
   <p class="small" role="status"></p>

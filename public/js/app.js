@@ -464,6 +464,7 @@
               ? ''
               : distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km';
           }
+          if (label && distance != null && item.dataset.source === 'neighborhood') label.textContent += ' hasta el barrio';
         });
         items.sort(function (a, b) {
           var distanceA = coordinate(a.dataset.distance);
@@ -1140,13 +1141,29 @@
   function normalizeName(name) {
     return name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLowerCase();
   }
+  const reference = box.querySelector('[data-position-reference]');
+  function previewPosition() {
+    if (!reference) return;
+    const street = selector.value === '__other__' ? custom.value : selector.value;
+    const area = (window.FarmaAreas || []).find(a => a.ciudad === fields.city.value &&
+      normalizeName(a.barrio) === normalizeName(street));
+    const gps = fields.latitude.value ? fields.latitude.value + ', ' + fields.longitude.value :
+      reference.dataset.city === fields.city.value && reference.dataset.gps;
+    reference.textContent = gps ? 'Ubicación del local · ' + gps :
+      area ? 'Referencia aproximada del barrio · ' + area.lat + ', ' + area.lng :
+      street ? 'Barrio sin referencia. Puedes capturar la ubicación del local.' : '';
+  }
   selector.addEventListener('change', toggleCustom);
+  selector.addEventListener('change', previewPosition);
+  custom.addEventListener('input', previewPosition);
   function clearCapture() {
     fields.latitude.value = fields.longitude.value = '';
     undo.hidden = true;
+    previewPosition();
     status.textContent = '';
   }
   updateOptions(custom.value);
+  previewPosition();
   fields.city.addEventListener('change', () => {
     updateOptions('');
     clearCapture();
@@ -1169,6 +1186,7 @@
       fields.longitude.value = coords.longitude.toFixed(6);
       status.textContent = 'Posición capturada. Precisión estimada: ' + Math.ceil(coords.accuracy) + ' m.';
       undo.hidden = false;
+      previewPosition();
     }, () => {
       capture.disabled = false;
       status.textContent = 'No se pudo obtener la ubicación. Puedes guardar sin captura.';

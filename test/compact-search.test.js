@@ -168,3 +168,23 @@ test('Bata: cada una de las diez búsquedas devuelve ambas farmacias con precios
     }
   }
 });
+
+test('todas las fichas usan el barrio de su ciudad y conservan el GPS del local', () => {
+  const resolve = require('../src/pharmacy-location');
+  const areas = require('../public/js/areas');
+  assert.equal(areas.length,24);
+  for (const area of areas) {
+    const p = resolve({city:'Bata',street:area.barrio.toUpperCase(),latitude:null,longitude:null});
+    assert.equal(p.locationSource,'neighborhood');
+    assert.deepEqual([p.latitude,p.longitude],[area.lat,area.lng]);
+  }
+  const silbia = resolve({city:'Bata',street:' Mondong ',latitude:'0',longitude:'0'});
+  assert.deepEqual([silbia.latitude,silbia.longitude],[1.830188,9.779578]);
+  const moved = resolve({...silbia,street:'Comandachina'});
+  assert.deepEqual([moved.latitude,moved.longitude],[1.85332,9.77902]);
+  assert.equal(resolve({...silbia,city:'Malabo'}).locationSource,null);
+  assert.equal(resolve({city:'Bata',address:'Mondong'}).locationSource,'neighborhood');
+  assert.equal(resolve({city:'Bata',street:'Otro',address:'Mondong'}).locationSource,null);
+  const gps = resolve({city:'Bata',street:'Mondong',latitude:'1.83',longitude:'9.78'});
+  assert.deepEqual([gps.latitude,gps.longitude,gps.locationSource],[1.83,9.78,'gps']);
+});

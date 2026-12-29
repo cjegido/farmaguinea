@@ -15,7 +15,7 @@ module.exports = function pharmacyResults(rows, medicines, groups, status) {
     const id = String(stock.farmacia_id);
     if (!pharmacies.has(id)) {
       pharmacies.set(id, {
-        id, name: stock.name, street: stock.street, city: stock.city, distance: stock.distance_km,
+        id, name: stock.name, street: stock.street, city: stock.city, distance: stock.distance_km, locationSource:stock.locationSource,
         estadoCalc: status(stock), total: groups.length, covered: new Set(), price: null, medicines: []
       });
     }

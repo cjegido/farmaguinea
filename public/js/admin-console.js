@@ -143,6 +143,7 @@
     var doc = drawer.querySelector('[data-drawer-doc]');
     doc.hidden = !button.dataset.doc; if (button.dataset.doc) doc.href = button.dataset.doc;
     var map = drawer.querySelector('[data-drawer-map]');
+    map.textContent = button.dataset.source === 'neighborhood' ? 'Ver referencia aproximada del barrio' : 'Ver ubicación del local';
     map.hidden = !button.dataset.map; if (button.dataset.map) map.href = button.dataset.map;
     var source = button.closest('[data-admin-pharmacy-card]').querySelector('[data-admin-audit]');
     var audit = drawer.querySelector('[data-drawer-audit]');
