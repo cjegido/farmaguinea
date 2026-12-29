@@ -39,7 +39,7 @@
   <form method="post" action="/panel/perfil" class="profile-form">
 
     <!-- Datos esenciales -->
-    <details class="detail-card profile-card profile-section" open>
+    <details id="ubicacion-farmacia" class="detail-card profile-card profile-section" open>
       <summary>Datos de la farmacia <span>Identidad y ubicación</span></summary>
       <div class="profile-section-body">
       <label class="fld">Nombre de la farmacia
@@ -48,7 +48,7 @@
       <label class="fld">Nombre del responsable
         <input class="inp" name="owner_name" required maxlength="255" autocomplete="name" value="<%= pharmacy.owner_name || '' %>">
       </label>
-      <label class="fld">Ciudad
+      <label class="fld">Ciudad *
         <select class="inp" name="city" required>
           <option value="">Selecciona una ciudad</option>
           <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= pharmacy.city===c.name?'selected':'' %>><%= c.name %></option><% }) %>
@@ -57,9 +57,7 @@
       <% if (pharmacy.city && !cities.some(function(c){ return c.name === pharmacy.city; })) { %>
         <p class="muted small" style="margin:0">La ciudad guardada no figura en la lista. Selecciona una ciudad disponible para guardar los cambios.</p>
       <% } %>
-      <label class="fld">Barrio <span class="muted small">(opcional)</span>
-        <input class="inp" name="street" maxlength="255" value="<%= pharmacy.street || '' %>">
-      </label>
+      <%- include('../partials/neighborhood', { fieldClass: 'fld', savedStreet: pharmacy.street }) %>
       <label class="fld">Punto de referencia
         <input class="inp" name="reference_point" maxlength="255" value="<%= pharmacy.reference_point || '' %>">
       </label>

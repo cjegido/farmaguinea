@@ -1,5 +1,6 @@
 // Referencias aproximadas, no límites administrativos ni coordenadas de locales.
-window.FarmaAreas = [
+(function () {
+  const areas = [
     {"ciudad": "Bata", "barrio": "Alep", "lat": 1.862662, "lng": 9.761547},
     {"ciudad": "Bata", "barrio": "Andjeing", "lat": 1.85, "lng": 9.75},
     {"ciudad": "Bata", "barrio": "Asonga", "lat": 1.895388, "lng": 9.792297},
@@ -25,3 +26,6 @@ window.FarmaAreas = [
     {"ciudad": "Bata", "barrio": "Utonde", "lat": 1.941688, "lng": 9.811891},
     {"ciudad": "Bata", "barrio": "Zona Sanitaria", "lat": 1.857363, "lng": 9.769828}
   ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = areas;
+  else window.FarmaAreas = areas;
+})();

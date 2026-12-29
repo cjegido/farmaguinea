@@ -460,7 +460,13 @@ test('registration and profile accept only catalog cities and save the pharmacy 
   assert.equal(writes.length, 0);
 
   res = response();
-  await handler('/registro')({ body: { ...registration, city: 'Malabo' } }, res, next);
+  await handler('/registro')({ body: { ...registration, city: 'Bata' } }, res, next);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.data.error, /barrio/);
+  assert.equal(writes.length, 0);
+  res = response();
+  await handler('/registro')({ body: { ...registration, city: 'Malabo', street: '__other__', other_street: '  Ela   Nguema  ' } }, res, next);
+  assert.equal(writes[0].params[7], 'Ela Nguema');
   assert.equal(res.view, 'registro-ok');
   assert.equal(writes[0].params[2], 'farmacia');
   assert.equal(writes[0].params[5], 'Malabo');
@@ -475,11 +481,38 @@ test('registration and profile accept only catalog cities and save the pharmacy 
   assert.equal(writes.length, 1);
 
   res = response();
-  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', tipo_establecimiento: 'parafarmacia' }, currentUser }, res, next);
+  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', street: 'Sin catalogar' }, currentUser }, res, next);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.data.error, /barrio/);
+  assert.equal(writes.length, 1);
+  res = response();
+  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', street: ' mondong ', tipo_establecimiento: 'parafarmacia' }, currentUser }, res, next);
   assert.equal(res.url, '/panel/perfil?ok=1');
   assert.equal(writes[1].params[5], 'farmacia');
+  assert.equal(writes[1].params[7], 'Mondong');
   assert.equal(writes[1].params[8], 'Bata');
   assert.deepEqual(writes[1].params.slice(0, 4), [true, null, true, null]);
-  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', latitude: '1.86', longitude: '9.76' }, currentUser }, response(), next);
+  await handler('/panel/perfil')({ body: { owner_name: 'Titular', name: 'Farmacia', city: 'Bata', street: 'Alep', latitude: '1.86', longitude: '9.76' }, currentUser }, response(), next);
   assert.deepEqual(writes[2].params.slice(0, 4), [true, 1.86, true, 9.76]);
+});
+
+test('los barrios se normalizan y Otro barrio requiere un nombre válido', () => {
+  const barrio = require('../src/pharmacy-neighborhood');
+  const areas = require('../public/js/areas');
+  assert.equal(areas.length, 24);
+  for (const area of areas) assert.equal(barrio('Bata', {street: area.barrio.toUpperCase()}), area.barrio);
+  for (const other_street of ['', '  ', 'Otro barrio', '__other__', 'a'.repeat(256), ['Alep']]) {
+    assert.equal(barrio('Bata', {street: '__other__', other_street}), '');
+  }
+  assert.equal(barrio('Bata', {street:'__other__', other_street:'ZONA   sanitaria'}), 'Zona Sanitaria');
+  assert.equal(barrio('Bata', {street:'__other__', other_street:'Nuevo barrio'}), 'Nuevo barrio');
+});
+
+test('el panel permite completar el barrio sin impedir el acceso', async () => {
+  const render = street => ejs.renderFile(path.join(__dirname,'..','views','panel','dashboard.ejs'), {
+    title:'Panel', currentUser:{estado:'activa'}, pharmacy:{name:'Prueba',street,city:'Bata'}
+  });
+  const empty = await render('  ');
+  assert.match(empty, /href="\/panel\/perfil#ubicacion-farmacia"/);
+  assert.doesNotMatch(await render('Bikuy'), /Completar barrio/);
 });

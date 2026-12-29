@@ -29,15 +29,15 @@
       </label>
 
       <label class="registration-field">Ciudad *
-        <input class="inp" name="city" required list="registration-cities" autocomplete="address-level2" value="<%= f.city||'' %>" placeholder="Busca o selecciona tu ciudad">
-        <datalist id="registration-cities"><% cities.forEach(function(c){ %><option value="<%= c.name %>"><% }) %></datalist>
+        <select class="inp" name="city" required>
+          <option value="">Selecciona una ciudad</option>
+          <% cities.forEach(function(c){ %><option value="<%= c.name %>" <%= f.city === c.name ? 'selected' : '' %>><%= c.name %></option><% }) %>
+        </select>
       </label>
+      <%- include('partials/neighborhood', { fieldClass: 'registration-field', savedStreet: f.street }) %>
 
       <details class="fg-pharmacy-location">
-        <summary>Barrio y ubicación de la farmacia (opcional)</summary>
-        <label class="registration-field">Barrio
-          <input class="inp" name="street" maxlength="255" value="<%= f.street || '' %>">
-        </label>
+        <summary>Referencia y ubicación GPS (opcional)</summary>
         <label class="registration-field">Punto de referencia
           <input class="inp" name="reference_point" maxlength="255" value="<%= f.reference_point || '' %>">
         </label>

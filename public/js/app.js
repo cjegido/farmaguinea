@@ -1078,31 +1078,45 @@
   const box = document.querySelector('[data-fg-position]');
   if (!box) return;
   const fields = box.closest('form').elements;
-  const options = box.querySelector('datalist');
   const capture = box.querySelector('[data-capture]');
   const undo = box.querySelector('[data-undo]');
   const status = box.querySelector('[role="status"]');
-  fields.street.setAttribute('list', options.id);
-  function updateOptions() {
-    options.replaceChildren();
-    for (const area of window.FarmaAreas || []) {
-      if (area.ciudad.toLowerCase() !== fields.city.value.trim().toLowerCase()) continue;
-      const item = document.createElement('option');
-      item.value = area.barrio;
-      options.appendChild(item);
-    }
+  const selector = box.closest('form').querySelector('select[name=street]');
+  const custom = fields.namedItem('other_street');
+  function toggleCustom() {
+    const show = selector.value === '__other__';
+    custom.closest('label').hidden = !show;
+    custom.disabled = !show;
+    custom.required = show;
   }
+  function updateOptions(saved) {
+    const city = fields.city.value;
+    const areas = (window.FarmaAreas || []).filter(area => area.ciudad === city);
+    selector.replaceChildren(new Option('Selecciona un barrio', ''));
+    for (const area of areas) selector.add(new Option(area.barrio, area.barrio));
+    selector.add(new Option('Otro barrio', '__other__'));
+    const match = areas.find(area => normalizeName(area.barrio) === normalizeName(saved));
+    selector.value = match ? match.barrio : (saved || !areas.length ? '__other__' : '');
+    selector.required = Boolean(city);
+    selector.disabled = !city;
+    selector.closest('label').hidden = !areas.length;
+    if (!city) selector.value = '';
+    custom.value = match ? '' : saved;
+    toggleCustom();
+  }
+  function normalizeName(name) {
+    return name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLowerCase();
+  }
+  selector.addEventListener('change', toggleCustom);
   function clearCapture() {
     fields.latitude.value = fields.longitude.value = '';
     undo.hidden = true;
     status.textContent = '';
   }
-  updateOptions();
-  fields.city.addEventListener('input', updateOptions);
+  updateOptions(custom.value);
   fields.city.addEventListener('change', () => {
-    updateOptions();
+    updateOptions('');
     clearCapture();
-    fields.street.value = '';
     fields.reference_point.value = '';
   });
   undo.addEventListener('click', clearCapture);

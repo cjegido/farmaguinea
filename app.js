@@ -23,6 +23,7 @@ const search = require('./src/search');
 const analytics = require('./src/analytics');
 const locations = require('./src/location');
 const pharmacyCoordinates = require('./src/pharmacy-coordinates');
+const neighborhood = require('./src/pharmacy-neighborhood');
 const pharmacyDirectory = require('./src/pharmacy-directory');
 const { sortAvailability } = require('./src/availability');
 const push = require('./src/push');
@@ -896,7 +897,7 @@ app.post('/registro', async (req, res, next) => {
       legal_representative: (b.legal_representative || '').trim(),
       city: typeof b.city === 'string' ? b.city.trim() : '',
       address: (b.address || '').trim(),
-      street: (b.street || '').trim(),
+      street: neighborhood(typeof b.city === 'string' ? b.city.trim() : '', b),
       reference_point: (b.reference_point || '').trim(),
       ph_phone: (b.ph_phone || '').trim(),
       ph_whatsapp: (b.ph_whatsapp || b.ph_phone || '').trim(),
@@ -914,6 +915,7 @@ app.post('/registro', async (req, res, next) => {
 
     if (!form.farmacia) return fail('Indica el nombre de la farmacia.', 1);
     if (!locations.findCity(form.city, await getCities())) return fail('Selecciona una ciudad disponible para tu farmacia.', 1);
+    if (!form.street) return fail('Selecciona un barrio o indica su nombre en «Otro barrio».', 1);
     if (form.ph_phone && !auth.normalizePhone(tel240(form.ph_phone))) return fail('Indica un teléfono de contacto válido.', 1);
     if (!form.nombre || !form.email || !password) return fail('Completa los datos de tu cuenta.', 2);
     if (!form.legalAccepted) return fail('Acepta los términos de uso para crear la cuenta.', 2);
@@ -1297,12 +1299,15 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
     }), ...dutyForMonth].sort((a, b) => a.start.localeCompare(b.start)) : previousDuty;
     const city = typeof b.city === 'string' ? b.city.trim() : '';
     const cities = await getCities();
-    if (!locations.findCity(city, cities)) {
+    const street = neighborhood(city, b);
+    const validCity = locations.findCity(city, cities);
+    if (!validCity || !street) {
       if (!existingRows.length) throw new Error('No se encontró la farmacia vinculada a la cuenta.');
       const pharmacy = { ...existingRows[0] };
       for (const field of ['name', 'owner_name', 'street', 'city', 'reference_point', 'phone', 'whatsapp', 'email']) {
         pharmacy[field] = typeof b[field] === 'string' ? b[field] : '';
       }
+      pharmacy.street = street;
       pharmacy.weekly_schedule = weekly;
       pharmacy.duty_shifts = duty;
       pharmacy.is_24h = b.is_24h === 'on';
@@ -1314,7 +1319,7 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         dutyMonthConfirmed: false,
         accountUser: { email: req.currentUser.email, telefono: req.currentUser.telefono },
         accountPhoneFlash: null, cities, dias: oh.DAYS, active: 'cuenta', flash: null,
-        error: 'Selecciona una ciudad disponible para tu farmacia.',
+        error: validCity ? 'Selecciona un barrio o indica su nombre en «Otro barrio».' : 'Selecciona una ciudad disponible para tu farmacia.',
       });
     }
     const captured = pharmacyCoordinates(b);
@@ -1334,7 +1339,7 @@ app.post('/panel/perfil', auth.requireAuth, requirePharmacy, async (req, res, ne
         (b.name || '').trim() || 'Mi farmacia',
         'farmacia',
         (b.owner_name || '').trim() || null,
-        (b.street || '').trim() || null,
+        street,
         city,
         (b.reference_point || '').trim() || null,
         (b.phone || '').trim() || null,

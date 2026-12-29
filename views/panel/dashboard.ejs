@@ -26,6 +26,13 @@
       <% if (activeAccount && pharmacy && pharmacy.id) { %><a class="panel-preview-btn" href="/farmacias/<%= encodeURIComponent(String(pharmacy.id)) %>">Ver ficha pública <span aria-hidden="true">↗</span></a><% } %>
     </div>
   </section>
+  <% if (pharmacy && !disabledByAdmin && !String(pharmacy.street || '').trim()) { %>
+    <aside class="fg-area-notice">
+      <strong>Falta el barrio de tu farmacia</strong>
+      <p>Indícalo para que las personas que buscan medicamentos puedan localizarte.</p>
+      <a href="/panel/perfil#ubicacion-farmacia">Completar barrio</a>
+    </aside>
+  <% } %>
 
   <% if (!pharmacy) { %>
     <div class="note" role="status" style="margin-top:16px">Tu cuenta todavía no tiene una farmacia vinculada. Contacta con el equipo de FarmaGuinea para completar el alta.</div>

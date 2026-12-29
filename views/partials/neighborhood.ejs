@@ -1,0 +1,7 @@
+<label class="<%= fieldClass %>" data-neighborhood-list hidden>Barrio *
+  <select class="inp" name="street" disabled></select>
+</label>
+<label class="<%= fieldClass %>" data-neighborhood-text>Nombre del barrio *
+  <input class="inp" name="other_street" required maxlength="255" pattern=".*\S.*" value="<%= savedStreet || '' %>" autocomplete="address-level3">
+</label>
+<noscript><input type="hidden" name="street" value="__other__"></noscript>

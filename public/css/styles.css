@@ -1135,3 +1135,11 @@ body{-webkit-tap-highlight-color:transparent}
 .home-hero:has(~ .public-offline-results:not([hidden])) .home-search-copy h1 {font-size:1.2rem;margin:0}
 .home-hero:has(~ .public-offline-results:not([hidden])) .home-search-panel .chips {display:none}
 .public-offline-results .compact-stock {margin-top:4px}
+
+[data-neighborhood-list][hidden], [data-neighborhood-text][hidden] {display:none!important}
+[data-neighborhood-list], [data-neighborhood-text], .fg-area-notice {min-width:0;max-width:100%;box-sizing:border-box}
+[data-neighborhood-list] select, [data-neighborhood-text] input {width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#ubicacion-farmacia {scroll-margin-top:80px}
+.fg-area-notice {margin:12px 0;padding:14px;border:1px solid var(--border);border-radius:12px;background:#eff8f3}
+.fg-area-notice p {margin:4px 0 8px}
+.fg-area-notice a {font-weight:700;color:var(--primary)}
