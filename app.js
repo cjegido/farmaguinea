@@ -1150,6 +1150,46 @@ app.post('/panel/stock', auth.requireAuth, requirePharmacy, requirePermitForInve
   res.status(409).render('error', { title: 'Confirma el inventario', message: 'Abre Mi stock y registra la disponibilidad y fecha de caducidad.' });
 });
 
+const inventoryImport = require('./src/inventoryImport');
+const importUpload = multer({ storage: multer.memoryStorage(), limits: {
+  fileSize: 3 * 1024 * 1024, files: 1, fields: 1, fieldSize: 512 * 1024
+} }).single('file');
+
+function registerImport(url, guards, admin) {
+  const target = req => admin ? req.params.phId : req.currentUser.pharmacy_id;
+  app.get(url, ...guards, async (req,res,next) => {
+    try {
+      const [pharmacy] = await query('SELECT name FROM pharmacies WHERE id=?',[target(req)]);
+      if (!pharmacy) return res.sendStatus(404);
+      req.session.inventoryToken ||= crypto.randomBytes(32).toString('hex');
+      res.set('Cache-Control','no-store').render('panel/import', {
+        token:req.session.inventoryToken, pharmacy, back:admin ? '/selema/farmacias' : '/panel/stock'
+      });
+    } catch (err) { next(err); }
+  });
+  app.post(url, ...guards, requireInventoryToken, (req,res,next) => {
+    importUpload(req,res,async error => {
+      if (error) return res.status(400).json({error:'Comprueba el archivo y su tamaño máximo de 3 MB.'});
+      try {
+        let selected = null;
+        if (req.body?.selected !== undefined) {
+          try { selected = JSON.parse(req.body.selected); } catch { selected = null; }
+          if (!selected || typeof selected !== 'object' || Array.isArray(selected))
+            return res.status(400).json({error:'Selección no válida.'});
+        }
+        const rows = await inventoryImport.readFile(req.file);
+        res.set('Cache-Control','no-store').json(await inventoryImport.run(pool,target(req),rows,selected));
+      } catch (err) {
+        if (err instanceof InventoryError) return res.status(err.status).json({error:err.message});
+        next(err);
+      }
+    });
+  });
+}
+registerImport('/panel/stock/importar',[auth.requireAuth,requirePharmacy,requirePermitForInventoryPage],false);
+registerImport('/selema/farmacias/:phId/importar',[requireAdminArea],true);
+
+
 app.post('/panel/stock/:id/borrar', auth.requireAuth, requirePharmacy, requirePermitForInventoryPage, async (req, res, next) => {
   try {
     await query('DELETE FROM pharmacy_stock WHERE id=? AND farmacia_id=? AND is_demo=0', [req.params.id, req.currentUser.pharmacy_id]);

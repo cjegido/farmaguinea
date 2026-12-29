@@ -1,0 +1,9 @@
+.stock-import {max-width: 760px; padding: 24px 16px 130px; overflow-wrap: anywhere}
+.stock-import * {box-sizing: border-box; max-width: 100%; min-width: 0}
+.stock-import form, .stock-import article {display:grid; grid-template-columns:minmax(0,1fr); gap:12px; background:white; border:1px solid #c9dfda; padding:16px; border-radius:14px; margin:12px 0}
+.stock-import input:not([type=checkbox]), .stock-import textarea {display:block; width:100%; padding:10px; border:1px solid #93b4ac; border-radius:8px; margin-top:8px; font-size:16px}
+.stock-import button {background:#006656; color:white; padding:12px 16px; border:0; border-radius:10px; font-weight:700; white-space:normal; cursor:pointer}
+.stock-import button:disabled {opacity:.55}
+.stock-import small {color:#913315; font-size:14px}
+.stock-import #save {position:sticky; bottom:80px; width:100%}
+.stock-import #message {font-weight:700}

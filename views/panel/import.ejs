@@ -1,0 +1,25 @@
+<%- include('../partials/header', { title:'Importar medicamentos', active:'cuenta', privatePanel:true, extraCss:['/css/import.css'] }) %>
+<main class="wrap stock-import" data-token="<%= token %>">
+  <a href="<%= back %>">← Volver al panel</a>
+  <h1>Importar medicamentos</h1>
+  <strong><%= pharmacy.name %></strong>
+  <p>Una fila por lote. Indica el medicamento con su concentración, presentación, laboratorio, cantidad y caducidad (AAAA-MM-DD). El precio en XAF y el código de barras son opcionales.</p>
+  <p>Descargar plantilla · <a download href="/plantillas/FarmaGuinea.xlsx">Excel</a> · <a download href="/plantillas/FarmaGuinea.csv">CSV</a></p>
+  <form id="source">
+    <label>Excel o CSV · hasta 5000 filas y 3 MB<input type="file" accept=".xlsx,.csv"></label>
+    <details><summary>O pegar filas con encabezados</summary>
+      <textarea rows="5" aria-label="Datos copiados desde Excel"></textarea>
+    </details>
+    <button>Revisar inventario</button>
+  </form>
+  <p role="status" id="message"></p>
+  <section id="review" hidden>
+    <p>Solo se añadirán las filas marcadas. Comprueba cada ficha. El código sirve para identificar el medicamento. Los lotes se guardan como registros manuales.</p>
+    <label><input type="checkbox" id="all" checked> Marcar todas las coincidencias automáticas</label>
+    <datalist id="catalog"></datalist>
+    <div id="lines"></div>
+    <button id="save" type="button">Guardar selección</button>
+  </section>
+</main>
+<script defer src="/js/import.js"></script>
+<%- include('../partials/footer', { active:'cuenta', privatePanel:true }) %>
