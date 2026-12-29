@@ -206,6 +206,7 @@
       card.appendChild(locationLine);
 
       var extra = el('details', 'pharmacy-more');
+      extra.setAttribute('data-pharmacy-details', '');
       var summary = el('summary', '', 'Más detalles');
       summary.setAttribute('aria-label', 'Más detalles de ' + p.name);
       extra.appendChild(summary);

@@ -118,37 +118,26 @@
   // Pregunta voluntaria y agregada: no guardamos el término buscado ni identificadores.
   function initSearchOutcomeFeedback() {
     if (!analyticsAllowed()) return;
+    if (!/^\/(?:farmacias|medicamentos)(?:\/[^/]+)?\/?$/.test(window.location.pathname) && window.location.pathname !== '/') return;
     var key = 'fg_search_outcome_v1';
-    var state;
-    function readState() {
-      var value;
-      try { value = JSON.parse(localStorage.getItem(key) || '{}'); } catch (error) { value = {}; }
-      if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
-      value.searches = Array.isArray(value.searches) ? value.searches.filter(function (time) {
-        return Number.isFinite(time) && Date.now() - time < 30 * 24 * 60 * 60 * 1000;
-      }).slice(-3) : [];
-      return value;
-    }
-    state = readState();
-    if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
-
-    var pharmacyProfile = /^\/farmacias\/[^/]+$/.test(window.location.pathname);
-    if (pharmacyProfile && state.searches.length >= 3) {
-      state.ready = true;
-      try { localStorage.setItem(key, JSON.stringify(state)); } catch (error) {}
-    }
+    var state = {};
+    var contactAt = 0;
+    var away = false;
+    var timer;
+    var returnKey = 'fg_contact_return_v1';
 
     function save() {
       try { localStorage.setItem(key, JSON.stringify(state)); } catch (error) {}
     }
 
     function showPrompt() {
-      state = readState();
-      var now = Date.now();
-      var publicPage = window.location.pathname === '/' || /^\/(?:medicamentos|farmacias)(?:\/[^/]+)?$/.test(window.location.pathname);
-      if (!publicPage || pharmacyProfile || !state.ready || state.completedAt && now - state.completedAt < 90 * 24 * 60 * 60 * 1000 || state.snoozedUntil > now) return;
       if (document.hidden || document.getElementById('fg-search-outcome')) return;
-      if (document.getElementById('fg-install')) { window.setTimeout(showPrompt, 5000); return; }
+      var now = Date.now();
+      try {
+        var saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (saved) state = { completedAt: saved.completedAt, snoozedUntil: saved.snoozedUntil };
+      } catch (error) {}
+      if (state.snoozedUntil > now || (state.completedAt && now - state.completedAt < 90 * 86400000)) return;
       state.snoozedUntil = now + 14 * 24 * 60 * 60 * 1000;
       save();
 
@@ -180,13 +169,14 @@
       close.setAttribute('aria-label', 'Cerrar pregunta');
       actions.append(yes, no);
       card.append(heading, note, actions, close);
+      var install = document.getElementById('fg-install');
+      if (install) install.remove();
       document.body.appendChild(card);
 
       close.addEventListener('click', function () { card.remove(); });
       no.addEventListener('click', function () {
         trackAnalytics('search_outcome_not_found');
         state.completedAt = Date.now();
-        state.ready = false;
         save();
         heading.textContent = 'Gracias por contárnoslo';
         note.textContent = 'Puedes volver a buscar o consultar más farmacias cuando quieras.';
@@ -201,7 +191,6 @@
       yes.addEventListener('click', function () {
         trackAnalytics('search_outcome_found');
         state.completedAt = Date.now();
-        state.ready = false;
         save();
         heading.textContent = '¡Gracias!';
         note.textContent = '¿Quieres recomendar FarmaGuinea a alguien?';
@@ -228,8 +217,64 @@
       });
     }
 
-    window.addEventListener('pageshow', function () { window.setTimeout(showPrompt, 1800); });
-    if (document.readyState === 'complete') window.setTimeout(showPrompt, 1800);
+    // El evento toggle no burbujea. Capturarlo incluye tarjetas creadas sin conexión.
+    document.addEventListener('toggle', function (event) {
+      var details = event.target;
+      if (!details.matches('details[data-pharmacy-details]') || !details.open) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        if (details.isConnected && details.open) showPrompt();
+      }, 1800);
+    }, true);
+
+    // Solo un enlace de contacto de farmacia puede iniciar esta secuencia.
+    document.addEventListener('click', function (event) {
+      if (event.defaultPrevented || !event.target.closest('a[data-pharmacy-contact]')) return;
+      window.clearTimeout(timer);
+      contactAt = Date.now();
+      away = false;
+    });
+
+    function leftPage() {
+      if (!contactAt || away) return;
+      if (Date.now() - contactAt > 30000) contactAt = 0;
+      else away = true;
+    }
+    function returned() {
+      if (document.hidden || !away) return;
+      away = false;
+      var recent = contactAt && Date.now() - contactAt < 2 * 60 * 60 * 1000;
+      contactAt = 0;
+      if (recent) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(showPrompt, 800);
+      }
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) leftPage();
+      else returned();
+    });
+    window.addEventListener('blur', leftPage);
+    window.addEventListener('focus', returned);
+    // Si el navegador reconstruye la pestaña al volver, recuperar solo la hora.
+    window.addEventListener('pagehide', function () {
+      leftPage();
+      if (away) {
+        try { sessionStorage.setItem(returnKey, String(contactAt)); } catch (error) {}
+      }
+    });
+    window.addEventListener('pageshow', function (event) {
+      try {
+        var pending = Number(sessionStorage.getItem(returnKey));
+        sessionStorage.removeItem(returnKey);
+        var navigation = window.performance && window.performance.getEntriesByType('navigation')[0];
+        if (pending && (event.persisted || (navigation && navigation.type === 'back_forward'))) {
+          contactAt = pending;
+          away = true;
+        }
+      } catch (error) {}
+      returned();
+    });
   }
 
   initSearchOutcomeFeedback();
@@ -987,18 +1032,6 @@
         return;
       }
       trackAnalytics('search_submitted');
-      if (analyticsAllowed()) {
-        try {
-          var outcomeState = JSON.parse(localStorage.getItem('fg_search_outcome_v1') || '{}');
-          if (!outcomeState || typeof outcomeState !== 'object' || Array.isArray(outcomeState)) outcomeState = {};
-          var searchTimes = Array.isArray(outcomeState.searches) ? outcomeState.searches.filter(function (time) {
-            return Number.isFinite(time) && Date.now() - time < 30 * 24 * 60 * 60 * 1000;
-          }) : [];
-          searchTimes.push(Date.now());
-          outcomeState.searches = searchTimes.slice(-3);
-          localStorage.setItem('fg_search_outcome_v1', JSON.stringify(outcomeState));
-        } catch (error) {}
-      }
       terms.forEach(pushHist);
     });
 
@@ -1029,7 +1062,7 @@
   });
 
   function showInstallBanner() {
-    if (document.getElementById('fg-install')) return;
+    if (document.getElementById('fg-install') || document.getElementById('fg-search-outcome')) return;
     var bar = document.createElement('div');
     bar.id = 'fg-install';
     bar.className = 'install-bar';
