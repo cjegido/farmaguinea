@@ -8,15 +8,15 @@
   <% if (!pharmacies.length) { %>
     <p class="empty">Ninguna farmacia ha publicado disponibilidad para esta búsqueda<%= location ? ' en ' + location.city : '' %>.</p>
   <% } else { %>
-    <p class="small muted"><%= pharmacies.length %> <%= pharmacies.length === 1 ? 'farmacia' : 'farmacias' %><%= location ? ' · Distancias desde el centro de ' + location.city : '' %></p>
-    <div class="pharmacy-results compact-stock">
+    <p class="small muted"><%= pharmacies.length %> <%= pharmacies.length === 1 ? 'farmacia' : 'farmacias' %><span data-distance-caption><%= location ? ' · Distancias desde el centro de ' + location.city : '' %></span></p>
+    <div class="pharmacy-results compact-stock" data-distance-results>
       <% pharmacies.forEach(function(p){ %>
         <article class="pharmacy-result">
           <a class="pharmacy-result-name" href="/farmacias/<%= encodeURIComponent(p.id) %>"><strong><%= p.name %></strong></a>
           <% if (p.estadoCalc && p.estadoCalc.label) { %><span class="small muted"> · <%= p.estadoCalc.label %></span><% } %>
           <div class="small muted">
             <%= [p.street,p.city].filter(Boolean).join(', ') %>
-            <% if (p.distance != null) { %> · ≈ <%= p.distance.toFixed(1) %> km<%= p.locationSource === "neighborhood" ? " hasta el barrio" : "" %><% } %>
+            <span data-result-distance data-lat="<%= p.latitude %>" data-lon="<%= p.longitude %>" data-source="<%= p.locationSource %>" data-count="<%= p.count %>"><% if (p.distance != null) { %> · ≈ <%= p.distance.toFixed(1) %> km<%= p.locationSource === "neighborhood" ? " hasta el barrio" : "" %><% } %></span>
             · <%= p.price == null ? 'Precio a consultar' : (p.medicines.length > 1 ? 'Desde ≈ ' : '≈ ') + p.price + ' XAF' %>
           </div>
           <details class="pharmacy-more" data-pharmacy-details>

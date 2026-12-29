@@ -32,7 +32,6 @@
       onSuccess({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
       });
     }, function (error) {
       button.disabled = false;
@@ -385,6 +384,29 @@
     initOnboarding();
   }
 
+  // Las páginas del servidor parten del centro de la ciudad. Solo se recalculan con permiso previo.
+  const distanceResults = document.querySelector('[data-distance-results]');
+  if (distanceResults && navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({name:'geolocation'}).then(permission => {
+      if (permission.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition(({coords}) => {
+        const rows = [];
+        for (const label of distanceResults.querySelectorAll('[data-result-distance]')) {
+          const km = distanceKm(coords, {latitude:label.dataset.lat, longitude:label.dataset.lon});
+          const target = label.dataset.source === 'neighborhood' ? ' hasta el barrio' : '';
+          const value = km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1).replace('.',',') + ' km';
+          label.textContent = km == null ? '' : ' · ≈ ' + value + target + ' desde tu ubicación' +
+            (coords.accuracy > 100 ? ' (precisión baja)' : '');
+          rows.push({card:label.closest('article'),count:Number(label.dataset.count),km:km ?? Infinity});
+        }
+        const caption = document.querySelector('[data-distance-caption]');
+        if (caption) caption.textContent = '';
+        rows.sort((a,b) => b.count-a.count || a.km-b.km);
+        for (const row of rows) distanceResults.appendChild(row.card);
+      }, () => {}, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
+    }).catch(() => {});
+  }
+
   // ---------- Selector de ubicación ----------
   document.querySelectorAll('[data-location-picker]').forEach(function (picker) {
     var trigger = picker.querySelector('[data-city]');
@@ -429,102 +451,10 @@
       });
     });
 
-    const areaField = picker.querySelector('[data-area-field]');
-    const selectArea = picker.querySelector('[data-user-area]');
-    const city = document.body.dataset.offlineCity || '';
-    const areaKey = name => 'fg_search_area_v1:' + normalizeCity(name);
-    const points = window.FarmaAreas || [];
-    function estimate(name, coords) {
-      return window.FarmaNearbyArea && window.FarmaNearbyArea(name, coords.accuracy, area =>
-        distanceKm(coords, {latitude:area.lat, longitude:area.lng}));
-    }
-    function displayArea(name, area, automatic) {
-      if (!name || !areaField) return;
-      const label = trigger.querySelector('.location-trigger-copy');
-      if (!label) return;
-      const text = area ? (automatic ? 'Cerca de ' : '') + area.barrio : '';
-      label.textContent = name;
-      if (text) {
-        const line = document.createElement('small');
-        line.textContent = text;
-        label.appendChild(line);
-      }
-      trigger.setAttribute('aria-label', [name,text,'Cambiar ubicación'].filter(Boolean).join('. '));
-      const choices = points.filter(a => a.ciudad === name);
-      areaField.hidden = !choices.length;
-      if (!choices.length) return;
-      areaField.querySelector('[data-area-city]').textContent = name;
-      selectArea.replaceChildren(new Option('Centro de la ciudad',''));
-      for (const choice of choices) selectArea.add(new Option(choice.barrio,choice.barrio));
-      selectArea.value = area ? area.barrio : '';
-      areaField.querySelector('[data-area-hint]').textContent = automatic && area
-        ? 'Barrio estimado por GPS. Puedes corregirlo.' : 'La selección manual se recuerda en este dispositivo.';
-    }
-    function savedArea(name) {
-      try {
-        const saved = localStorage.getItem(areaKey(name));
-        return points.find(a => a.ciudad === name && a.barrio === saved);
-      } catch { return null; }
-    }
-    function rememberEstimate(area) {
-      try {
-        if (area) sessionStorage.setItem('fg_nearby_area',JSON.stringify({city:area.ciudad,name:area.barrio,time:Date.now()}));
-        else sessionStorage.removeItem('fg_nearby_area');
-      } catch { /* Solo se guarda el nombre aproximado si se permite. */ }
-    }
-    function updateHeader(name, area, automatic) {
-      rememberEstimate(automatic ? area : null);
-      displayArea(name, area, automatic);
-    }
-    window.fgDisplayArea = updateHeader;
-    let initial = savedArea(city);
-    if (initial) displayArea(city, initial, false);
-    else {
-      let recent;
-      try { recent = JSON.parse(sessionStorage.getItem('fg_nearby_area')); } catch {}
-      const cached = recent && Date.now() - recent.time < 60000 && (!city || recent.city === city)
-        && points.find(a=>a.ciudad === recent.city && a.barrio === recent.name);
-      displayArea(city || (cached && cached.ciudad),cached,true);
-      const params = new URLSearchParams(location.search);
-      const searching = document.querySelector('[data-public-home-shell]') &&
-        ['q','categoria','sintoma'].some(key=>params.has(key));
-      if (!cached && !searching && navigator.geolocation && navigator.permissions && navigator.permissions.query &&
-          points.some(a=>!city || a.ciudad === city)) {
-        navigator.permissions.query({name:'geolocation'}).then(permission=>{
-          if (permission.state !== 'granted') return;
-          navigator.geolocation.getCurrentPosition(pos=>{
-            const area = estimate(city,pos.coords);
-            if (area && !savedArea(area.ciudad)) updateHeader(area.ciudad,area,true);
-          },()=>{}, {maximumAge:60000,timeout:8000});
-        }).catch(()=>{});
-      }
-    }
-    if (selectArea) selectArea.addEventListener('change', () => {
-      const name = areaField.querySelector('[data-area-city]').textContent;
-      const area = points.find(a=>a.ciudad === name && a.barrio === selectArea.value);
-      try {
-        if (area) localStorage.setItem(areaKey(name),area.barrio);
-        else localStorage.removeItem(areaKey(name));
-      } catch {}
-      updateHeader(name,area,false);
-      setOpen(false);
-      const option = options.find(o=>o.dataset.name === name);
-      if (city !== name && option) { window.location.href = option.href; return; }
-      const resultsPicker = document.querySelector('[data-public-results] [data-area-origin]');
-      if (resultsPicker) {
-        resultsPicker.value = area ? area.barrio : '';
-        resultsPicker.dispatchEvent(new Event('change'));
-      }
-    });
     if (useLocation && status) useLocation.addEventListener('click', function () {
       requestDeviceLocation(useLocation, status, function (position) {
         var nearest = nearestCity(position, options);
-        if (nearest) {
-          const name = nearest.dataset.name;
-          try { localStorage.removeItem(areaKey(name)); } catch {}
-          rememberEstimate(estimate(name,position));
-          window.location.href = nearest.href;
-        }
+        if (nearest) window.location.href = nearest.href;
         else status.textContent = 'No hay coordenadas para comparar. Elige una ciudad de la lista.';
       });
     });

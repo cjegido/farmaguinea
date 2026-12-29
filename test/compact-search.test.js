@@ -75,24 +75,20 @@ test('la cobertura prima sobre distancia y se excluyen agotados, demos y otras c
   assert.match(output.text(),/hasta el barrio/);
 });
 
-test('barrio recordado, sin pedir permiso y con 24 referencias', async () => {
-  const {output,calls,localStorage} = await render('q=Beta',{stored:'Mondong',permission:'granted'});
+test('solo ciudad sin permiso GPS, incluso si antes se guardó un barrio', async () => {
+  const {output,calls} = await render('q=Beta',{stored:'Mondong'});
   assert.equal(calls,0);
-  assert.match(output.text(),/referencia de Mondong/);
-  const picker = output.children.find(e => e.tag === 'details').children[1];
-  assert.equal(picker.children.length,25);
-  picker.value = 'Alep';
-  picker.change();
-  assert.equal(localStorage.get('fg_search_area_v1:bata'),'Alep');
-  assert.match(output.text(),/160 m hasta el barrio/);
+  assert.match(output.text(),/centro de Bata/);
+  assert.doesNotMatch(output.text(),/Elegir barrio|referencia de Mondong|Cerca de/);
 });
 
-test('GPS autorizado: Mondong corregido, se omite la referencia si la lectura es imprecisa', async () => {
-  const {output,calls} = await render('q=Beta',{permission:'granted'});
+test('GPS autorizado calcula desde el dispositivo sin recuperar ni asignar un barrio', async () => {
+  const {output,calls} = await render('q=Beta',{permission:'granted',stored:'Alep'});
   assert.equal(calls,1);
-  assert.match(output.text(),/Cerca de Mondong/);
+  assert.match(output.text(),/desde tu ubicación/);
+  assert.doesNotMatch(output.text(),/Cerca de|Elegir barrio|referencia de Alep/);
   const uncertain = await render('q=Beta',{permission:'granted',accuracy:2000});
-  assert.doesNotMatch(uncertain.output.text(),/Cerca de/);
+  assert.match(uncertain.output.text(),/precisión baja/);
 });
 
 test('captura de farmacia valida un par completo', () => {
@@ -195,17 +191,4 @@ test('un enlace antiguo con laboratorio conserva todas las farmacias disponibles
   assert.doesNotMatch(output.text(), /Filtrar (por )?laboratorio/);
   assert.match(output.text(), /Completa/);
   assert.match(output.text(), /Cercana/);
-});
-
-test('el selector solo estima el barrio cuando hay una referencia cercana inequívoca', () => {
-  const window = {};
-  vm.runInNewContext(fs.readFileSync(require.resolve('../public/js/areas'),'utf8'), {window});
-  const estimate = window.FarmaNearbyArea;
-  const distances = area => area.barrio === 'Mondong' ? 0.2 : 1;
-  assert.equal(estimate('Bata',20,distances).barrio,'Mondong');
-  assert.equal(estimate('',20,distances).ciudad,'Bata');
-  assert.equal(estimate('Malabo',20,distances),null);
-  assert.equal(estimate('Bata',900,distances),null);
-  assert.equal(estimate('Bata',20,a=>a.barrio === 'Mondong' ? 0.2 : 0.22),null);
-  assert.equal(estimate('Bata',20,a=>a.barrio === 'Mondong' ? 1.2 : 3),null);
 });

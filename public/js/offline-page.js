@@ -107,7 +107,6 @@
     output.appendChild(chips);
   }
   var userOrigin = null;
-  var manualArea = null;
   var areaPoints = window.FarmaAreas || [];
   function lookupArea(city, name) {
     if (!city || !name) return null;
@@ -153,7 +152,7 @@
     if (!hits.size) {
       output.appendChild(el('p', 'empty public-offline-empty', results.length
         ? 'No hay disponibilidad publicada' + (city ? ' en ' + city : '') + ' para esta búsqueda.'
-        : 'Sin coincidencias en el catálogo. Comprueba el nombre o el filtro de laboratorio.'));
+        : 'Sin coincidencias en el catálogo. Comprueba el nombre.'));
       return;
     }
     var updated = new Date(catalog.updatedAt);
@@ -161,33 +160,12 @@
       ? 'Catálogo del ' + updated.toLocaleString('es-ES') + '. ' : '') +
       'Precios orientativos. Confirma la presentación, el precio y las existencias con la farmacia.');
     var center = cityOrigin();
-    var areas = areaPoints.filter(function (a) { return city && search.normalize(city) === search.normalize(a.ciudad); });
-    var areaKey = (testingBata ? 'fg_test_area:' : 'fg_search_area_v1:') + search.normalize(city || '');
-    function rememberArea(area) {
-      manualArea = area;
-      try {
-        if (area) localStorage.setItem(areaKey, area.barrio);
-        else localStorage.removeItem(areaKey);
-      } catch (error) { /* Sin almacenamiento, solo durante esta vista. */ }
-    }
-    if (areas.indexOf(manualArea) < 0) manualArea = null;
-    if (areas.length && !manualArea) {
-      try { manualArea = lookupArea(city, localStorage.getItem(areaKey)) || null; } catch (error) {}
-      if (manualArea) userOrigin = null;
-    }
+    if (center && (center.lat == null || center.lon == null)) center = null;
     if (userOrigin && Date.now() - userOrigin.time > 60000) userOrigin = null;
-    function fallback() {
-      return manualArea ? { lat: manualArea.lat, lon: manualArea.lng } : center;
-    }
     var hint = el('p', 'small muted');
     hint.setAttribute('aria-live', 'polite');
     var list = el('div', 'pharmacy-results compact-stock');
     var cards = Array.from(hits.values());
-    function nearbyReference(origin) {
-      return window.FarmaNearbyArea && window.FarmaNearbyArea(city, origin.accuracy, function (area) {
-        return distanceKm(origin, { latitude: area.lat, longitude: area.lng });
-      });
-    }
     cards.forEach(function (hit) {
       var p = hit.p;
       var card = hit.card = el('article', 'pharmacy-result card');
@@ -257,34 +235,26 @@
       cards.sort(function (a,b) {
         return b.covered.size - a.covered.size || a.km - b.km || a.p.name.localeCompare(b.p.name, 'es');
       }).forEach(function (hit) { list.appendChild(hit.card); });
-      var near = personal && nearbyReference(origin);
-      if (!testingBata && window.fgDisplayArea && (personal || manualArea)) {
-        window.fgDisplayArea(city || (near && near.ciudad), personal ? near : manualArea, personal);
-      }
       hint.textContent = cards.length + (cards.length === 1 ? ' farmacia' : ' farmacias') +
-        (origin ? ' · En línea recta desde ' + (personal ? 'tu ubicación' + (near ? ' · Cerca de ' + near.barrio : '') : manualArea ? 'la referencia de ' + manualArea.barrio : 'el centro de ' + city) : ' · Selecciona una ciudad o activa tu ubicación.');
+        (origin ? ' · En línea recta desde ' + (personal ? 'tu ubicación' + (origin.accuracy > 100 ? ' (precisión baja)' : '') : 'el centro de ' + city) : ' · Selecciona una ciudad o activa tu ubicación.');
     }
     if (navigator.geolocation) {
       var locate = el('button', 'btn ghost auto', 'Usar mi ubicación');
       locate.type = 'button';
       var requestPosition = function () {
         if (locate.disabled) return;
-        if (picker) picker.disabled = true;
         locate.disabled = true;
         hint.textContent = 'Calculando distancias…';
         navigator.geolocation.getCurrentPosition(function (pos) {
           if (list.isConnected === false) return;
-          if (picker) { picker.disabled = false; picker.value = ''; }
-          rememberArea(null);
           userOrigin = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy, time: Date.now() };
           draw(userOrigin, true);
           locate.disabled = false;
           locate.textContent = 'Actualizar distancias';
         }, function () {
           if (list.isConnected === false) return;
-          if (picker) picker.disabled = false;
           userOrigin = null;
-          draw(fallback(), false);
+          draw(center, false);
           hint.textContent = 'No se pudo acceder a tu ubicación. ' + hint.textContent;
           locate.disabled = false;
         }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
@@ -292,40 +262,13 @@
       locate.addEventListener('click', requestPosition);
       output.appendChild(locate);
     }
-    var picker;
-    if (areas.length) {
-      var choose = el('details', 'pharmacy-more');
-      choose.appendChild(el('summary', '', 'Elegir barrio sin GPS'));
-      picker = el('select', 'inp');
-      picker.setAttribute('data-area-origin','');
-      picker.setAttribute('aria-label', 'Punto de partida en ' + city);
-      var first = el('option', '', 'Centro de ' + city);
-      first.value = '';
-      picker.appendChild(first);
-      areas.forEach(function (a) {
-        var option = el('option', '', a.barrio);
-        option.value = a.barrio;
-        option.selected = a === manualArea;
-        picker.appendChild(option);
-      });
-      picker.addEventListener('change', function () {
-        rememberArea(lookupArea(city, picker.value) || null);
-        if (!testingBata && !manualArea && window.fgDisplayArea) window.fgDisplayArea(city,null,false);
-        userOrigin = null;
-        draw(fallback(), false);
-        choose.open = false;
-      });
-      choose.appendChild(picker);
-      choose.appendChild(el('div', 'small muted', 'Este navegador recordará el barrio. Elige el centro de la ciudad para borrarlo.'));
-      output.appendChild(choose);
-    }
     output.appendChild(hint);
     output.appendChild(list);
     output.appendChild(notice);
-    draw(userOrigin || fallback(), Boolean(userOrigin));
-    if (!testingBata && !manualArea && !userOrigin && navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+    draw(userOrigin || center, Boolean(userOrigin));
+    if (!testingBata && !userOrigin && navigator.geolocation && navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'geolocation' }).then(function (permission) {
-        if (permission.state === 'granted' && !manualArea && !userOrigin && list.isConnected) requestPosition();
+        if (permission.state === 'granted' && !userOrigin && list.isConnected) requestPosition();
       }).catch(function () { /* El botón permite solicitar la ubicación manualmente. */ });
     }
   }

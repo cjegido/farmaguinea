@@ -38,7 +38,7 @@
         <a class="btn ghost auto" href="/farmacias">Ver farmacias</a>
       </div>
     <% } else { %>
-    <div class="pharmacy-results compact-stock">
+    <div class="pharmacy-results compact-stock" data-distance-results>
       <% pharmacyResults.forEach(function(pharmacy){ %>
         <% var statusLabel = pharmacy.estadoCalc && pharmacy.estadoCalc.onDuty ? 'De guardia' : (pharmacy.estadoCalc ? pharmacy.estadoCalc.label : ''); %>
         <article class="pharmacy-result card">
@@ -57,7 +57,7 @@
           </div>
           <div class="small muted">
             <%= pharmacy.street || 'Barrio sin indicar' %>
-            <% if (pharmacy.distance != null) { %> · ≈ <%= pharmacy.distance.toFixed(1) %> km<%= pharmacy.locationSource === "neighborhood" ? " hasta el barrio" : "" %> desde el centro de <%= pharmacy.city %><% } %>
+            <span data-result-distance data-lat="<%= pharmacy.latitude %>" data-lon="<%= pharmacy.longitude %>" data-source="<%= pharmacy.locationSource %>" data-count="<%= pharmacy.count %>"><% if (pharmacy.distance != null) { %> · ≈ <%= pharmacy.distance.toFixed(1) %> km<%= pharmacy.locationSource === "neighborhood" ? " hasta el barrio" : "" %> desde el centro de <%= pharmacy.city %><% } %></span>
             · <%= pharmacy.price == null ? 'Precio a consultar' : 'Desde ≈ ' + pharmacy.price + ' XAF' %>
             <% if (pharmacy.total > 1) { %> · <strong><%= pharmacy.count %> de <%= pharmacy.total %></strong><% } %>
           </div>
