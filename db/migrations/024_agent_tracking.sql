@@ -40,4 +40,4 @@ CREATE TABLE IF NOT EXISTS agent_activity (
   recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (lead_id,revision),
   FOREIGN KEY (lead_id) REFERENCES agent_leads(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
