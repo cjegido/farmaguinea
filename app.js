@@ -1482,6 +1482,8 @@ function requireAdminArea(req, res, next) {
   return next();
 }
 
+require('./src/agent-tracking').register(app, { pool, query, mail, requireAdminArea, requireAdminCsrf });
+
 app.get('/selema/medicamentos/sugerencias', requireAdminArea, async (req, res, next) => {
   try {
     const allowed = ['pending', 'approved', 'rejected'];

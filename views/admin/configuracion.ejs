@@ -1,5 +1,5 @@
 <%- include('../partials/admin-header', { title, isAdmin:true, activeAdmin }) %>
-<section class="admin-page-heading"><div><p class="admin-eyebrow">SISTEMA</p><h1>Configuración</h1><p class="admin-muted">Herramientas técnicas para revisar servicios de FarmaGuinea.</p></div></section>
+<section class="admin-page-heading"><div><p class="admin-eyebrow">SISTEMA</p><h1>Configuración</h1><a href="/selema/agentes#acceso">Configurar representante e invitar por correo</a><p class="admin-muted">Herramientas técnicas para revisar servicios de FarmaGuinea.</p></div></section>
 <section class="admin-surface admin-settings-card">
   <div class="admin-section-heading"><div><h2>Prueba de notificaciones push</h2><p>Envía una notificación a los seguidores de una farmacia. Úsalo solo para diagnóstico.</p></div></div>
   <% if (pushTestResult) { %><div class="admin-alert <%= ['sent','partial'].includes(pushTestResult.status) ? 'is-success' : 'is-warning' %>" role="status">

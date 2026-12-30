@@ -180,7 +180,20 @@ async function notifyPharmacyApproved(user, ph) {
   return sendMail({ to: user.email, subject: 'Tu farmacia ha sido aprobada · FarmaGuinea', preheader: 'Ya puedes gestionar tu farmacia', titulo: '¡Farmacia aprobada!', cuerpo });
 }
 
+async function sendAgentInvite(to, secret) {
+  const url = baseUrl() + '/agentes/activar#' + secret;
+  const instructions = 'Te han invitado a gestionar el seguimiento de farmacias en FarmaGuinea. Elige tu contraseña con este enlace personal de un solo uso. Caduca en 24 horas. No lo compartas.';
+  return sendMail({to, subject:'Acceso al equipo de campo de FarmaGuinea',
+    titulo:'Activa tu acceso al panel de agentes',
+    cuerpo: `<p>${instructions}</p>${button(esc(url),'Establecer mi contraseña')}
+      <p>Después entra en <a href="${esc(baseUrl())}/agentes">FarmaGuinea / Agentes</a> con este correo.
+      Si no esperabas la invitación, ignora este mensaje.</p>`,
+    text: instructions + '\n' + url + '\nPanel: ' + baseUrl() + '/agentes'
+  });
+}
+
 module.exports = {
+  sendAgentInvite,
   configured, sendTest, sendAdminLoginCode,
   notifyPharmacyRegistered, notifyAdminNewPharmacy, notifyAdminPermitUploaded, notifyPharmacyApproved, sendPasswordReset,
 };

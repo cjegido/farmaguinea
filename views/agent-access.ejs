@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acceso de agentes · FarmaGuinea</title><link rel="stylesheet" href="/css/agents.css"></head>
+<body><main class="login">
+<a href="/"><img src="/brand-full.jpg" width="190" alt="FarmaGuinea"></a>
+<% const activate = mode==='activate'; %>
+<h1><%= activate?'Establece tu contraseña':'Equipo de campo' %></h1>
+<% if (success) { %><p role="status">Contraseña guardada. Entra con el correo de la invitación.</p><% } %>
+<% if (error) { %><p role="alert"><%= error %></p><% } %>
+<form class="panel" method="post" action="/agentes/<%= activate?'activar':'entrar' %>">
+<input type="hidden" name="_csrf" value="<%= agentToken %>">
+<% if (activate) { %>
+<input type="hidden" name="secret" id="secret">
+<p>Usa al menos ocho caracteres. No compartas tu contraseña.</p>
+<noscript>Activa JavaScript y vuelve a abrir el enlace del correo.</noscript>
+<script src="/js/agent-activation.js" defer></script>
+<% } else { %>
+<label>Correo del representante<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+<% } %>
+<label>Contraseña<input name="password" type="password" required minlength="8" maxlength="72" autocomplete="<%= activate?'new-password':'current-password' %>"></label>
+<% if (activate) { %><label>Confirmar contraseña<input name="confirm" type="password" autocomplete="new-password" required minlength="8"></label><% } %>
+<button><%= activate?'Guardar contraseña':'Entrar' %></button>
+</form>
+<p>¿Necesitas otro enlace? Pide al administrador que reenvíe la invitación.</p>
+</main></body></html>

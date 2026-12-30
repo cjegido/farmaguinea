@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguimiento de farmacias · FarmaGuinea</title><link rel="stylesheet" href="/css/agents.css"></head>
+<body><main>
+<header><img src="/brand-full.jpg" width="170" alt="FarmaGuinea">
+<% if (admin) { %><a href="/selema">Volver a Administración</a>
+<% } else { %><form method="post" action="/agentes/salir"><input type="hidden" name="_csrf" value="<%= agentToken %>"><button class="quiet">Salir</button></form><% } %></header>
+<% const messages = new Map([['sent','Invitación enviada. El enlace caduca en 24 horas.'],['changed','La configuración cambió durante el envío. Revisa el correo y vuelve a invitar.'],['mail','No se pudo enviar el correo. Comprueba el servicio de correo y vuelve a intentarlo. El acceso anterior se mantiene.'],['revoked','Acceso e invitaciones revocados. Las fichas se conservan.'],['saved','Gestión guardada.']]);
+const date = s => s ? s.split('-').reverse().join('/') : 'Sin fecha';
+const pending = l=>states.slice(0,2).includes(l.state);
+const due = l=>pending(l) && l.due && l.due<=today;
+const fields = [['name','Farmacia',160],['city','Ciudad',100],['street','Barrio',160],['agent','Agente que realizó la gestión',120],['contact','Persona de contacto y cargo',160],['phone','Teléfono profesional',40]];
+%>
+<% if (messages.has(msg)) { %><p role="status"><%= messages.get(msg) %></p><% } %>
+<% if (admin) { %><p class="muted">Administración · Solo lectura de fichas e historial</p><% } %>
+<% if (!lead && !create) { %>
+<h1>Seguimiento de farmacias</h1>
+<% if (admin) { %>
+<details id="acceso" class="panel" <%= !access.email || msg ? 'open':'' %>>
+<summary>Acceso del representante · <%= access.email || 'Sin configurar' %></summary>
+<p><%= access.active?'Cuenta activa.':'Sin contraseña activa.' %> <%= access.pending?'Invitación pendiente.':'' %></p>
+<form method="post" action="/selema/agentes/invitar">
+<input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><input type="hidden" name="version" value="<%= access.version %>">
+<label>Correo del representante<input required name="email" type="email" value="<%= access.email || '' %>" maxlength="254"></label>
+<p>Solo una persona tendrá acceso a todas las fichas. Al enviar la invitación se cerrarán las sesiones anteriores y se invalidarán los enlaces previos. Si cambias el correo, el representante anterior perderá el acceso.</p>
+<button>Guardar y enviar invitación</button>
+</form>
+<% if (access.email) { %><details><summary>Retirar acceso</summary>
+<form action="/selema/agentes/revocar" method="post"><input type="hidden" name="_csrf" value="<%= adminCsrfToken %>"><input type="hidden" name="version" value="<%= access.version %>"><button class="danger">Revocar acceso y cancelar invitaciones</button></form></details><% } %>
+</details>
+<script src="/js/agent-settings.js" defer></script>
+<% } else { %><a class="action" href="/agentes?nueva=1">+ Nueva farmacia</a><% } %>
+<div class="stats">
+<% for (const [text,n] of [['Fichas',leads.length],['Para hoy',leads.filter(l=>due(l)&&l.due===today).length],['Vencidas',leads.filter(l=>due(l)&&l.due<today).length],['Altas',leads.filter(l=>l.state===states[3]).length]]) { %>
+<div><b><%= n %></b><%= text %></div><% } %>
+</div>
+<details class="panel"><summary>Ver avance por fase</summary>
+<% stages.forEach((stage,i)=>{ %><p><%= i+1 %>. <%= stage %> · <b><%= leads.filter(l=>l.stage===i+1).length %></b></p><% }) %>
+<p>Conversión a alta · <%= leads.length?Math.round(100*leads.filter(l=>l.state===states[3]).length/leads.length):0 %> %</p></details>
+<% if (!leads.length) { %><p>Todavía no hay gestiones registradas.</p><% } %>
+<% for (const l of [...leads].sort((a,b)=>Number(!!due(b))-Number(!!due(a)))) { %>
+<a class="row" href="<%= base %>?id=<%= l.id %>"><strong><%= l.name %> · <%= l.city %></strong>
+<span><%= stages[l.stage-1] %> · <%= l.state %> · <%= l.agent %></span>
+<% if (pending(l)) { %><span class="<%= due(l)?'attention':'muted' %>"><%= date(l.due) %> <%= l.next_time %> · <%= l.next_step || 'Sin próxima gestión' %></span><% } %></a>
+<% } %>
+<% } else { const l=lead||{stage:1,tasks:0}; %>
+<a href="<%= base %>">← Todas las farmacias</a>
+<h1><%= l.name || 'Nueva farmacia' %></h1>
+<% if (admin) { %>
+<section class="panel"><h2><%= stages[l.stage-1] %> · <%= l.state %></h2>
+<% for (const [key,label] of fields) { %><p><b><%= label %></b> · <%= l[key]||'—' %></p><% } %>
+<p>Seguimiento · <%= l.next_step||'—' %> · <%= l.assigned %> · <%= date(l.due) %> <%= l.next_time %></p>
+<% tasks.forEach((task,i)=>{ %><p><%= l.tasks & (1<<i)?'✓':'○' %> <%= task %></p><% }) %></section>
+<% } else { %>
+<form class="panel" method="post" action="/agentes/guardar">
+<input type="hidden" name="_csrf" value="<%= agentToken %>"><input type="hidden" name="id" value="<%= l.id||'' %>"><input type="hidden" name="revision" value="<%= l.revision||0 %>">
+<p class="muted">* Obligatorio. No incluyas contraseñas ni datos de pacientes.</p>
+<div class="grid">
+<% for (const [key,label,max] of fields) { const required=['name','city','agent'].includes(key); %>
+<label><%= label %><%= required?' *':'' %><input name="<%= key %>" maxlength="<%= max %>" value="<%= l[key]||'' %>" <%= required?'required':'' %>></label>
+<% } %>
+<label>Fase actual *<select name="stage"><% stages.forEach((stage,i)=>{ %><option value="<%= i+1 %>" <%= l.stage===i+1?'selected':'' %>><%= i+1 %>. <%= stage %></option><% }) %></select></label>
+<label>Estado *<select name="state"><% for (const state of states) { %><option <%= l.state===state?'selected':'' %>><%= state %></option><% } %></select></label>
+</div>
+<details><summary>Tareas completadas · <%= tasks.filter((_,i)=>l.tasks&(1<<i)).length %> de 12</summary>
+<% tasks.forEach((task,i)=>{ %><% if (!(i%2)) { %><h3><%= stages[i/2] %></h3><% } %>
+<label class="tick"><input type="checkbox" name="task<%= i %>" <%= l.tasks&(1<<i)?'checked':'' %>><%= task %></label>
+<% }) %></details>
+<h2>Registrar gestión</h2>
+<div class="grid"><label>Fecha *<input type="date" name="contact_date" required max="<%= today %>" value="<%= today %>"></label>
+<label>Canal *<select name="channel"><% for (const ch of channels) { %><option><%= ch %></option><% } %></select></label></div>
+<label>Resultado y observaciones *<textarea name="note" rows="3" maxlength="1200" required></textarea></label>
+<h2>Próxima gestión</h2>
+<div class="grid">
+<label>Acción acordada<input name="next_step" value="<%= l.next_step||'' %>" maxlength="400"></label>
+<label>Responsable<input name="assigned" value="<%= l.assigned||'' %>" maxlength="120"></label>
+<label>Fecha<input name="next_date" type="date" value="<%= l.due||'' %>"></label>
+<label>Hora local<input name="next_time" type="time" value="<%= l.next_time||'' %>"></label></div>
+<button>Guardar gestión</button></form>
+<% } %>
+<% if (history.length) { %><h2>Historial de gestiones</h2>
+<% for (const h of history) { const prev=JSON.parse(h.snapshot); %>
+<section class="panel"><strong><%= date(h.day) %> · <%= h.channel %> · <%= prev.agent %></strong>
+<p><%= h.note %></p>
+<p class="muted"><%= stages[prev.stage-1] %> · <%= prev.state %> · Registrado por <%= h.author %></p>
+<details><summary>Ver seguimiento de esa fecha</summary><p><%= prev.next_step||'Sin acción prevista' %> · <%= prev.assigned %> · <%= date(prev.next_date) %> <%= prev.next_time %></p>
+<% tasks.forEach((task,i)=>{ if(prev.tasks&(1<<i)){ %><p>✓ <%= task %></p><% } }) %></details></section><% } %><% } %>
+<% } %></main></body></html>

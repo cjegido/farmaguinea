@@ -1,0 +1,24 @@
+*{box-sizing:border-box;min-width:0;max-width:100%}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;color:#11324a;background:#f3f8f7;overflow-wrap:anywhere}
+main{width:780px;margin:auto;padding:20px 14px 100px}
+.login{width:470px;padding-top:8vh}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+img{display:block;border-radius:6px}
+h1{font-size:1.55rem;line-height:1.2}h2{font-size:1.15rem}h3{font-size:1rem}
+a,summary{color:#006951;font-weight:650}
+summary{cursor:pointer;padding:6px 0}
+.panel,.row,.stats>div{background:white;border:1px solid #d5e4df;border-radius:14px;display:block;margin:12px 0;padding:16px}
+.row{text-decoration:none}.row span,.row strong{display:block}.row span{font-size:.9rem;font-weight:450;color:#375260}.row .attention{color:#9a431a;font-weight:bold}
+.stats,.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+.stats>div{margin:0;padding:12px;font-size:.85rem}.stats b{display:block;font-size:1.5rem;color:#006951}
+.muted{font-size:.89rem;color:#506373}
+label{display:block;font-size:.91rem;font-weight:600;margin:8px 0}
+input,textarea,select,button,.action{width:100%;display:block;border-radius:9px;padding:11px;border:1px solid #aec6c3;font:16px system-ui;background:white;color:inherit;margin-top:5px}
+button,.action{font-weight:650;text-align:center;white-space:normal;text-decoration:none;background:#006951;color:white;border:none;cursor:pointer;margin-top:14px}
+.quiet{background:#dbeee8;color:#006951;margin:0}.danger{background:#972c32}
+details{margin-top:16px}
+.tick{display:flex;gap:10px;align-items:center;font-weight:450;padding:5px 0}
+.tick input{flex:0 0 20px;height:20px;accent-color:#006951;margin:0}
+[role=status],[role=alert]{border-left:4px solid #007862;background:white;padding:12px}
+@media(min-width:580px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
