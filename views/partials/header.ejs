@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
   <% if (typeof extraCss !== 'undefined' && Array.isArray(extraCss)) { extraCss.forEach(function(href){ %><link rel="stylesheet" href="<%= href %>"><% }); } %>
 </head>
-<body data-offline-city="<%= typeof location !== 'undefined' && location ? location.city : '' %>">
+<body data-internal="<%= typeof currentUser !== 'undefined' && currentUser ? '1':'0' %>" data-offline-city="<%= typeof location !== 'undefined' && location ? location.city : '' %>">
 <div class="app<%= typeof privatePanel !== 'undefined' && privatePanel ? ' app--private-panel' : '' %><%= typeof active !== 'undefined' && active === 'home' ? ' app--home' : '' %>">
   <% var headerHasLocation = (typeof active !== 'undefined' && active === 'home') || (typeof showLocation !== 'undefined' && showLocation); %>
   <header class="hdr<%= headerHasLocation ? ' hdr--location' : '' %>">

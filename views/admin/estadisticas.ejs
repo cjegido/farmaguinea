@@ -7,17 +7,19 @@
     <div>
       <p class="eyebrow">Actividad de FarmaGuinea</p>
       <h1>Estadísticas</h1>
-      <p class="muted small">Resumen agregado de los últimos 30 días.</p>
+      <p class="muted small">Actividad del público y rendimiento de las campañas.</p>
     </div>
     <a class="btn ghost" href="/selema">Volver al panel</a>
   </div>
 
+  <% if (typeof audience !== 'undefined') { %><%- include('../partials/audience') %><% } %>
+  <h2 class="section-title">Resumen histórico del periodo</h2>
+  <p class="small muted">Estas cifras incluyen recargas, pruebas y posibles robots. Se cuentan acciones individuales y pueden superar las sesiones estimadas.</p>
   <div class="admin-analytics-summary">
     <article class="stat-tile"><b><%= totals.visits %></b><span>Cargas de página</span></article>
     <article class="stat-tile"><b><%= totals.installs %></b><span>Instalaciones confirmadas</span></article>
     <article class="stat-tile"><b><%= totals.searches %></b><span>Búsquedas realizadas</span></article>
-    <article class="stat-tile"><b><%= totals.noResultSearches %></b><span>Búsquedas sin resultados</span></article>
-    <article class="stat-tile"><b><%= totals.laboratoryFilters %></b><span>Filtros por laboratorio</span></article>
+    <article class="stat-tile"><b><%= totals.noResultSearches %></b><span>Sin coincidencias en el servidor</span></article>
     <article class="stat-tile"><b><%= totals.outcomeFound %></b><span>Respuestas: encontraron una opción</span></article>
     <article class="stat-tile"><b><%= totals.outcomeNotFound %></b><span>Respuestas: aún no</span></article>
     <article class="stat-tile"><b><%= totals.appShares %></b><span>Recomendaciones iniciadas</span></article>
@@ -27,9 +29,9 @@
   <section class="detail-card admin-analytics-card">
     <h2 class="section-title">Cargas de página por día</h2>
     <% if (days.some(function(day){ return day.views > 0; })) { %>
-      <div class="bars analytics-bars" aria-label="Cargas de página diarias durante los últimos 30 días">
+      <div class="bars analytics-bars" aria-label="Cargas de página diarias del periodo">
         <% days.forEach(function(day){ %>
-          <div class="bar-col" title="<%= day.date %>: <%= day.views %> visitas">
+          <div class="bar-col" title="<%= day.date %>: <%= day.views %> cargas">
             <div class="bar" style="height:<%= Math.round(day.views / maxViews * 100) %>%"></div>
             <span class="bar-lbl"><%= day.label %></span>
           </div>
@@ -43,7 +45,7 @@
   <section class="detail-card admin-analytics-card">
     <h2 class="section-title">Instalaciones PWA por día</h2>
     <% if (days.some(function(day){ return day.installs > 0; })) { %>
-      <div class="bars analytics-bars" aria-label="Instalaciones confirmadas durante los últimos 30 días">
+      <div class="bars analytics-bars" aria-label="Instalaciones confirmadas del periodo">
         <% days.forEach(function(day){ %>
           <div class="bar-col" title="<%= day.date %>: <%= day.installs %> instalaciones">
             <div class="bar analytics-install-bar" style="height:<%= Math.round(day.installs / maxInstalls * 100) %>%"></div>
@@ -78,7 +80,7 @@
           <li><span><%= country.label %></span><strong><%= country.count %></strong></li>
         <% }) %>
       </ul>
-      <p class="muted small admin-analytics-note">Conteo agregado de cargas con país válido en los últimos 30 días. Cargas sin código válido: <strong><%= totals.countryHeadersMissing || 0 %></strong>. El país es aproximado; no se guarda la IP ni se cuentan personas únicas.</p>
+      <p class="muted small admin-analytics-note">Conteo agregado de cargas con país válido del periodo. Cargas sin código válido: <strong><%= totals.countryHeadersMissing || 0 %></strong>. El país es aproximado; no se guarda la IP ni se cuentan personas únicas.</p>
     <% } else { %>
       <p class="muted small"><% if (totals.countryHeadersMissing > 0) { %>No llegó un código de país válido en <strong><%= totals.countryHeadersMissing %></strong> cargas recientes. Activa IP Geolocation en Cloudflare (Network → IP Geolocation) o el Managed Transform «Add visitor location headers», y confirma que el DNS de farmaguinea.com esté proxied.<% } else { %>Aún no hay visitas con país disponible. Comprueba que el tráfico pase por Cloudflare y que IP Geolocation esté activa.<% } %></p>
     <% } %>
@@ -102,12 +104,12 @@
       <li><span>Prompts aceptados</span><strong><%= totals.installAccepted %></strong></li>
       <li><span>Prompts rechazados</span><strong><%= totals.installDismissed %></strong></li>
       <li><span>Aperturas desde una PWA instalada</span><strong><%= totals.pwaOpens %></strong></li>
-      <li><span>Contactos por WhatsApp</span><strong><%= totals.whatsapp %></strong></li>
-      <li><span>Llamadas iniciadas</span><strong><%= totals.phone %></strong></li>
+      <li><span>Clics en WhatsApp</span><strong><%= totals.whatsapp %></strong></li>
+      <li><span>Clics en teléfono</span><strong><%= totals.phone %></strong></li>
     </ul>
   </section>
 
-  <p class="admin-analytics-privacy">Privacidad: estas estadísticas solo recopilan contadores diarios agregados y un país aproximado facilitado por la red; no guardan IP, identificadores de usuario, ubicación exacta ni el texto buscado. Las respuestas son voluntarias y señalan que la persona encontró una opción en la plataforma; no confirman una compra.</p>
+  <p class="admin-analytics-privacy">Privacidad: estas estadísticas solo recopilan contadores diarios agregados; no guardan IP, identificadores de usuario, ubicación exacta ni el texto buscado. Las respuestas son voluntarias y señalan que la persona encontró una opción en la plataforma; no confirman una compra.</p>
 </div>
 
 <%- include('../partials/admin-footer', { isAdmin:true }) %>

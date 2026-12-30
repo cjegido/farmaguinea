@@ -6,7 +6,7 @@
     <button class="btn auto" type="submit">Buscar</button>
   </form>
   <% if (!pharmacies.length) { %>
-    <p class="empty">Ninguna farmacia ha publicado disponibilidad para esta búsqueda<%= location ? ' en ' + location.city : '' %>.</p>
+    <p class="empty" data-empty-search>Ninguna farmacia ha publicado disponibilidad para esta búsqueda<%= location ? ' en ' + location.city : '' %>.</p>
   <% } else { %>
     <p class="small muted"><%= pharmacies.length %> <%= pharmacies.length === 1 ? 'farmacia' : 'farmacias' %><span data-distance-caption><%= location ? ' · Distancias desde el centro de ' + location.city : '' %></span></p>
     <div class="pharmacy-results compact-stock" data-distance-results>

@@ -176,6 +176,7 @@
       close.addEventListener('click', function () { card.remove(); });
       no.addEventListener('click', function () {
         trackAnalytics('search_outcome_not_found');
+        if (window.fgAudience) window.fgAudience('missing');
         state.completedAt = Date.now();
         save();
         heading.textContent = 'Gracias por contárnoslo';
@@ -190,6 +191,7 @@
       });
       yes.addEventListener('click', function () {
         trackAnalytics('search_outcome_found');
+        if (window.fgAudience) window.fgAudience('found');
         state.completedAt = Date.now();
         save();
         heading.textContent = '¡Gracias!';
@@ -201,7 +203,7 @@
         share.textContent = 'Compartir FarmaGuinea';
         share.addEventListener('click', function () {
           trackAnalytics('app_share_started');
-          var url = 'https://farmaguinea.com/';
+          var url = 'https://farmaguinea.com/?utm_source=compartir&utm_campaign=difusion';
           var shareData = { title: 'FarmaGuinea', text: 'Encuentra medicamentos y farmacias cercanas con FarmaGuinea.', url: url };
           if (navigator.share) {
             navigator.share(shareData).catch(function (error) {

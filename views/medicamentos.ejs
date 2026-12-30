@@ -27,13 +27,13 @@
 
   <% if (terms.length > 1) { %><p><%= terms.join(' · ') %></p><% } %>
   <% if (!resultados.length) { %>
-    <div class="empty" style="text-align:center;padding:28px 16px">
+    <div data-empty-search class="empty" style="text-align:center;padding:28px 16px">
       <p style="margin:0 0 12px">No encontramos resultados para esa búsqueda.</p>
       <a class="btn ghost auto" href="/medicamentos">Nueva búsqueda</a>
     </div>
   <% } else if (contexto) { %>
     <% if (!pharmacyResults.length) { %>
-      <div class="empty" style="text-align:center;padding:28px 16px">
+      <div data-empty-search class="empty" style="text-align:center;padding:28px 16px">
         <p style="margin:0 0 12px">Ninguna farmacia ha publicado disponibilidad para esta búsqueda<%= location ? " en " + location.city : "" %>.</p>
         <a class="btn ghost auto" href="/farmacias">Ver farmacias</a>
       </div>

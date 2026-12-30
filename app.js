@@ -21,6 +21,7 @@ const { pool, query, parseJSON } = require('./src/db');
 const oh = require('./src/openingHours');
 const search = require('./src/search');
 const analytics = require('./src/analytics');
+const audience = require('./src/audience');
 const locations = require('./src/location');
 const resolvePharmacyLocation = require('./src/pharmacy-location');
 const pharmacyCoordinates = require('./src/pharmacy-coordinates');
@@ -435,6 +436,23 @@ app.use((req, res, next) => {
     }
   });
   next();
+});
+
+// Los contadores de audiencia solo aceptan categorías cerradas y no guardan identificadores.
+app.post('/api/audience',async (req,res,next)=>{
+  if (analyticsOptedOut(req) || audience.ignored(req)) return res.sendStatus(204);
+  if (!req.is('application/json') || req.get('sec-fetch-site')==='cross-site') return res.sendStatus(403);
+  try {
+    if (req.get('origin') && new URL(req.get('origin')).host!==req.get('host')) return res.sendStatus(403);
+  } catch { return res.sendStatus(403); }
+  try {
+    const rows=audience.counters(req.body,req,req.body?.action==='start'?await getCities():[]);
+    if (!rows.length) return res.sendStatus(400);
+    const values=rows.map(()=>'(UTC_DATE(),?,?,1)').join(',');
+    await query(`INSERT INTO analytics_daily(event_date,event_name,dimension,event_count)
+      VALUES ${values} ON DUPLICATE KEY UPDATE event_count=event_count+1`,rows.flat());
+    res.sendStatus(204);
+  } catch(error) { next(error); }
 });
 
 app.post('/api/analytics', async (req, res, next) => {
@@ -1511,21 +1529,23 @@ app.post('/selema/medicamentos/sugerencias/:id/revisar', requireAdminArea, requi
 
 app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
   try {
+    const period=[1,7,14,30,90].includes(Number(req.query.days))?Number(req.query.days):30;
     const [eventRows, dailyRows] = await Promise.all([
       query(
         `SELECT event_name, dimension, SUM(event_count) AS total
          FROM analytics_daily
-         WHERE event_date >= UTC_DATE() - INTERVAL 29 DAY
-         GROUP BY event_name, dimension`
+         WHERE event_date >= UTC_DATE() - INTERVAL ? DAY
+         GROUP BY event_name, dimension`,[period-1]
       ),
       query(
         `SELECT DATE_FORMAT(event_date, '%Y-%m-%d') AS event_date,
                 SUM(CASE WHEN event_name = 'page_view' THEN event_count ELSE 0 END) AS views,
+                SUM(CASE WHEN event_name = 'aud_start' THEN event_count ELSE 0 END) AS sessions,
                 SUM(CASE WHEN event_name = 'pwa_installed' THEN event_count ELSE 0 END) AS installs
          FROM analytics_daily
-         WHERE event_date >= UTC_DATE() - INTERVAL 29 DAY
+         WHERE event_date >= UTC_DATE() - INTERVAL ? DAY
          GROUP BY event_date
-         ORDER BY event_date`
+         ORDER BY event_date`,[period-1]
       ),
     ]);
 
@@ -1602,19 +1622,20 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
     const byDate = Object.create(null);
     dailyRows.forEach((row) => {
       byDate[row.event_date] = {
-        views: Number(row.views) || 0,
+        views: Number(row.views) || 0, sessions:Number(row.sessions)||0,
         installs: Number(row.installs) || 0,
       };
     });
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
     const days = [];
-    for (let offset = 29; offset >= 0; offset--) {
+    for (let offset = period-1; offset >= 0; offset--) {
       const date = new Date(today.getTime() - offset * 86400000);
       const key = date.toISOString().slice(0, 10);
       days.push({
         date: key,
         label: String(date.getUTCDate()),
+        sessions: byDate[key]?.sessions || 0,
         views: byDate[key] ? byDate[key].views : 0,
         installs: byDate[key] ? byDate[key].installs : 0,
       });
@@ -1623,6 +1644,7 @@ app.get('/selema/estadisticas', requireAdminArea, async (req, res, next) => {
     res.render('admin/estadisticas', {
       title: 'Estadísticas del sitio · Admin',
       activeAdmin: 'analytics',
+      period, audience:audience.summary(eventRows),
       totals,
       pages,
       countries: countryTotals,

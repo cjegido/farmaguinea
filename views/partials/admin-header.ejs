@@ -9,6 +9,7 @@
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="/css/styles.css?v=<%= typeof cssV !== 'undefined' ? cssV : '1' %>">
   <link rel="stylesheet" href="/css/admin-panel.css?v=<%= typeof adminCssV !== 'undefined' ? adminCssV : '1' %>">
+  <% if (typeof activeAdmin !== 'undefined' && activeAdmin==='analytics') { %><link rel="stylesheet" href="/css/audience.css"><% } %>
 </head>
 <body class="admin-body">
 <% if (!(typeof isAdmin !== 'undefined' && isAdmin)) { %>

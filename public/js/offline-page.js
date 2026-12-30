@@ -149,6 +149,7 @@
     });
     home.querySelector('h1').textContent = 'Farmacias con disponibilidad';
     if (terms.length && !home.querySelector('[data-selected-term]')) output.appendChild(el('div', 'small', terms.join(' · ')));
+    if (!testingBata && window.fgAudience) window.fgAudience(hits.size ? 'results' : 'empty');
     if (!hits.size) {
       output.appendChild(el('p', 'empty public-offline-empty', results.length
         ? 'No hay disponibilidad publicada' + (city ? ' en ' + city : '') + ' para esta búsqueda.'

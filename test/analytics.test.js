@@ -144,3 +144,64 @@ test('un clic sin salida inmediata caduca y cambiar de pestaña no activa el avi
   p.run();
   assert.equal(p.prompt(), undefined);
 });
+
+const audience = require('../src/audience');
+const request = (headers={})=>({get:key=>headers[key],session:{}});
+test('audiencia acepta solo etiquetas conocidas y separa ciudad elegida y estimada',()=>{
+  const body={action:'start',source:'whatsapp',campaign:'bata_piloto'};
+  const req=request({'cf-ipcountry':'GQ','cf-ipcity':'Malabo'});
+  const cities=[{name:'Malabo'},{name:'Bata'}];
+  assert.deepEqual(audience.counters(body,req,cities),[['aud_start','whatsapp|bata_piloto'],['aud_country','GQ'],['aud_city','ip|Malabo']]);
+  req.session.selectedCity='Bata';
+  assert.equal(audience.counters(body,req,cities)[2][1],'manual|Bata');
+  for(const patch of [{source:'constructor'},{campaign:'consulta privada'},{action:'otro'}])
+    assert.deepEqual(audience.counters({...body,...patch},req,cities),[]);
+  for(const item of [{currentUser:{rol:'admin'}},{session:{agentVersion:1}},request({'user-agent':'Googlebot/2.1'}),request({'sec-purpose':'prefetch'})])
+    assert.ok(audience.ignored(item));
+  assert.equal(audience.ignored(request({'user-agent':'Chrome'})),false);
+});
+
+test('los reenvíos mantienen el canal y las recargas no duplican acciones de la pestaña',()=>{
+  const script=fs.readFileSync(require.resolve('../public/js/audience.js'),'utf8');
+  let now=1000, saved;
+  const posted=[],listeners={};
+  function page(search,privacy=false,excluded=false) {
+    const window={addEventListener(){}};
+    vm.runInNewContext(script,{window,document:{hidden:false,referrer:'',body:{dataset:{}},querySelector:()=>null,
+      addEventListener:(type,fn)=>{listeners[type]=fn;}},
+      location:{pathname:'/',search},navigator:{onLine:true,globalPrivacyControl:privacy},
+      localStorage:{getItem:()=>excluded?"1":null},sessionStorage:{getItem:()=>saved,setItem:(_,v)=>{saved=v;}},
+      Date:{now:()=>now},URLSearchParams,URL,fetch:async(url,options)=>posted.push(JSON.parse(options.body))});
+    return window;
+  }
+  page('?utm_source=whatsapp&utm_campaign=bata_piloto');
+  const w=page('?q=consulta-privada');
+  w.fgAudience('results');w.fgAudience('results');
+  listeners.click({target:{closest:()=>({hostname:'wa.me',pathname:'/123'})}});
+  assert.deepEqual(posted.map(x=>x.action),['start','results','whatsapp']);
+  assert.ok(posted.every(x=>x.source==='whatsapp' && x.campaign==='bata_piloto'));
+  assert.doesNotMatch(saved+JSON.stringify(posted),/consulta-privada|123/);
+  now+=31*60000;
+  page('');
+  assert.equal(posted[3].source,'directo');
+  page('?utm_source=facebook',true);
+  page('?utm_source=facebook',false,true);
+  assert.equal(posted.length,4);
+});
+test('panel muestra canales y separa los totales anteriores de las sesiones',async()=>{
+  const summary=audience.summary([
+    {event_name:'page_view',dimension:'home',total:500},
+    {event_name:'aud_start',dimension:'whatsapp|bata_piloto',total:11},
+    {event_name:'aud_results',dimension:'whatsapp|bata_piloto',total:4},
+    {event_name:'aud_city',dimension:'manual|Bata',total:6}]);
+  assert.equal(summary.metrics.start,11);
+  assert.equal(summary.tags[0].results,4);
+  const html=await require('ejs').renderFile('views/admin/estadisticas.ejs',{
+    title:'Estadísticas',adminCsrfToken:'test',period:7,audience:summary,
+    totals:{visits:500},days:[{date:'2026-12-25',views:500,installs:0,sessions:11}],
+    countries:[],devices:[],platforms:[],browsers:[],pages:[]
+  });
+  assert.match(html,/Piloto de Bata/);
+  assert.match(html,/Bata · elegida/);
+  assert.match(html,/Sesiones estimadas/);
+});

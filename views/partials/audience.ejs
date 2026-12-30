@@ -1,0 +1,63 @@
+<% const m=audience.metrics; const fmt=n=>Number(n||0).toLocaleString('es-GQ'); %>
+<section class="audience" aria-label="Audiencia">
+  <nav class="periods" aria-label="Periodo">
+    <% for(const n of [1,7,14,30,90]) { %>
+      <a href="?days=<%= n %>" <%- period===n?'aria-current="page"':'' %>><%= n===1?'Hoy':n+' días' %></a>
+    <% } %>
+  </nav>
+  <div class="aud-main">
+    <div><span>Sesiones estimadas</span><strong><%= fmt(m.start) %></strong></div>
+    <p><%= days[0].date %> — <%= days[days.length-1].date %> · UTC<br>Una sesión por pestaña. Se reinicia tras 30 minutos de inactividad o al cambiar de campaña.</p>
+  </div>
+  <% if(!m.start) { %><p class="muted small">La medición comienza al publicar esta versión. Los datos anteriores siguen disponibles en el resumen histórico.</p><% } %>
+  <div class="aud-grid">
+    <% for(const [key,title] of [['results','Con disponibilidad'],['empty','Sin disponibilidad'],['details','Abrieron detalles'],['whatsapp','Clic en WhatsApp'],['phone','Clic en teléfono'],['found','Dicen que encontraron'],['missing','Dicen que aún no']]) { %>
+      <div><b><%= fmt(m[key]) %></b><span><%= title %></span></div>
+    <% } %>
+  </div>
+  <p class="small muted">Cada acción se cuenta una vez por sesión. Una sesión puede tener búsquedas con y sin disponibilidad. Un clic indica intención de contacto y las respuestas son voluntarias.</p>
+  <% for(const [heading,rows] of [['Canales de entrada',audience.channels],['Campañas',audience.tags]]) { %>
+    <section class="detail-card">
+      <h2 class="section-title"><%= heading %></h2>
+      <% if(!rows.length){ %><p class="muted small">Sin actividad registrada en este periodo.</p><% } %>
+      <% for(const row of rows){ %>
+        <details class="source">
+          <summary><%= row.label %> · <b><%= fmt(row.start) %></b> sesiones
+            <progress aria-label="<%= row.label %>" value="<%= row.start %>" max="<%= m.start||1 %>"></progress>
+          </summary>
+          <p class="small">Con disponibilidad <b><%= row.results %></b> · Sin disponibilidad <b><%= row.empty %></b> · Detalles <b><%= row.details %></b> · WhatsApp <b><%= row.whatsapp %></b> · Teléfono <b><%= row.phone %></b> · Respuestas positivas <b><%= row.found %></b></p>
+        </details>
+      <% } %>
+    </section>
+  <% } %>
+  <details class="detail-card"><summary>Crear enlace de campaña</summary>
+    <p class="muted small">Usa un enlace por canal. Si alguien lo reenvía, conserva la etiqueta original. El canal indica el origen del enlace, no quién lo compartió.</p>
+    <div class="link-tools">
+      <label>Canal<select id="campaign-source" class="inp"><% for(const key of ['whatsapp','facebook','instagram','agentes','flyer','qr']){ %><option value="<%= key %>"><%= audience.sources[key] %></option><% } %></select></label>
+      <label>Campaña<select id="campaign-name" class="inp"><% for(const [key,title] of Object.entries(audience.campaigns)){ if(key!=='sin_etiqueta'){ %><option value="<%= key %>"><%= title %></option><% }} %></select></label>
+    </div>
+    <label>Enlace para compartir<input class="inp" id="campaign-url" readonly></label>
+    <button class="btn auto" id="copy-campaign" type="button">Copiar enlace</button><span role="status" id="copy-result"></span>
+  </details>
+  <section class="detail-card">
+    <h2 class="section-title">Procedencia de las sesiones</h2>
+    <div class="link-tools">
+      <% for(const [title,rows] of [['Ciudad de entrada',audience.cities],['País estimado',audience.countries]]) { %>
+        <div><strong><%= title %></strong><ul class="analytics-list">
+        <% for (const row of rows){ %><li><span><%= row.label %></span><strong><%= fmt(row.n) %></strong></li><% } %>
+        </ul></div>
+      <% } %>
+    </div>
+    <p class="small muted">La ciudad elegida puede ser distinta a la ubicación física. Las estimaciones dependen de la red. Los datos ausentes quedan sin clasificar.</p>
+  </section>
+  <details class="detail-card"><summary>Pruebas en este navegador</summary>
+    <p class="small muted">Excluye de las sesiones estimadas las pruebas en este navegador, incluso después de cerrar sesión. El resumen histórico sigue contando las cargas. Actívalo por separado en cada dispositivo de pruebas.</p>
+    <button id="audience-exclude" type="button" class="btn auto">Excluir este navegador</button>
+    <p class="small" role="status" id="exclude-result"></p>
+  </details>
+  <details class="detail-card"><summary>Sesiones diarias y método de medición</summary>
+    <p class="small muted">Desde el despliegue se excluyen cuentas conectadas, sesiones de agentes y robots reconocidos. Las pruebas anónimas y los robots no detectados pueden contar. Varias pestañas pueden corresponder a una misma persona. Se necesita JavaScript, almacenamiento de sesión y conexión para enviar los contadores.</p>
+    <ul class="analytics-list"><% for(const day of days.slice().reverse()){ %><li><span><%= day.date %></span><strong><%= fmt(day.sessions) %></strong></li><% } %></ul>
+  </details>
+</section>
+<script src="/js/campaigns.js" defer></script>
